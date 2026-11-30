@@ -129,7 +129,7 @@ function beginGeneration(beforeClick?: () => void) {
     options.onContextMenu!(new MouseEvent("contextmenu"), view);
   });
   if (beforeClick) act(beforeClick);
-  fireEvent.click(screen.getByRole("button", { name: "AI 生成字段解读 Wiki" }));
+  fireEvent.click(screen.getByRole("button", { name: "用 AI 生成词条解读 Wiki" }));
   if (!beforeClick) {
     expect(generate).toHaveBeenCalledWith({ text: "alpha", from: 0, to: 5 });
   }

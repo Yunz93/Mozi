@@ -36,8 +36,13 @@ describe("formatMessage", () => {
 });
 
 describe("t", () => {
-  it("keeps English keys aligned with Chinese", () => {
+  it("keeps translation keys and placeholders aligned across locales", () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(zhCN).sort());
+    const placeholders = (message: string) =>
+      [...new Set(message.match(/\{\w+\}/g))].sort();
+    for (const key of Object.keys(zhCN) as (keyof typeof zhCN)[]) {
+      expect(placeholders(en[key]), key).toEqual(placeholders(zhCN[key]));
+    }
   });
   it("returns Chinese translation for zh-CN", () => {
     expect(t("zh-CN", "common_done")).toBe("完成");
@@ -95,6 +100,22 @@ describe("t", () => {
 
   it("replaces params in English translation", () => {
     expect(t("en", "stats_minutes", { count: 3 })).toBe("3 min");
+  });
+
+  it("interpolates window errors without adding braces in either locale", () => {
+    const params = { error: "E42" };
+    expect(t("zh-CN", "notifications_openNewWindowFailed", params)).toBe(
+      "无法打开新窗口：E42",
+    );
+    expect(t("zh-CN", "notifications_openInNewWindowFailed", params)).toBe(
+      "无法在新窗口打开：E42",
+    );
+    expect(t("en", "notifications_openNewWindowFailed", params)).toBe(
+      "Could not open a new window: E42",
+    );
+    expect(t("en", "notifications_openInNewWindowFailed", params)).toBe(
+      "Could not open in a new window: E42",
+    );
   });
 
   it("formats update download progress labels", () => {
@@ -201,7 +222,7 @@ describe("localizeKnownError", () => {
     ).toContain("1.0.5");
     expect(
       localizeKnownError("zh-CN", "WeRead API key is required."),
-    ).toContain("API Key");
+    ).toContain("API 密钥");
   });
 });
 

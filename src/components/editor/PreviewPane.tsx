@@ -110,7 +110,7 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
     },
     ref,
   ) => {
-    const { t } = useI18n();
+    const { language, t } = useI18n();
     const settings = useAppStore((state) => state.settings);
     const currentFilePath = useAppStore((state) => state.currentFilePath);
     const rootFolderPath = useAppStore((state) => state.rootFolderPath);
@@ -222,6 +222,7 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
     // Preview renderer hook
     const renderer = usePreviewRenderer({
       content: previewContent,
+      language,
       currentFilePath,
       isMarkdownPreview,
       isHtmlPreview,
@@ -437,6 +438,7 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
             mermaidRenderQueuedRef.current = false;
             await renderMermaidDiagrams(container, {
               themeMode: settings.themeMode as "light" | "dark",
+              language: useAppStore.getState().settings.language,
             });
             passes += 1;
           } while (
@@ -470,6 +472,7 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
       };
     }, [
       markdownPreviewMarkup,
+      language,
       previewLayoutActive,
       previewRenderActive,
       runMermaidInPreview,

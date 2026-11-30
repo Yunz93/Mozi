@@ -18,7 +18,7 @@ describe("formatAiServiceError", () => {
       provider: "openai",
     });
     expect(formatAiServiceError("zh-CN", missing)).toBe(
-      "请先配置 OpenAI API Key。",
+      "请先配置 OpenAI API 密钥。",
     );
     expect(formatAiServiceError("en", missing)).toBe(
       "Please configure a OpenAI API key first.",

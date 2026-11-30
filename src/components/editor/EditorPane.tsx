@@ -128,7 +128,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
     },
     ref,
   ) => {
-    const { t } = useI18n();
+    const { language, t } = useI18n();
     const content = useAppStore(selectContent);
     const setContent = useAppStore((state) => state.setContent);
     const setContentForFile = useAppStore((state) => state.setContentForFile);
@@ -376,6 +376,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
         rootFolderPath,
         files,
         themeMode: settings.themeMode as "light" | "dark",
+        language,
         markdownStylePreset: settings.markdownStylePreset,
         highlighter: highlighter ?? null,
         onOpenWiki: (wikiTarget: string) => {
@@ -415,6 +416,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
         rootFolderPath,
         files,
         settings.themeMode,
+        language,
         settings.markdownStylePreset,
         highlighter,
       ],

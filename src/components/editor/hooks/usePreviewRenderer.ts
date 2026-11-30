@@ -13,8 +13,12 @@ import {
   clearMarkdownCache,
 } from "../../../utils/markdown";
 import { createAttachmentResolverContext } from "../../../utils/attachmentResolver";
-import type { FileNode } from "../../../types";
-import type { MarkdownStylePreset, OrderedListMode } from "../../../types";
+import type {
+  AppLanguage,
+  FileNode,
+  MarkdownStylePreset,
+  OrderedListMode,
+} from "../../../types";
 import type { ShikiHighlighter } from "../../../hooks/useShikiHighlighter";
 import {
   getBasePreviewHtml,
@@ -26,6 +30,7 @@ import { enhancePreviewHtml } from "../preview/enhancePreviewHtml";
 
 export interface UsePreviewRendererOptions {
   content: string;
+  language?: AppLanguage;
   currentFilePath?: string | null;
   isMarkdownPreview: boolean;
   isHtmlPreview: boolean;
@@ -57,6 +62,7 @@ export function usePreviewRenderer(
 ): UsePreviewRendererReturn {
   const {
     content,
+    language = "en",
     currentFilePath,
     isMarkdownPreview,
     isHtmlPreview,
@@ -256,6 +262,7 @@ export function usePreviewRenderer(
       try {
         const nextHtml = await enhancePreviewHtml({
           basePreviewHtml,
+          language,
           isMarkdownPreview,
           attachmentResolverContext,
           currentFilePath,
@@ -293,6 +300,7 @@ export function usePreviewRenderer(
     isHtmlPreview,
     isMarkdownPreview,
     basePreviewHtml,
+    language,
     requiresAsyncEnhancement,
     readFile,
     themeMode,

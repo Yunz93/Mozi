@@ -41,6 +41,7 @@ const mockedResolveAttachmentTarget = vi.mocked(resolveAttachmentTarget);
 
 interface HarnessOptions {
   content: string;
+  language?: "zh-CN" | "en";
   testId?: string;
   currentFilePath?: string;
   activeTabId?: string;
@@ -51,6 +52,7 @@ interface HarnessOptions {
 function MarkdownHarness(props: HarnessOptions) {
   const renderer = usePreviewRenderer({
     content: props.content,
+    language: props.language,
     currentFilePath: props.currentFilePath ?? "/vault/notes/a.md",
     isMarkdownPreview: true,
     isHtmlPreview: false,
@@ -179,6 +181,25 @@ describe("usePreviewRenderer wiki embed integration", () => {
       ).toBeTruthy();
       expect(out.querySelector("img.preview-attachment-image")).toBeNull();
     });
+  });
+
+  it("localizes a generic attachment's file manager hint when the language changes", async () => {
+    mockedResolveAttachmentTarget.mockResolvedValue({
+      path: "/vault/resources/report.zip",
+      name: "report.zip",
+    });
+    const { rerender } = render(
+      <MarkdownHarness content="![[report.zip]]" language="zh-CN" />,
+    );
+    const hint = () =>
+      queryOut("out").querySelector(".preview-attachment-file-hint")
+        ?.textContent;
+    await waitFor(() => expect(hint()).toBe("双击可在文件管理器中定位"));
+
+    rerender(<MarkdownHarness content="![[report.zip]]" language="en" />);
+    await waitFor(() =>
+      expect(hint()).toBe("Double-click to show in the file manager"),
+    );
   });
 
   it("replaces standalone YouTube links in a paragraph with an iframe embed", async () => {
@@ -420,7 +441,7 @@ describe("usePreviewRenderer wiki embed integration", () => {
       ).toBe("data.zip");
       expect(
         attachment?.querySelector(".preview-attachment-file-hint")?.textContent,
-      ).toContain("Finder");
+      ).toBe("Double-click to show in the file manager");
     });
   });
 });
