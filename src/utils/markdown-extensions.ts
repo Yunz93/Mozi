@@ -56,6 +56,14 @@ export function renderKatexHtml(content: string, displayMode = false): string {
   return renderKatexCached(content, displayMode);
 }
 
+export function isInlineMathClosingDollar(
+  source: string,
+  position: number,
+): boolean {
+  // 紧跟数字的 `$` 可以开启公式，但不能结束公式，以免把同一行的金额配成公式。
+  return source[position] === "$" && !/[0-9]/.test(source.charAt(position + 1));
+}
+
 let beautifulMermaidModulePromise: Promise<
   typeof import("beautiful-mermaid")
 > | null = null;
@@ -287,7 +295,9 @@ export function initKaTeX(md: any) {
         }
         j += 1;
       }
-      if (end === -1 || end === start + 1) return false;
+      if (end <= start + 1 || !isInlineMathClosingDollar(state.src, end)) {
+        return false;
+      }
       if (state.src[end + 1] === "$") return false;
 
       const content = state.src.slice(start + 1, end);
