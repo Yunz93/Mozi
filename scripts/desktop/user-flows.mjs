@@ -173,7 +173,7 @@ export async function editorFlows(context, check) {
       );
       for (const [key, input] of [
         ["s", ".workspace-search input"],
-        ["f", 'input[placeholder="搜索..."]'],
+        ["f", 'input[placeholder="搜索…"]'],
       ]) {
         await d.click('button[aria-label="更多操作"]');
         await d.click('button[aria-label="回收站"]');
