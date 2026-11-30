@@ -10,7 +10,10 @@ import {
   WidgetType,
   type DecorationSet,
 } from "@codemirror/view";
-import { renderKatexHtml } from "../../../utils/markdown-extensions";
+import {
+  isInlineMathClosingDollar,
+  renderKatexHtml,
+} from "../../../utils/markdown-extensions";
 import {
   collectWikiLinkRanges,
   defineLivePreviewBlockDecorationField,
@@ -102,7 +105,7 @@ export function findMathRangesInText(text: string): MathRange[] {
         }
         j += 1;
       }
-      if (found > i + 1) {
+      if (found > i + 1 && isInlineMathClosingDollar(text, found)) {
         const content = text.slice(i + 1, found);
         if (content.trim()) {
           ranges.push({

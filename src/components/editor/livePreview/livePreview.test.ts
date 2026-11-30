@@ -455,6 +455,23 @@ describe("live preview hide formatting", () => {
     expect(widgetCount).toBe(1);
   });
 
+  it("keeps dollar amounts and the link visible as the second amount is typed", () => {
+    const href = "https://example.com/report";
+    const doc = `- 报价 $0.75/小时，[更新稿](${href}) 为 $`;
+    const view = mount(doc, doc.length, [livePreviewMath, livePreviewLinks]);
+
+    view.dispatch(view.state.replaceSelection("2。"));
+
+    expect(view.state.doc.toString()).toBe(`${doc}2。`);
+    expect(view.state.selection.main.anchor).toBe(doc.length + 2);
+    expect(view.dom.querySelector(".cm-live-preview-math")).toBeNull();
+    expect(view.contentDOM.textContent).toContain("$0.75/小时");
+    expect(view.contentDOM.textContent).toContain("$2。");
+    expect(
+      view.dom.querySelector(".cm-live-preview-link")?.getAttribute("href"),
+    ).toBe(href);
+  });
+
   it("marks display math as a Reading-matched block widget", () => {
     const doc = "$$E=mc^2$$\n\naway";
     const view = mount(doc, doc.length - 1, [livePreviewMath]);
@@ -1428,6 +1445,13 @@ describe("findMathRangesInText", () => {
 
   it("skips empty math", () => {
     expect(findMathRangesInText("$$  $$\n$ $")).toEqual([]);
+  });
+
+  it("treats a dollar before a digit as an opener but not a closer", () => {
+    expect(findMathRangesInText("$x$2")).toEqual([]);
+    expect(findMathRangesInText("价格 $5，公式 $2x+1$。")).toEqual([
+      { from: 9, to: 15, content: "2x+1", displayMode: false },
+    ]);
   });
 
   it("treats inline $$ as non-math", () => {

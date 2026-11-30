@@ -94,6 +94,26 @@ describe("renderMarkdown", () => {
     expect(html).toContain("mrel");
   });
 
+  it("keeps dollar amounts and the link between them as Markdown text", () => {
+    const href = "https://example.com/report";
+    const html = renderMarkdown(`- 报价 $0.75/小时，[更新稿](${href}) 为 $2。`);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect(doc.querySelector(".katex")).toBeNull();
+    expect(doc.querySelector("li")?.textContent).toBe(
+      "报价 $0.75/小时，更新稿 为 $2。",
+    );
+    expect(doc.querySelector("a")?.getAttribute("href")).toBe(href);
+  });
+
+  it("treats a dollar before a digit as an opener but not a closer", () => {
+    expect(renderMarkdown("公式 $x$2。")).toContain("公式 $x$2。");
+
+    const html = renderMarkdown("价格 $5，公式 $2x+1$。");
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect(doc.body.textContent).toContain("价格 $5，公式 ");
+    expect(doc.querySelector(".katex-html")?.textContent).toBe("2x+1");
+  });
+
   it("renders display math in katex-display wrapper", () => {
     const html = renderMarkdown("$$\na + b\n$$");
     expect(html).toContain("katex-display");
