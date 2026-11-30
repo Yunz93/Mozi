@@ -8,6 +8,7 @@
  */
 
 import { renderMarkdown } from "../../../utils/markdown";
+import { t } from "../../../utils/i18n";
 import {
   getCachedPreviewImageSrc,
   hydrateCachedPreviewImageSources,
@@ -25,7 +26,11 @@ import {
   resolveAttachmentTarget,
   type AttachmentResolverContext,
 } from "../../../utils/attachmentResolver";
-import type { MarkdownStylePreset, OrderedListMode } from "../../../types";
+import type {
+  AppLanguage,
+  MarkdownStylePreset,
+  OrderedListMode,
+} from "../../../types";
 import type { ShikiHighlighter } from "../../../hooks/useShikiHighlighter";
 import {
   buildIframeEmbed,
@@ -132,6 +137,7 @@ async function configureResolvedPreviewImage(
 
 export interface EnhancePreviewHtmlOptions {
   basePreviewHtml: string;
+  language: AppLanguage;
   isMarkdownPreview: boolean;
   attachmentResolverContext: AttachmentResolverContext;
   currentFilePath?: string | null;
@@ -160,6 +166,7 @@ export async function enhancePreviewHtml(
 ): Promise<string> {
   const {
     basePreviewHtml,
+    language,
     isMarkdownPreview,
     attachmentResolverContext,
     currentFilePath,
@@ -384,7 +391,9 @@ export async function enhancePreviewHtml(
             : currentFilePath
               ? {
                   path: currentFilePath,
-                  name: currentFilePath.split(/[\\/]/).pop() || "Current note",
+                  name:
+                    currentFilePath.split(/[\\/]/).pop() ||
+                    t(language, "editor_wikiCurrentNote"),
                 }
               : null;
         } catch {
@@ -394,7 +403,9 @@ export async function enhancePreviewHtml(
         if (!resolvedTarget) {
           embed.className =
             "preview-attachment-file preview-attachment-file-missing";
-          embed.textContent = `Missing attachment: ${label || target}`;
+          embed.textContent = t(language, "preview_missingAttachment", {
+            name: label || target,
+          });
           if (embedWidth) embed.style.maxWidth = `${embedWidth}px`;
           if (embedHeight) {
             embed.style.maxHeight = `${embedHeight}px`;
@@ -422,7 +433,9 @@ export async function enhancePreviewHtml(
           } catch {
             embed.className =
               "preview-attachment-file preview-attachment-file-missing";
-            embed.textContent = `Failed to preview attachment: ${label || resolvedTarget.name}`;
+            embed.textContent = t(language, "preview_attachmentFailed", {
+              name: label || resolvedTarget.name,
+            });
           }
           return;
         }
@@ -435,8 +448,7 @@ export async function enhancePreviewHtml(
           ) {
             embed.className =
               "preview-attachment-file preview-attachment-file-missing";
-            embed.textContent =
-              "Cannot embed the entire current note into itself";
+            embed.textContent = t(language, "preview_cannotEmbedCurrentNote");
             return;
           }
 
@@ -454,7 +466,9 @@ export async function enhancePreviewHtml(
           } catch {
             embed.className =
               "preview-attachment-file preview-attachment-file-missing";
-            embed.textContent = `Failed to read: ${label || target}`;
+            embed.textContent = t(language, "preview_attachmentReadFailed", {
+              name: label || target,
+            });
             return;
           }
 
@@ -470,7 +484,9 @@ export async function enhancePreviewHtml(
             } catch {
               embed.className =
                 "preview-attachment-file preview-attachment-file-missing";
-              embed.textContent = `Failed to preview attachment: ${label || resolvedTarget.name}`;
+              embed.textContent = t(language, "preview_attachmentFailed", {
+                name: label || resolvedTarget.name,
+              });
             }
             return;
           }
@@ -480,7 +496,9 @@ export async function enhancePreviewHtml(
           if (!fragment.markdown) {
             embed.className =
               "preview-attachment-file preview-attachment-file-missing";
-            embed.textContent = `Missing reference: ${label || target}`;
+            embed.textContent = t(language, "preview_missingReference", {
+              name: label || target,
+            });
             return;
           }
 
@@ -559,7 +577,9 @@ export async function enhancePreviewHtml(
           } catch {
             embed.className =
               "preview-attachment-file preview-attachment-file-missing";
-            embed.textContent = `Failed to preview attachment: ${label || resolvedTarget.name}`;
+            embed.textContent = t(language, "preview_attachmentFailed", {
+              name: label || resolvedTarget.name,
+            });
           }
           return;
         }
@@ -583,7 +603,9 @@ export async function enhancePreviewHtml(
           } catch {
             embed.className =
               "preview-attachment-file preview-attachment-file-missing";
-            embed.textContent = `Failed to preview attachment: ${label || resolvedTarget.name}`;
+            embed.textContent = t(language, "preview_attachmentFailed", {
+              name: label || resolvedTarget.name,
+            });
           }
           return;
         }
@@ -615,7 +637,9 @@ export async function enhancePreviewHtml(
           } catch {
             embed.className =
               "preview-attachment-file preview-attachment-file-missing";
-            embed.textContent = `Failed to preview attachment: ${label || resolvedTarget.name}`;
+            embed.textContent = t(language, "preview_attachmentFailed", {
+              name: label || resolvedTarget.name,
+            });
           }
           return;
         }
@@ -626,7 +650,9 @@ export async function enhancePreviewHtml(
         attachment.setAttribute("href", "#");
         attachment.dataset.attachmentPath = resolvedTarget.path;
         attachment.dataset.attachmentName = resolvedTarget.name;
-        attachment.title = `Double-click to reveal ${resolvedTarget.name}`;
+        attachment.title = t(language, "preview_doubleClickRevealFile", {
+          name: resolvedTarget.name,
+        });
         if (embedWidth) attachment.style.maxWidth = `${embedWidth}px`;
         if (embedHeight) {
           attachment.style.maxHeight = `${embedHeight}px`;
@@ -639,7 +665,7 @@ export async function enhancePreviewHtml(
 
         const hint = document.createElement("span");
         hint.className = "preview-attachment-file-hint";
-        hint.textContent = "Double-click to reveal in Finder";
+        hint.textContent = t(language, "preview_doubleClickReveal");
 
         attachment.append(fileName, hint);
         replaceWikiEmbedNode(embed, attachment);

@@ -8,7 +8,7 @@ test("editor acceptance activates a fresh vault's task index before testing date
   const stop = new Error("setup complete");
   const driver = {
     async click(selector) {
-      if (selector === 'button[aria-label="待办事项"]') registered = true;
+      if (selector === 'button[aria-label="待办"]') registered = true;
       if (selector === 'button[aria-label="实时预览"]') {
         assert(registered && indexed, "Fresh vault has no task observer");
         throw stop;

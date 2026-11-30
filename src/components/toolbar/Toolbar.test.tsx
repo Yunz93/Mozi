@@ -76,7 +76,7 @@ describe("Toolbar", () => {
     expect(names.slice(1)).toEqual([
       "切换到深色模式",
       "专注模式",
-      "待办事项",
+      "待办",
       "实时预览",
       "阅读",
       "小知助手",
@@ -92,7 +92,7 @@ describe("Toolbar", () => {
     await user.click(screen.getByRole("button", { name: "小知助手" }));
     await user.click(screen.getByRole("button", { name: "AI 增强" }));
     expect(props.onAIAnalyze).toHaveBeenCalledOnce();
-    await user.click(screen.getByRole("button", { name: "待办事项" }));
+    await user.click(screen.getByRole("button", { name: "待办" }));
     expect(props.onOpenTaskCalendar).toHaveBeenCalledOnce();
     await user.click(screen.getByRole("button", { name: "实时预览" }));
     await user.click(screen.getByRole("button", { name: "发布" }));
@@ -196,7 +196,7 @@ describe("Toolbar", () => {
     expect(
       (
         screen.getByRole("button", {
-          name: "待办事项",
+          name: "待办",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);
@@ -231,7 +231,7 @@ describe("Toolbar", () => {
     expect(
       (
         screen.getByRole("button", {
-          name: "待办事项",
+          name: "待办",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);

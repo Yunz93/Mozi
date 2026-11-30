@@ -55,6 +55,7 @@ import { isEditorImeComposing } from "../behavior/imeGuard";
 import { closeTaskDatePicker } from "../behavior/taskDatePicker";
 import { flushLiveTableInput } from "../livePreview/tables";
 import { subscribeEditorDocumentPathRemap } from "../../../utils/editorSelectionBridge";
+import { useI18n } from "../../../hooks/useI18n";
 
 export { getEditorTooltipSpace };
 
@@ -117,10 +118,11 @@ const DEFAULT_PREFERENCES: EditorPreferenceOptions = {
 export function useCodeMirror(
   options: UseCodeMirrorOptions,
 ): UseCodeMirrorReturn {
+  const { t } = useI18n();
   const {
     content,
     documentKey = null,
-    placeholder = "在此输入...",
+    placeholder = t("editor_placeholder"),
     wordWrap = true,
     orderedListMode = "strict",
     themeMode = "light",

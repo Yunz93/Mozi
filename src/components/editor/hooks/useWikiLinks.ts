@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useMemo, useRef } from 'react';
+import { useI18n } from '../../../hooks/useI18n';
 import type { ShikiHighlighter } from '../../../hooks/useShikiHighlighter';
 import type { Completion, CompletionContext, CompletionSource } from '@codemirror/autocomplete';
 import type { FileNode, MarkdownStylePreset } from '../../../types';
@@ -65,6 +66,7 @@ export interface UseWikiLinksReturn {
 }
 
 export function useWikiLinks(options: UseWikiLinksOptions): UseWikiLinksReturn {
+  const { t } = useI18n();
   const {
     content,
     currentFilePath,
@@ -97,7 +99,7 @@ export function useWikiLinks(options: UseWikiLinksOptions): UseWikiLinksReturn {
         label: fileLabel,
         displayLabel: fileLabel,
         type: 'file',
-        detail: displayPath === fileLabel ? 'Knowledge base note' : displayPath,
+        detail: displayPath === fileLabel ? t('editor_wikiVaultNote') : displayPath,
         apply: (view, _completion, from, to) => {
           const suffix = view.state.doc.sliceString(to, to + 2) === ']]' ? '' : ']]';
           view.dispatch({
@@ -108,7 +110,7 @@ export function useWikiLinks(options: UseWikiLinksOptions): UseWikiLinksReturn {
         boost: insertPath.includes('/') ? 0 : 1,
       };
     });
-  }, [markdownFiles, rootFolderPath]);
+  }, [markdownFiles, rootFolderPath, t]);
 
   // 读取 Wiki 链接目标内容
   const readWikiTargetContent = useCallback(async (
@@ -161,7 +163,7 @@ export function useWikiLinks(options: UseWikiLinksOptions): UseWikiLinksReturn {
 
         return {
           title: matchedHeading.text,
-          subtitle: 'Current note',
+          subtitle: t('editor_wikiCurrentNote'),
           html: renderMarkdown(fragment.markdown, { highlighter, markdownStylePreset, themeMode }),
         };
       }
@@ -174,7 +176,7 @@ export function useWikiLinks(options: UseWikiLinksOptions): UseWikiLinksReturn {
 
       return {
         title: fragment.title,
-        subtitle: 'Current note',
+        subtitle: t('editor_wikiCurrentNote'),
         html: renderMarkdown(fragment.markdown, { highlighter, markdownStylePreset, themeMode }),
       };
     }
@@ -192,7 +194,7 @@ export function useWikiLinks(options: UseWikiLinksOptions): UseWikiLinksReturn {
       subtitle: getWikiLinkDisplayPath(matchedFile, rootFolderPath),
       html: renderMarkdown(fragment.markdown, { highlighter, markdownStylePreset, themeMode }),
     };
-  }, [content, currentFilePath, currentHeadings, files, highlighter, markdownStylePreset, readWikiTargetContent, rootFolderPath, themeMode]);
+  }, [content, currentFilePath, currentHeadings, files, highlighter, markdownStylePreset, readWikiTargetContent, rootFolderPath, t, themeMode]);
 
   // 自动补全源
   const completionSource = useCallback<CompletionSource>(async (context: CompletionContext) => {
@@ -228,7 +230,7 @@ export function useWikiLinks(options: UseWikiLinksOptions): UseWikiLinksReturn {
       type: 'property',
       detail: targetFile
         ? `${stripMarkdownExtension(targetFile.name)} · H${heading.level}`
-        : `Current note · H${heading.level}`,
+        : t('editor_wikiCurrentHeading', { level: heading.level }),
       apply: heading.text,
     }));
 
@@ -238,7 +240,7 @@ export function useWikiLinks(options: UseWikiLinksOptions): UseWikiLinksReturn {
       options: headingOptions,
       validFor: /^[^|\]\n]*$/,
     };
-  }, [content, currentFilePath, fileCompletionOptions, files, readWikiTargetContent, rootFolderPath]);
+  }, [content, currentFilePath, fileCompletionOptions, files, readWikiTargetContent, rootFolderPath, t]);
 
   // 查找位置附近的 Wiki 链接
   const findWikiLinkAtPosition = useCallback((text: string, pos: number): WikiLinkInfo | null => {

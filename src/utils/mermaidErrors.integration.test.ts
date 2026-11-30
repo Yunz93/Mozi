@@ -107,8 +107,9 @@ describe("official Mermaid syntax errors", () => {
     );
 
     const error = diagram.firstElementChild;
-    await renderMermaidDiagrams(host, { themeMode: "dark" });
+    await renderMermaidDiagrams(host, { themeMode: "dark", language: "zh-CN" });
     expect(diagram.firstElementChild).toBe(error);
+    expect(error?.textContent).toBe("无法渲染图表");
   });
 
   it("can render corrected source after resetting an error", async () => {

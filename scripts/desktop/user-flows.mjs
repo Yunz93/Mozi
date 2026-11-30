@@ -173,7 +173,7 @@ export async function editorFlows(context, check) {
       );
       for (const [key, input] of [
         ["s", ".workspace-search input"],
-        ["f", 'input[placeholder="搜索..."]'],
+        ["f", 'input[placeholder="搜索…"]'],
       ]) {
         await d.click('button[aria-label="更多操作"]');
         await d.click('button[aria-label="回收站"]');
@@ -261,7 +261,7 @@ export async function editorFlows(context, check) {
     context,
     "task-calendar-badge-is-compact-and-selectable",
     async () => {
-      await d.click('button[aria-label="待办事项"]');
+      await d.click('button[aria-label="待办"]');
       const selector = `.task-calendar-date[data-date="${day}"]`;
       await until(
         () =>
@@ -305,7 +305,7 @@ export async function editorFlows(context, check) {
           geometry.fits,
       );
       await d.screenshot(join(output, "task-calendar-badge.png"));
-      await d.click('button[aria-label="关闭待办事项"]');
+      await d.click('button[aria-label="关闭待办"]');
       return geometry;
     },
   );
