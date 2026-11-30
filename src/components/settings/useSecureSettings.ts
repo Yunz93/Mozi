@@ -15,7 +15,7 @@ type SecureSaveState = {
 export function useSecureSettings(
   onUpdateSettings: (updates: Partial<AppSettings>) => void,
 ) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const showNotification = useAppStore((state) => state.showNotification);
   const [secureSaveStates, setSecureSaveStates] = useState<
     Partial<Record<SensitiveSettingKey, SecureSaveState>>
@@ -116,15 +116,10 @@ export function useSecureSettings(
         const detail = error instanceof Error ? error.message : String(error);
         setSecureSaveState(key, {
           type: "error",
-          message:
-            language === "zh-CN"
-              ? `安全保存失败：${detail}`
-              : `Secure save failed: ${detail}`,
+          message: t("settings_secureSaveFailed", { error: detail }),
         });
         showNotification(
-          language === "zh-CN"
-            ? `安全保存密钥失败：${detail}`
-            : `Failed to securely save the secret: ${detail}`,
+          t("notifications_secureSaveFailed", { error: detail }),
           "error",
         );
       });

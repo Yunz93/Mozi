@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EditorState } from "@codemirror/state";
+import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { livePreviewContextFacet } from "./context";
 import { createEditorMarkdownLanguage } from "../editorMarkdown";
@@ -36,6 +36,45 @@ describe("live preview mermaid observers", () => {
       view?.destroy();
       view?.dom.parentElement?.remove();
     }
+  });
+
+  it("localizes the Mermaid status when the editor language changes", async () => {
+    const doc = "```mermaid\nflowchart TD\n  A-->B\n```\n\naway";
+    const locale = new Compartment();
+    const context = { sourceFilePath: null, rootFolderPath: null, files: [] };
+    const parent = document.createElement("div");
+    document.body.appendChild(parent);
+    const view = new EditorView({
+      parent,
+      state: EditorState.create({
+        doc,
+        selection: { anchor: doc.length - 1 },
+        extensions: [
+          createEditorMarkdownLanguage(),
+          locale.of(
+            livePreviewContextFacet.of({ ...context, language: "zh-CN" }),
+          ),
+          livePreviewMermaid,
+        ],
+      }),
+    });
+    views.push(view);
+    const status = () =>
+      view.dom.querySelector(".cm-live-preview-mermaid-status")?.textContent;
+
+    expect(status()).toBe("正在渲染 Mermaid 图表…");
+    await vi.waitFor(() => expect(status()).toBe("正在等待图表布局…"));
+
+    view.dispatch({
+      effects: locale.reconfigure(
+        livePreviewContextFacet.of({ ...context, language: "en" }),
+      ),
+    });
+    expect(status()).toBe("Rendering Mermaid diagram…");
+    await vi.waitFor(() =>
+      expect(status()).toBe("Waiting for diagram layout…"),
+    );
+    expect(view.state.selection.main.anchor).toBe(doc.length - 1);
   });
 
   it("shows error card path after failed render and allows retry click", async () => {

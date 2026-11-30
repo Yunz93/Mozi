@@ -116,7 +116,7 @@ fn status_label(snapshot: &super::model::Snapshot, count: usize) -> Option<Strin
     if failed {
         messages.push(
             if en {
-                "Tasks could not be fully loaded. Open Mozi to check the knowledge bases."
+                "Some tasks could not be loaded. Open Mozi to check your vaults."
             } else {
                 "待办读取失败，请打开墨知检查知识库"
             }
@@ -138,7 +138,7 @@ fn status_label(snapshot: &super::model::Snapshot, count: usize) -> Option<Strin
                 if en {
                     "No pending tasks"
                 } else {
-                    "暂无待办事项"
+                    "暂无待办"
                 }
                 .to_string(),
             );
@@ -223,7 +223,7 @@ async fn open_task_source<F: std::future::Future<Output = Result<(), String>>>(
             None => Err(if snapshot.preferences.language == "en" {
                 "This task has changed or its source is unavailable. Refresh tasks in Mozi."
             } else {
-                "事项已变更或来源不可用，请在墨知中刷新待办。"
+                "待办已变更或来源不可用，请在墨知中刷新待办。"
             }
             .into()),
         },
@@ -304,7 +304,7 @@ fn native_menu(
     let heading = if en {
         format!("Tasks · {}", tasks.len())
     } else {
-        format!("待办事项 · {} 项", tasks.len())
+        format!("待办 · {} 项", tasks.len())
     };
     menu.append(
         &MenuItem::with_id(app, "task-calendar-heading", heading, false, None::<&str>)
@@ -497,7 +497,7 @@ mod tests {
     #[test]
     fn read_failures_are_not_reported_as_an_empty_task_list() {
         let mut snapshot = Snapshot::default();
-        assert_eq!(status_label(&snapshot, 0).as_deref(), Some("暂无待办事项"));
+        assert_eq!(status_label(&snapshot, 0).as_deref(), Some("暂无待办"));
         snapshot.error = Some("Knowledge base is unavailable".into());
         for count in [0, 1, 41] {
             assert!(status_label(&snapshot, count).unwrap().contains("读取失败"));

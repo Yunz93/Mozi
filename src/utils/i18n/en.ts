@@ -1,12 +1,12 @@
 export default {
-  sidebar_switchKnowledgeBase: "Open or switch knowledge base",
+  sidebar_switchKnowledgeBase: "Open or switch vault",
   tasks_openApp: "Open Mozi",
   tasks_title: "Tasks & calendar",
   tasks_button: "Tasks",
   tasks_close: "Close tasks",
   tasks_openSettings: "Open task settings",
   tasks_settingsDescription:
-    "Manage task reminders, background behavior, system calendar sync and included knowledge bases.",
+    "Manage task reminders, background behavior, system calendar sync and included vaults.",
   tasks_all: "All",
   tasks_calendar: "Calendar",
   tasks_list: "List",
@@ -17,12 +17,12 @@ export default {
   tasks_upcoming: "Next 7 days",
   tasks_overdue: "Overdue",
   tasks_unscheduled: "Unscheduled",
-  tasks_invalid: "Fix date",
+  tasks_invalid: "Invalid date",
   tasks_completed: "Completed",
   tasks_scheduled: "Scheduled",
   tasks_allDay: "All day",
-  tasks_allVaults: "All knowledge bases",
-  tasks_vaultScope: "Knowledge base scope",
+  tasks_allVaults: "All vaults",
+  tasks_vaultScope: "Vault scope",
   tasks_search: "Search tasks or notes",
   tasks_filter: "Filter tasks",
   tasks_count: "{count} tasks",
@@ -83,11 +83,11 @@ export default {
   tasks_testNotification: "Send test notification",
   tasks_testSent:
     "Test notification submitted. If no banner appears, check Mozi's system notification settings.",
-  tasks_includedVaults: "Included knowledge bases",
+  tasks_includedVaults: "Included vaults",
   tasks_stopIncluding: "Stop including in calendar and reminders",
   tasks_removeVaultHint:
-    "Removing a knowledge base removes its calendar index and, when system calendar sync is enabled, its synced events. Notes stay unchanged.",
-  tasks_includeCurrentVault: "Include current knowledge base",
+    "Removing a vault removes its calendar index and, when system calendar sync is enabled, its synced events. Notes stay unchanged.",
+  tasks_includeCurrentVault: "Include current vault",
   tasks_refresh: "Refresh calendar",
   tasks_showCompleted: "Show completed",
   tasks_dayEmpty: "No tasks scheduled for this day.",
@@ -129,15 +129,15 @@ export default {
   commandPalette_askVault: "XiaoZhi Assistant",
   common_simplifiedChinese: "Simplified Chinese",
   common_english: "English",
-  common_loading: "Loading...",
+  common_loading: "Loading…",
 
-  app_restoringWorkspace: "Restoring Workspace",
+  app_restoringWorkspace: "Restoring workspace",
   app_restoringWorkspaceDesc:
-    "Opening your last knowledge base and restoring the workspace.",
-  app_openingKnowledgeBase: "Opening knowledge base...",
-  app_openingDocument: "Opening Document",
+    "Opening your last vault and restoring the workspace.",
+  app_openingKnowledgeBase: "Opening vault…",
+  app_openingDocument: "Opening document",
   app_openingDocumentDesc: "Opening the selected file.",
-  app_openingDocumentStatus: "Opening file...",
+  app_openingDocumentStatus: "Opening file…",
   statistics_participate: "Anonymous usage statistics",
   statistics_description:
     "On by default; turn it off anytime. Aptabase records daily activity, app version, system and language, and estimates country distribution from your network exit IP. Notes, file paths and search content are never sent.",
@@ -145,31 +145,32 @@ export default {
     "Anonymous usage statistics are not available in this version.",
   statistics_saveFailed:
     "Could not save your statistics preference. Please try again.",
-  app_chooseKnowledgeBase: "Choose Your Knowledge Base",
-  app_chooseKnowledgeBaseDesc:
-    "Open a folder as your knowledge base to start writing.",
-  app_openKnowledgeBase: "Open Knowledge Base",
+  app_chooseKnowledgeBase: "Choose a vault",
+  app_chooseKnowledgeBaseDesc: "Open a folder as your vault to start writing.",
+  app_openKnowledgeBase: "Open vault",
   settings_fileAssociations: "File associations",
   settings_manageFileAssociations: "Manage Windows default apps",
-  settings_fileAssociationsDesc: "Mozi does not change the default Markdown app automatically. Choose your preferred app in Windows Settings.",
+  settings_fileAssociationsDesc:
+    "Mozi does not change the default Markdown app automatically. Choose your preferred app in Windows Settings.",
   app_scanningKnowledgeBase: "Scanning knowledge base folders…",
-  notifications_knowledgeBaseScanWarning: "Some folders could not be read: {path} ({error}). This folder was skipped.",
+  notifications_knowledgeBaseScanWarning:
+    "Some folders could not be read: {path} ({error}). This folder was skipped.",
   app_openFile: "Open Markdown File",
   app_skipForNow: "Set Up Later",
   app_saved: "Saved",
-  app_newFile: "New File",
+  app_newFile: "New file",
   app_fileName: "File name:",
   app_untitled: "Untitled",
-  app_untitledDrawing: "Untitled Drawing",
-  app_untitledFolder: "Untitled Folder",
+  app_untitledDrawing: "Untitled drawing",
+  app_untitledFolder: "Untitled folder",
 
   app_brandName: "Mozi",
   toolbar_more: "More actions",
   toolbar_trash: "Trash",
   sidebar_nativeDragFailed:
     "Could not drag the file. Try again or reveal it in your file manager.",
-  sidebar_rootFolder: "Knowledge base root",
-  sidebar_rootDropHint: "Drop here to move to the knowledge base root",
+  sidebar_rootFolder: "Vault root",
+  sidebar_rootDropHint: "Drop here to move to the vault root",
   sidebar_dropToRoot: "Drop at root",
   sidebar_sortMode: "Sort files",
   sidebar_sortName: "Name",
@@ -181,7 +182,7 @@ export default {
   view_edit: "Edit",
   toolbar_hideSidebar: "Hide sidebar",
   toolbar_showSidebar: "Show sidebar",
-  toolbar_saving: "Saving...",
+  toolbar_saving: "Saving…",
   toolbar_noFileSelected: "No file selected",
   toolbar_switchToLight: "Switch to light mode",
   toolbar_switchToDark: "Switch to dark mode",
@@ -194,7 +195,7 @@ export default {
   toolbar_exportPdf: "Export PDF",
   toolbar_export: "Export",
   toolbar_exportHtml: "Export HTML",
-  toolbar_shareLongImage: "Long image share",
+  toolbar_shareLongImage: "Share as a long image",
 
   share_longImageTitle: "Long image share",
   share_longImageDesc:
@@ -208,7 +209,7 @@ export default {
 
   publish_targetTitle: "Choose publish target",
   publish_targetDesc:
-    "This entry can publish to the blog or the WeChat Official Account draft box.",
+    "Choose where to publish this note: your blog or WeChat Official Account drafts.",
   publish_targetSimpleBlog: "Simple Blog",
   publish_targetSimpleBlogDesc:
     "Sync to the blog repository and trigger deployment.",
@@ -233,7 +234,7 @@ export default {
   wechatDraftDialog_pasteCoverFailed:
     "Could not paste the cover image. Try again.",
   wechatDraftDialog_pasteCoverNeedVault:
-    "Open a knowledge base before pasting a cover image.",
+    "Open a vault before pasting a cover image.",
   wechatDraftDialog_showCover: "Show cover in article",
   wechatDraftDialog_pickCover: "Choose cover image",
   wechatDraftDialog_pickCoverFailed:
@@ -260,7 +261,7 @@ export default {
   wereadImport_listCount: "{count} books with notes",
   wereadImport_toggleVisible: "Select visible",
   wereadImport_empty:
-    "No matching notebooks. Try another keyword, or check the API key.",
+    "No matching books. Try another keyword or check the API key.",
   wereadImport_searching: "Searching the store…",
   wereadImport_fromStore:
     "From store search; import still writes only your highlights and thoughts",
@@ -301,17 +302,17 @@ export default {
   ai_progressReviewing: "Preparing the results…",
   ai_progressHint:
     "You can review the result before applying it. Your note stays unchanged.",
-  ai_generateWiki: "Generate explainer wiki with AI",
-  ai_generatingWiki: "Generating wiki...",
+  ai_generateWiki: "Use AI to create a wiki entry",
+  ai_generatingWiki: "Generating wiki…",
 
-  view_editorOnly: "Source only",
+  view_editorOnly: "Source",
   view_livePreview: "Live preview",
-  view_split: "Split view",
-  view_preview: "Reading view",
+  view_split: "Split",
+  view_preview: "Reading",
 
   split_toggleOutline: "Toggle outline",
-  split_hideOutline: "Hide side panel",
-  split_showOutline: "Outline / Links",
+  split_hideOutline: "Hide sidebar",
+  split_showOutline: "Outline / links",
 
   outline_title: "Outline",
   outline_empty: "No headings found",
@@ -383,7 +384,7 @@ export default {
     "Retrieved snippets are stale (files moved or deleted). Please retrieve again.",
   askVault_sourcesRefreshed:
     "Some sources are gone; continuing with the remaining snippets.",
-  askVault_needVault: "Open a knowledge base first.",
+  askVault_needVault: "Open a vault first.",
   askVault_needAi: "AI is not configured.",
   askVault_retrieveWithoutAi:
     "Retrieve notes now. Configure AI to generate answers.",
@@ -391,7 +392,7 @@ export default {
   askVault_needSemantic:
     "The semantic model or index is not ready. Configure semantic retrieval or use keyword mode.",
   askVault_retrieveFailed:
-    "Could not retrieve notes. Check the index and embedding model.",
+    "Could not retrieve notes. Check the index and semantic model.",
   askVault_openAiSettings: "Configure AI",
   askVault_openIndexSettings: "Configure embeddings",
   askVault_indexBuilding: "Building index… ({done}/{total})",
@@ -413,11 +414,11 @@ export default {
   index_notesIndexed: "Notes indexed",
   index_lastBuilt: "Last built",
   index_neverBuilt: "Not built yet",
-  index_rebuild: "Rebuild link index",
+  index_rebuild: "Rebuild index",
   index_rebuilding: "Rebuilding…",
-  index_rebuildDone: "Link index rebuilt",
+  index_rebuildDone: "Index rebuilt",
   index_rebuildFailed: "Rebuild failed",
-  index_noVault: "Open a knowledge base first",
+  index_noVault: "Open a vault first",
   index_chunksIndexed: "Chunks indexed",
   index_vectors: "Vector index",
   index_vectorsReady: "Ready ({count})",
@@ -426,10 +427,10 @@ export default {
   index_excludeDesc:
     "XiaoZhi Assistant excludes these vault-relative paths from retrieval. One pattern per line; * and ** are supported. Rebuild the index after changing them.",
   index_excludeHint: "Trash and node_modules are excluded by default.",
-  index_embeddingTitle: "Semantic search / Embedding",
+  index_embeddingTitle: "Semantic search",
   index_embeddingDesc:
-    "XiaoZhi Assistant uses a built-in on-device model to understand queries and find relevant notes. The first run downloads tens of MB; later searches work offline. You can also use Ollama or another OpenAI-compatible endpoint. When disabled, XiaoZhi Assistant uses keyword retrieval only.",
-  index_embeddingProvider: "Embedding provider",
+    "XiaoZhi Assistant uses a built-in semantic model to find relevant notes. It downloads about 120 MB on first use and works offline afterward. You can also use an OpenAI-compatible endpoint such as Ollama or switch to keyword-only search.",
+  index_embeddingProvider: "Semantic model source",
   index_embeddingBuiltin: "Built-in local model (recommended)",
   index_embeddingNone: "Off (keyword only)",
   index_embeddingOpenAICompatible: "OpenAI-compatible (Ollama / LM Studio…)",
@@ -451,12 +452,12 @@ export default {
   index_embeddingHubHint:
     "Prefer the China mirror when huggingface.co is unreachable. After switching, click Download again.",
   index_embeddingBaseUrl: "API Base URL",
-  index_embeddingModel: "Embedding model",
-  index_embeddingApiKey: "API Key (optional)",
+  index_embeddingModel: "Semantic model",
+  index_embeddingApiKey: "API key (optional)",
   index_searchModeDefault: "Default search mode",
-  index_privacyMode: "Privacy mode (block non-local embedding endpoints)",
+  index_privacyMode: "Privacy mode (connect to this device only)",
   index_privacyModeDesc:
-    "When enabled, custom embeddings may only use localhost / 127.0.0.1. The built-in model always runs on-device.",
+    "When enabled, custom semantic search can only connect to localhost or 127.0.0.1. The built-in model always runs on this device.",
 
   search_mode_label: "Search mode",
   search_mode_keyword: "Keyword",
@@ -482,12 +483,11 @@ export default {
   sidebar_search: "Search",
   sidebar_newNote: "New note",
   sidebar_noLocalFilesOpened: "No local files opened.",
-  sidebar_openKnowledgeBaseHint:
-    "Use the button below to open a knowledge base.",
+  sidebar_openKnowledgeBaseHint: "Use the button below to open a vault.",
   sidebar_dropToAddFiles: "You can also drop files here to add them.",
   sidebar_openKnowledgeBaseDisabledStandalone:
-    "This window was opened from a single file in the system file browser, so switching knowledge bases is disabled. Open a knowledge base from inside the app instead.",
-  sidebar_searchingNotes: "Searching notes...",
+    "This window was opened from a single file in the system file browser, so switching vaults is disabled. Open a vault from inside the app instead.",
+  sidebar_searchingNotes: "Searching notes…",
   sidebar_noMatchingFiles: "No matching files",
   sidebar_tryAnotherKeyword: "Try another keyword.",
   sidebar_filenameMatched: "Filename match",
@@ -496,35 +496,35 @@ export default {
   trash_empty: "Trash is empty",
   trash_operationFailed: "The operation failed. Please try again.",
   sidebar_trash: "Trash ({count})",
-  sidebar_trashEmpty: "Empty",
+  sidebar_trashEmpty: "Trash is empty",
   sidebar_fileTypeNotSupported: "This file type cannot be opened",
   sidebar_cleanupUnusedAttachments: "Clean unused attachments",
   sidebar_cleanupUnusedAttachmentsTitle: "Clean unused attachments",
   sidebar_cleanupUnusedAttachmentsConfirm:
     "Move {count} unreferenced attachment(s) to Trash. You can restore them from Trash later.",
-  sidebar_newFileTitle: "New File",
-  sidebar_newDrawingTitle: "New Drawing",
+  sidebar_newFileTitle: "New file",
+  sidebar_newDrawingTitle: "New drawing",
   sidebar_renameTitle: "Rename",
-  sidebar_newFolderTitle: "New Folder",
+  sidebar_newFolderTitle: "New folder",
   sidebar_folderName: "Folder name:",
   sidebar_newName: "New name:",
-  sidebar_deleteItemTitle: "Delete Item",
+  sidebar_deleteItemTitle: "Delete item",
   sidebar_deleteItemConfirm: 'Delete "{name}"? This action cannot be undone.',
-  sidebar_emptyTrashTitle: "Empty Trash",
+  sidebar_emptyTrashTitle: "Empty trash",
   sidebar_emptyTrashConfirm:
     "Permanently delete {count} item(s) from trash? This action cannot be undone.",
 
   context_restore: "Restore",
-  context_deleteForever: "Delete Permanently",
-  context_newFile: "New File",
-  context_newDrawing: "New Drawing",
-  context_newFolder: "New Folder",
+  context_deleteForever: "Delete permanently",
+  context_newFile: "New file",
+  context_newDrawing: "New drawing",
+  context_newFolder: "New folder",
   context_rename: "Rename",
-  context_copyRelativePath: "Copy Path",
-  context_openInFinder: "Open in Finder",
-  context_openInNewWindow: "Open in New Window",
+  context_copyRelativePath: "Copy path",
+  context_openInFinder: "Show in file manager",
+  context_openInNewWindow: "Open in new window",
   context_delete: "Delete",
-  context_emptyTrash: "Empty Trash",
+  context_emptyTrash: "Empty trash",
 
   tab_closeTab: "Close file",
   tab_closeBlockedUnsaved:
@@ -533,19 +533,19 @@ export default {
   tab_closeSaveFailedMessage:
     "The file could not be written to disk before closing. Cancel to keep editing, or discard unsaved changes and quit. A local draft backup is kept and can be restored the next time you open this note.",
   tab_closeSaveFailedConfirm: "Discard and close",
-  notifications_fileExists: "A file with this name already exists.",
+  notifications_fileExists: "A file with this name already exists",
   notifications_moveToTrashSaveFailed:
-    "Could not move to trash: saving unsaved changes failed, the file was kept.",
+    "Could not move to trash: saving unsaved changes failed, the file was kept",
   notifications_renameSaveFailed:
-    "Could not rename: saving unsaved changes failed, the original file was kept.",
+    "Could not rename: saving unsaved changes failed, the original file was kept",
   notifications_moveSaveFailed:
-    "Could not move: saving unsaved changes failed, the original location was kept.",
+    "Could not move: saving unsaved changes failed, the original location was kept",
   notifications_switchKnowledgeBaseSaveFailed:
-    "Could not switch knowledge base because unsaved notes failed to save.",
+    "Could not switch vault because unsaved notes failed to save",
   notifications_aiApplyStale:
     "The note changed while the review was open. Apply was cancelled to avoid overwriting your edits.",
   notifications_exportMarkdownOnly:
-    "Export and publish are only available for Markdown notes.",
+    "Export and publish are only available for Markdown notes",
   draft_restoreTitle: "Unsaved backup found",
   draft_restoreMessage:
     'A backup of "{name}" was kept after a failed save and differs from the file on disk. Restore the backup? Choosing "Discard backup" deletes it and keeps the version on disk.',
@@ -563,16 +563,16 @@ export default {
   ai_reviewDiscard: "Discard",
   errorBoundary_title: "Something went wrong",
   errorBoundary_fallbackMessage:
-    "An unexpected error occurred in this component.",
-  errorBoundary_retry: "Try Again",
-  imageHosting_title: "Image Hosting",
+    "This part of the app failed to load. Try again.",
+  errorBoundary_retry: "Try again",
+  imageHosting_title: "Image hosting",
   imageHosting_provider: "Provider",
   imageHosting_providerNone: "None (local)",
   imageHosting_providerS3: "S3 Compatible (AWS / R2 / MinIO)",
   imageHosting_providerAliyunOss: "Aliyun OSS",
   imageHosting_providerQiniu: "Qiniu",
   imageHosting_providerCustom: "Custom API",
-  imageHosting_onPaste: "On Paste",
+  imageHosting_onPaste: "On paste",
   imageHosting_uploadToHosting: "Upload to hosting",
   imageHosting_saveLocally: "Save locally",
   imageHosting_keepLocalCopy: "Keep local copy after upload",
@@ -596,10 +596,10 @@ export default {
   imageHosting_responseUrlJsonPath: "Response URL JSON path",
   imageHosting_responseUrlJsonPathDesc:
     "JSON path to extract URL, e.g. data.url",
-  imageHosting_testing: "Testing...",
+  imageHosting_testing: "Testing…",
   imageHosting_testSuccess: "Success",
   imageHosting_testFailed: "Failed",
-  imageHosting_testConnection: "Test Connection",
+  imageHosting_testConnection: "Test connection",
   imageHosting_qiniuZoneZ0: "East China",
   imageHosting_qiniuZoneZ1: "North China",
   imageHosting_qiniuZoneZ2: "South China",
@@ -608,8 +608,8 @@ export default {
   imageHosting_qiniuZoneCnEast2: "East China (Zhejiang 2)",
 
   search_find: "Find",
-  search_searchPlaceholder: "Search...",
-  search_replacePlaceholder: "Replace with...",
+  search_searchPlaceholder: "Search…",
+  search_replacePlaceholder: "Replace with…",
   search_caseSensitive: "Case sensitive",
   search_regex: "Regex",
   search_wholeWord: "Whole word",
@@ -617,7 +617,7 @@ export default {
   search_nextMatch: "Next match (Enter)",
   search_replace: "Replace",
   search_replaceAll: "Replace all",
-  search_searching: "Searching...",
+  search_searching: "Searching…",
   search_matchCount: "{current} / {total} matches",
   search_noMatches: "No matches found",
   search_resultsTruncated: "Too many matches; showing the first {count}",
@@ -630,7 +630,7 @@ export default {
   export_lightTheme: "Light theme",
   export_darkTheme: "Dark theme",
   export_currentFile: "Exporting: {name}.md",
-  export_exporting: "Exporting...",
+  export_exporting: "Exporting…",
   export_pdfExported: "PDF exported",
   export_htmlExported: "HTML exported",
   export_failed: "Export failed",
@@ -642,7 +642,7 @@ export default {
   settings_tab_metadata: "Metadata",
   settings_tab_shortcuts: "Shortcuts",
   settings_tab_interface: "Interface",
-  settings_tab_imageHosting: "Image Hosting",
+  settings_tab_imageHosting: "Image hosting",
   settings_tab_publishing: "Publishing",
   settings_tab_readingNotes: "Reading notes sync",
   settings_tab_about: "About",
@@ -684,12 +684,11 @@ export default {
   settings_zoomUiReset: "Reset UI zoom",
   settings_zoomUiResetDesc:
     "Restore the default UI text size (Cmd/Ctrl+Shift+0; Cmd/Ctrl+0 still opens Settings).",
-  settings_uiFontCurrentOption: "Current custom stack",
+  settings_uiFontCurrentOption: "Current custom font",
   settings_uiFontPreview:
     "UI font preview: Mozi settings, sidebar, and toolbar",
   settings_editorFont: "Editor font",
-  settings_editorFontDesc:
-    "Controls editor body typography without splitting Chinese and English.",
+  settings_editorFontDesc: "Sets the font for body text in the editor.",
   settings_editorFontSize: "Editor font size",
   settings_editorFontPreview: "Editor font preview: writing Markdown content",
   settings_previewFont: "Preview font",
@@ -704,41 +703,40 @@ export default {
 
   settings_workspace: "Workspace",
   settings_workspaceDesc: "Core app actions and view switching.",
-  settings_saveFile: "Save File",
+  settings_saveFile: "Save file",
   settings_saveFileDesc: "Save the current note to disk.",
-  settings_toggleView: "Toggle View",
+  settings_toggleView: "Toggle view",
   settings_toggleViewDesc: "Cycle between Source, Split, and Reading.",
-  settings_toggleOutline: "Toggle Outline",
+  settings_toggleOutline: "Toggle outline",
   settings_toggleOutlineDesc: "Show or hide the document outline panel.",
-  settings_toggleSidebar: "Toggle Sidebar",
+  settings_toggleSidebar: "Toggle sidebar",
   settings_toggleSidebarDesc: "Show or hide the file sidebar.",
-  settings_openKnowledgeBase: "Open Knowledge Base",
-  settings_openKnowledgeBaseDesc: "Switch to another local knowledge base.",
-  settings_locateCurrentFile: "Locate Current File",
+  settings_openKnowledgeBase: "Open vault",
+  settings_openKnowledgeBaseDesc: "Switch to another local vault.",
+  settings_locateCurrentFile: "Locate current file",
   settings_locateCurrentFileDesc:
-    "Expand the tree and scroll to the currently open file.",
-  settings_openSettings: "Open Settings",
+    "Expand the containing folder and scroll to the open file.",
+  settings_openSettings: "Open settings",
   settings_openSettingsDesc: "Open the settings panel.",
-  settings_toggleTheme: "Toggle Theme",
+  settings_toggleTheme: "Toggle theme",
   settings_toggleThemeDesc:
     "Switch between light and dark themes (turns off system following).",
   settings_shortcutConflict:
     'Already used by "{label}". Choose a different combination.',
   settings_editing: "Editing",
   settings_editingDesc: "Shortcuts for writing and editing content.",
-  settings_newNote: "New Note",
+  settings_newNote: "New note",
   settings_newNoteDesc:
     "Create a new note using the configured storage location.",
   settings_notes: "Notes",
   settings_newNoteLocation: "New note location",
   settings_newNoteLocationDesc: "Choose where newly created notes are stored.",
-  settings_newNoteLocationRoot: "Knowledge base root",
+  settings_newNoteLocationRoot: "Vault root",
   settings_newNoteLocationCurrentFolder: "Current file folder",
   settings_newNoteLocationSpecifiedFolder: "Specified folder",
   settings_newNoteFolder: "Specified folder path",
   settings_newNoteFolderPlaceholder: "notes (relative to vault root)",
-  settings_newNoteFolderDesc:
-    "Path relative to the knowledge base root for new notes.",
+  settings_newNoteFolderDesc: "Path relative to the vault root for new notes.",
   settings_editorBehavior: "Editor",
   settings_readableLineLength: "Readable line length",
   settings_readableLineLengthDesc:
@@ -770,11 +768,11 @@ export default {
   settings_attachmentLocationResourceFolder: "Resource folder",
   settings_attachmentLocationSameAsCurrent: "Same folder as current file",
   settings_attachmentLocationSubfolder: "In subfolder under current folder",
-  settings_newFolder: "New Folder",
-  settings_newFolderDesc: "Create a new folder in the knowledge base root.",
-  settings_newWindow: "New Window",
+  settings_newFolder: "New folder",
+  settings_newFolderDesc: "Create a new folder in the vault root.",
+  settings_newWindow: "New window",
   settings_newWindowDesc: "Open a new application window (desktop).",
-  settings_closeTab: "Close File",
+  settings_closeTab: "Close file",
   settings_closeTabDesc: "Close the current file.",
   settings_aiEnhance: "AI Enhance",
   settings_aiEnhanceDesc: "Run AI enhancement on the current note.",
@@ -784,27 +782,27 @@ export default {
   settings_redoDesc: "Reapply the last undone change.",
   settings_search: "Search",
   settings_searchDesc: "Open search and jump between matches.",
-  settings_openSearch: "Open Search",
+  settings_openSearch: "Open search",
   settings_openSearchDesc: "Open the search panel for the current note.",
   settings_commandPalette: "Command palette",
   settings_commandPaletteDesc:
     "Search and run commands such as insert table, publish, and XiaoZhi Assistant.",
-  settings_sidebarSearch: "Sidebar Search",
+  settings_sidebarSearch: "Sidebar search",
   settings_sidebarSearchDesc:
     "Open the sidebar and focus the file search field.",
-  settings_nextMatch: "Next Match",
+  settings_nextMatch: "Next match",
   settings_nextMatchDesc: "Jump to the next match in the search panel.",
-  settings_previousMatch: "Previous Match",
+  settings_previousMatch: "Previous match",
   settings_previousMatchDesc: "Jump to the previous match in the search panel.",
   settings_panelsAndDialogs: "Panels & Dialogs",
   settings_panelsAndDialogsDesc:
     "Dismiss temporary UI like search, dialogs, and menus.",
-  settings_closeActivePanel: "Close Active Panel",
+  settings_closeActivePanel: "Close active panel",
   settings_closeActivePanelDesc:
     "Close the active search panel, dialog, or context menu.",
   settings_exportPdf: "Export PDF",
   settings_exportPdfDesc: "Export the current preview as a PDF file.",
-  settings_cleanupUnusedAttachments: "Clean Up Unused Attachments",
+  settings_cleanupUnusedAttachments: "Clean up unreferenced attachments",
   settings_cleanupUnusedAttachmentsDesc:
     "Remove files in the resource folder that are not referenced by any Markdown file.",
   settings_shortcutsTitle: "Shortcuts",
@@ -814,7 +812,7 @@ export default {
   settings_shortcutListening: "Press a key combination…",
   settings_shortcutEscToCancel: "Esc to cancel",
 
-  settings_aiContentEnhance: "AI Content Enhancement",
+  settings_aiContentEnhance: "AI content enhancement",
   settings_aiContentEnhanceDesc:
     "Choose an AI provider for note enhancement, wiki generation from selection, and XiaoZhi Assistant. Configure its retrieval scope and semantic model under XiaoZhi Assistant settings.",
   settings_wereadShowApiKey: "Show WeRead API key",
@@ -827,8 +825,11 @@ export default {
     "Uses the standard API by default. Subscription keys require their dedicated endpoint.",
   settings_aiProvider: "AI provider",
   settings_geminiApiKey: "Gemini API key",
-  settings_secureSaving: "Saving securely on this device...",
+  settings_secureSaving: "Saving securely on this device…",
   settings_secureSaved: "Saved securely on this device.",
+  settings_secureSaveFailed: "Secure save failed: {error}",
+  notifications_secureSaveFailed:
+    "Could not save the secret to secure storage: {error}",
   publishCheck_connection: "Check connection",
   publishCheck_configuration: "Check configuration",
   publishCheck_checking: "Checking…",
@@ -867,7 +868,7 @@ export default {
     "Configuration is filled in and the secret is securely saved. API permissions will be verified when publishing.",
   publishCheck_wechatHint:
     "Checks local configuration and secret storage only. Does not call WeChat or create a draft.",
-  settings_apiKeyPaste: "Paste API key here...",
+  settings_apiKeyPaste: "Paste API key here…",
   settings_localOnlyGoogle:
     "Stored locally only. Get it from Google AI Studio.",
   settings_geminiModel: "Gemini model",
@@ -879,15 +880,15 @@ export default {
   settings_deepseekModel: "DeepSeek model",
   settings_pickDeepSeekModel: "Choose a DeepSeek model from the list.",
   settings_deepseekApiKey: "DeepSeek API key",
-  settings_deepseekApiKeyPaste: "Paste DeepSeek API key here...",
+  settings_deepseekApiKeyPaste: "Paste DeepSeek API key here…",
   settings_deepseekApiKeyLocalOnly:
     "Stored locally only. Uses a DeepSeek Platform API key.",
-  settings_openaiBaseUrl: "openAI API Endpoint",
+  settings_openaiBaseUrl: "OpenAI API endpoint",
   settings_openaiBaseUrlExample: "Example: https://api.openai.com/v1",
   settings_openaiModel: "OpenAI model",
   settings_pickOpenAIModel: "Choose an OpenAI model from the list.",
   settings_openaiApiKey: "OpenAI API key",
-  settings_openaiApiKeyPaste: "Paste OpenAI API key here...",
+  settings_openaiApiKeyPaste: "Paste OpenAI API key here…",
   settings_openaiApiKeyLocalOnly:
     "Stored locally only. Uses a standard OpenAI API key.",
   settings_openaiBillingHint:
@@ -895,7 +896,7 @@ export default {
   settings_wikiFolder: "Wiki folder",
   settings_wikiFolderPlaceholder: "Example: wiki",
   settings_wikiFolderDesc:
-    "Relative to the knowledge base root. Falls back to `wiki` when empty, then auto-archives generated articles by AI category.",
+    "Relative to the vault root. Falls back to `wiki` when empty, then auto-archives generated articles by AI category.",
   settings_modelsLoaded: "Loaded {count} {provider} model(s).",
   settings_noAvailableModels:
     "The API responded, but no usable models were found.",
@@ -903,13 +904,13 @@ export default {
   settings_systemPrompt: "System prompt",
   settings_systemPromptDesc:
     "Uses the built-in preset by default. Changes here apply to full-note enhancement and general AI behavior.",
-  settings_systemPromptPlaceholder: "Enter a system prompt...",
+  settings_systemPromptPlaceholder: "Enter a system prompt…",
   settings_promptChinese: "Chinese version",
   settings_promptEnglish: "English version",
   settings_wikiPrompt: "Wiki prompt",
   settings_wikiPromptDesc:
     "Uses the built-in wiki entry template by default. Edit this to change wiki generation structure, tone, and scope constraints.",
-  settings_wikiPromptPlaceholder: "Enter a wiki prompt template...",
+  settings_wikiPromptPlaceholder: "Enter a wiki prompt template…",
   settings_resetDefaultPrompt: "Reset default",
 
   settings_typography: "Typography",
@@ -939,12 +940,11 @@ export default {
   settings_resourceFolder: "Resource folder",
   settings_resourceFolderPlaceholder: "resources (folder name)",
   settings_resourceFolderDesc:
-    "Pasted images are saved into this folder inside the current knowledge base.",
+    "Pasted images are saved into this folder inside the current vault.",
   settings_trashFolder: "Trash folder",
-  settings_trashFolderPlaceholder:
-    ".trash (folder name under the knowledge base root)",
+  settings_trashFolderPlaceholder: ".trash (folder name under the vault root)",
   settings_trashFolderDesc:
-    "Deleted files are moved into this folder under the current knowledge base root.",
+    "Deleted files are moved into this folder under the current vault root.",
   settings_attachmentPasteFormat: "Attachment paste format",
   settings_attachmentPasteFormatDesc:
     "Choose whether pasted images use Obsidian embeds or standard Markdown image syntax.",
@@ -952,16 +952,16 @@ export default {
   settings_attachmentFormatMarkdown:
     "Markdown format: ![](<path/to/image.png>)",
   settings_lists: "Lists",
-  settings_saveFormatting: "Save Formatting",
+  settings_saveFormatting: "Save formatting",
   settings_formatOnManualSave: "Format on Ctrl/Cmd+S",
   settings_formatOnManualSaveDesc:
-    "When saving manually, normalize Markdown by collapsing extra blank lines, adding standard spacing around headings, lists, blockquotes, thematic breaks, tables, link definitions, footnote definitions, and HTML comments, normalizing heading/list/task-list/blockquote/thematic-break syntax, renumbering ordered lists according to the current list mode, and inserting spaces between adjacent Chinese and English text. A lone indented line sandwiched by non-indented paragraphs loses one indent level so it is not parsed as an indented code block (typical paste artifact). Frontmatter, fenced code blocks, and inline code are left unchanged.",
+    "When you save manually, tidy Markdown spacing, list numbering, and common syntax, including spacing between Chinese and English and stray indents in plain paragraphs. This preserves frontmatter, fenced code blocks, and inline code.",
   settings_orderedListMode: "Ordered list numbering",
   settings_orderedListStrict: "Strict mode (Typora): renumber automatically",
   settings_orderedListLoose: "Loose mode (Obsidian): keep existing numbering",
   settings_orderedListModeDesc:
     "Controls whether indent/outdent and ordered-list commands automatically normalize numbering.",
-  settings_autoSave: "Auto Save",
+  settings_autoSave: "Autosave",
   settings_autoSaveInterval: "Auto-save interval",
   settings_autoSaveDesc:
     "Changes are automatically saved to disk after the selected delay.",
@@ -974,10 +974,10 @@ export default {
   settings_refreshFrontmatterOnSave: "Update modified time on save",
   settings_refreshFrontmatterOnSaveDesc:
     "On manual save, automatically refresh frontmatter update-time fields (such as date modified / update_time). Auto-save does not trigger this.",
-  settings_metadataTemplate: "Metadata Template",
+  settings_metadataTemplate: "Metadata template",
   settings_metadataTemplateDesc:
     "Fields added to frontmatter when creating a new file.",
-  settings_addField: "Add Field",
+  settings_addField: "Add field",
   settings_dragToReorder: "Drag to reorder",
   settings_metadataKeyLabel: "Key",
   settings_metadataValueLabel: "Default value",
@@ -995,7 +995,7 @@ export default {
   settings_resizeMetadataValueColumn: "Drag to resize the value column",
 
   settings_publishingTitle: "Publishing",
-  settings_publishingTabSimpleBlog: "simple-blog",
+  settings_publishingTabSimpleBlog: "Simple Blog",
   settings_publishingTabWechat: "WeChat",
   settings_readingNotesTitle: "Reading notes sync",
   settings_readingNotesTabWeread: "WeRead",
@@ -1009,17 +1009,16 @@ export default {
     "This is what the ideal Markdown editor looks like to me. I hope you like it too, and feedback is always welcome.",
   settings_simpleBlogSectionTitle: "Simple Blog",
   settings_simpleBlogSectionDesc:
-    "Publish to the simple-blog repository and trigger a new deployment.",
+    "Publish to your Simple Blog repository and redeploy your site.",
   settings_blogRepoUrl: "Blog repository URL",
   settings_blogRepoUrlPlaceholder:
     "Example: https://github.com/you/simple-blog",
   settings_blogRepoUrlDesc:
-    "Enter the GitHub repository used by your deployed `simple-blog`. Publishing writes to this repo through the GitHub API and triggers a new deployment.",
+    "Enter the GitHub repository for your Simple Blog site. Publishing writes to this repository and triggers a new deployment.",
   settings_blogRepoUrlInvalid:
     "Use a GitHub repository URL like `https://github.com/owner/repo`, `git@github.com:owner/repo.git`, or `owner/repo`.",
   settings_githubToken: "GitHub token",
-  settings_githubTokenDesc:
-    "Required. Publishing uses the GitHub API only, so this token must be configured first.",
+  settings_githubTokenDesc: "Required for publishing through the GitHub API.",
   settings_githubTokenPermission:
     "Use a fine-grained personal access token with `Contents: Read and write` permission. The token is stored on this device only.",
   settings_showToken: "Show GitHub token",
@@ -1030,7 +1029,7 @@ export default {
     "This public site URL is used to write back the article `link`, for example `https://your-blog.com` or `your-blog.vercel.app`.",
   settings_blogSiteUrlInvalid:
     "Use a public URL like `https://your-blog.com` or `your-blog.vercel.app`.",
-  settings_wechatSectionTitle: "WeChat Official Account Drafts",
+  settings_wechatSectionTitle: "WeChat Official Account drafts",
   settings_wechatSectionDesc:
     "Publish the current note to the WeChat Official Account draft box and update the same draft later.",
   settings_wechatAppId: "WeChat AppID",
@@ -1038,7 +1037,7 @@ export default {
   settings_wechatAppIdDesc:
     "Sign in at mp.weixin.qq.com → Settings and Development → Developer Tools → Basic Configuration, then copy Developer ID (AppID). It is stored with local settings.",
   settings_wechatAppSecret: "WeChat AppSecret",
-  settings_wechatAppSecretPlaceholder: "Paste the AppSecret here...",
+  settings_wechatAppSecretPlaceholder: "Paste the AppSecret here…",
   settings_wechatAppSecretDesc:
     "Required. Used to obtain the Official Account access token and stored only in secure local storage.",
   settings_wechatAppSecretHint:
@@ -1046,21 +1045,22 @@ export default {
   settings_wechatGuide1:
     "Publishing to drafts uploads local body images as WeChat article images before creating or updating the draft.",
   settings_wechatGuide2:
-    "The first version supports one Official Account only. Republishing the same note prefers the saved `wechat_draft_media_id` and updates that draft.",
+    "One Official Account is supported. Republishing a note updates its linked draft when available.",
   settings_wechatGuide3:
     "Go to Settings and Development → Security Center → IP Whitelist and add this machine's outbound IPv4. You can copy it from the publish error message. Without it, WeChat will not issue an access token.",
   settings_wereadSectionTitle: "WeRead note import",
   settings_wereadSectionDesc:
     "Import WeRead highlights and thoughts as local Markdown notes with a Skill API key stored on this device only.",
-  settings_wereadApiKey: "WeRead API Key",
+  settings_wereadApiKey: "WeRead API key",
   settings_wereadApiKeyPlaceholder: "wrk-xxxxxxxx",
   settings_wereadApiKeyDesc:
     "Required. Create a WeRead Skill at weread.qq.com/r/weread-skills and copy the API key. It starts with wrk-.",
   settings_wereadApiKeyHint:
     "The key is used only on this device to call the WeRead gateway.",
   settings_wereadImportFolder: "Import folder",
+  settings_wereadImportFolderPlaceholder: "Example: Reading notes",
   settings_wereadImportFolderDesc:
-    "Relative to the vault root. Defaults to 读书. You can nest by author or publication year.",
+    "Relative to the vault root. The default folder is named “读书”. Notes can be grouped by author or publication year.",
   settings_wereadImportFolderMode: "Folder layout",
   settings_wereadImportFolderModeFlat: "Keep notes in the import folder",
   settings_wereadImportFolderModeAuthor: "Nest by author",
@@ -1074,7 +1074,7 @@ export default {
     "Append a Popular highlights section labeled as other readers’ marks, not your notes.",
   settings_wereadOpenImport: "Open import dialog",
   settings_wereadUpdateSkill: "Update WeRead Skill",
-  settings_wereadSkillUpdating: "Updating Skill…",
+  settings_wereadSkillUpdating: "Updating skill…",
   settings_wereadSkillUpdateDesc:
     "Download the official Skill documents. Imports also update and retry the current request when an upgrade is required.",
   settings_wereadSkillUpdated: "WeRead Skill updated to {version}.",
@@ -1090,11 +1090,11 @@ export default {
     "One-click publishing is available in the desktop app only.",
   settings_updatesSectionTitle: "App updates",
   settings_updatesSectionDesc:
-    "Windows installs signed updater packages. macOS uses the same install script as the website: it downloads the DMG and installs into Applications.",
+    "In-app updates verify the package signature before installation. On macOS, the website installer can also download the stable DMG.",
   settings_updatesDesktopOnly:
     "App updates are available in the desktop app only.",
   settings_updatesMacManualDesc:
-    "macOS downloads the GitHub Release DMG and installs it with the same script used on the website, including clearing quarantine attributes.",
+    "The website installer downloads the stable DMG and installs Mozi in Applications.",
   settings_updatesOpenReleases: "Open GitHub Releases",
   settings_updatesCurrentVersionLabel: "Current version",
   settings_updatesLastCheckLabel: "Last checked",
@@ -1107,14 +1107,14 @@ export default {
   settings_updatesAutoCheckDesc:
     "New versions show a reminder without interrupting your current work.",
   settings_updatesCheckNow: "Check now",
-  settings_updatesChecking: "Checking for updates...",
+  settings_updatesChecking: "Checking for updates…",
   settings_updatesArtifactsDisabled:
-    "This build does not ship in-app updater artifacts. Download from GitHub Releases instead.",
+    "In-app updates are unavailable for this build. Download a package from GitHub Releases.",
   settings_updatesUpToDate: "You are already on the latest version.",
   settings_updatesAvailableStatus: "Update {version} is available.",
-  settings_updatesPreparingInstall: "Preparing to install {version}...",
-  settings_updatesDownloading: "Downloading the update package...",
-  settings_updatesInstalling: "Installing update...",
+  settings_updatesPreparingInstall: "Preparing to install {version}…",
+  settings_updatesDownloading: "Downloading the update package…",
+  settings_updatesInstalling: "Installing update…",
   settings_updatesInstallNow: "Download and install",
   settings_updatesSkipVersion: "Skip this version",
   settings_updatesResumeSkipped: "Resume reminders",
@@ -1127,31 +1127,30 @@ export default {
   settings_updatesProgressLabel: "Update progress",
   settings_updatesReleaseNotes: "Release notes",
   settings_updatesGuide1:
-    "Windows in-app updates depend on the `latest.json` metadata file and signed updater artifacts uploaded to the GitHub Release.",
+    "Windows downloads and verifies a signed package before installing the update.",
   settings_updatesGuide2:
-    "If you just published a release and the client still does not see it, verify the release contains the updater assets first, then check again.",
+    "If an update does not appear, check again later or look for a Windows installer on GitHub Releases.",
   settings_updatesLinuxGuide1:
     "Check for updates, download, and install them here. Update signatures are verified before installation, and the app restarts when installation finishes.",
   settings_updatesLinuxGuide2:
     "Installation requires administrator authorization. If you cancel authorization or installation fails, the app stays open. Try again later or install the package manually from GitHub Releases.",
   settings_updatesMacGuide1:
-    "macOS in-app updates download and verify a signed package from the selected channel. The one-line installer always installs stable releases only.",
+    "On macOS, the app downloads and verifies a signed update package from the selected channel. The website installer installs stable releases only.",
   settings_updatesMacGuide2:
-    "The app is replaced and restarted after every window saves successfully. If an update is missing, confirm the release includes a signed package for this Mac architecture and an updater manifest.",
+    "The app installs the update and restarts after all windows finish saving. If the update does not appear, check again later or look for a signed package for your Mac on GitHub Releases.",
   settings_updatesCheckFailed: "Failed to check for updates: {error}",
   settings_updatesInstallFailed: "Failed to install the update: {error}",
 
-  notifications_fileDeletedOnDisk: "The file was deleted on disk.",
+  notifications_fileDeletedOnDisk: "The file was deleted on disk",
   notifications_fileDeletedOnDiskUnsaved:
     "The file was deleted on disk, but it still has unsaved changes. Copy your work before closing.",
-  notifications_watchFileFailed: "Failed to watch file changes on disk.",
+  notifications_watchFileFailed: "Failed to watch file changes on disk",
   notifications_watchDirectoryFailed:
-    "Failed to watch knowledge base directory changes on disk.",
+    "Could not watch the vault folder for changes",
   notifications_fileChangedOnDisk:
     "The file changed on disk. Save or discard local edits before reloading.",
-  notifications_fileReloaded: "Reloaded the file from disk.",
-  notifications_reloadFileFailed:
-    "Failed to reload the changed file from disk.",
+  notifications_fileReloaded: "Reloaded the file from disk",
+  notifications_reloadFileFailed: "Failed to reload the changed file from disk",
   notifications_noFileToExport: "No file to export",
   notifications_pdfExported: "PDF exported",
   notifications_exportPdfFailed: "Failed to export PDF",
@@ -1165,9 +1164,8 @@ export default {
     "Export produced an empty image. The note may be too large to rasterize.",
   notifications_exportTooLarge:
     "The document is too long or too large to export fully. Split it into smaller sections and export again.",
-  notifications_exportPrepareFailed: "Failed while preparing export HTML.",
-  notifications_exportRasterFailed:
-    "Failed while turning the page into an image.",
+  notifications_exportPrepareFailed: "Failed while preparing export HTML",
+  notifications_exportRasterFailed: "Failed to render the page as an image",
   notifications_longImageCopied: "Image copied to clipboard",
   notifications_longImageCopyFailed: "Failed to copy image",
   notifications_longImageShareFailed: "System share failed",
@@ -1175,28 +1173,28 @@ export default {
     "This environment cannot hand off the image to the system share sheet",
   notifications_noFileToPublish: "No file to publish",
   notifications_desktopPublishOnly:
-    "One-click publish is available in the desktop app only.",
+    "One-click publish is available in the desktop app only",
   notifications_setBlogRepoFirst:
-    "Set the blog repository URL in Publishing settings first.",
+    "Set the blog repository URL in Publishing settings first",
   notifications_setValidBlogRepoFirst:
-    "Enter a valid GitHub repository URL in Publishing settings first.",
+    "Enter a valid GitHub repository URL in Publishing settings first",
   notifications_setBlogSiteFirst:
-    "Set the blog site URL in Publishing settings first.",
+    "Set the blog site URL in Publishing settings first",
   notifications_setValidBlogSiteFirst:
-    "Enter a valid blog site URL in Publishing settings first.",
+    "Enter a valid blog site URL in Publishing settings first",
   notifications_setGithubTokenFirst:
-    "Set the GitHub token in Publishing settings first.",
+    "Set the GitHub token in Publishing settings first",
   notifications_setWechatAppIdFirst:
-    "Set the WeChat AppID in Publishing settings first.",
+    "Set the WeChat AppID in Publishing settings first",
   notifications_setWechatAppSecretFirst:
-    "Set the WeChat AppSecret in Publishing settings first.",
+    "Set the WeChat AppSecret in Publishing settings first",
   notifications_setWechatCoverFirst:
-    "Choose a cover image for the WeChat draft first.",
-  notifications_wechatTitleRequired: "Enter a title for the WeChat draft.",
-  notifications_wechatErrorCode: "WeChat error code: {code}.",
-  notifications_wechatRequestId: "WeChat request ID: {rid}.",
+    "Choose a cover image for the WeChat draft first",
+  notifications_wechatTitleRequired: "Enter a title for the WeChat draft",
+  notifications_wechatErrorCode: "WeChat error code: {code}",
+  notifications_wechatRequestId: "WeChat request ID: {rid}",
   notifications_wechatDirectRetryAttempted:
-    "A direct connection retry was attempted.",
+    "A direct connection retry was attempted",
   notifications_wechatIpAllowlist:
     "WeChat rejected the current outbound IP. If it is already allowlisted, check the API IP allowlist for the configured AppID and whether a proxy or VPN changed the outbound IP.",
   notifications_wechatIpAllowlistWithIp:
@@ -1215,11 +1213,11 @@ export default {
     "Could not reach the WeChat API. Check the network and retry.",
   notifications_noContentToPublish: "No content to publish",
   notifications_saveBeforePublishFailed:
-    "Failed to save the note before publishing.",
+    "Failed to save the note before publishing",
   notifications_publishTimeout:
     "Publishing timed out. Check your GitHub connection and token permissions, then try again.",
   notifications_exportQualityReduced:
-    "The document is very long, so the export resolution was reduced automatically to avoid a crash.",
+    "The document is very long, so the export resolution was reduced automatically to avoid a crash",
   notifications_publishResultUnknown:
     "Timed out waiting for the publish result: it may still have succeeded remotely. Verify the remote state before retrying; local state was not rolled back.",
   notifications_blogLegacyTargetMissing:
@@ -1239,14 +1237,14 @@ export default {
   notifications_publishInProgress:
     "A publish is already in progress. Wait for it to finish before trying again.",
   notifications_publishBackfillFailed:
-    "Published to the blog, but failed to write the article URL back into the note.",
+    "Published to the blog, but could not add the article link to the note",
   notifications_publishUrlBuildFailed:
-    "Published to the blog, but failed to build the published article URL.",
+    "Published to the blog, but failed to build the published article URL",
   notifications_publishSuccess:
-    "Published to the blog and updated the note link.",
+    "Published to the blog and updated the note link",
   notifications_updateAvailable:
     "Update {version} is available. Open Settings → About to install it.",
-  notifications_updateNotAvailable: "You already have the latest version.",
+  notifications_updateNotAvailable: "You already have the latest version",
   notifications_updateCheckFailed: "Failed to check for updates: {error}",
   notifications_updateInstallFailed: "Failed to install the update: {error}",
   notifications_unresolvedImages:
@@ -1259,11 +1257,11 @@ export default {
   notifications_imageMarkdownNotFound:
     "Image uploaded, but the original markdown could not be found and was not replaced",
   notifications_wechatDraftSuccess:
-    "Published to the WeChat draft box and updated the note draft marker.",
+    "Published to the WeChat draft box and updated the note draft marker",
   notifications_wechatDraftBackfillFailed:
-    "Published to the WeChat draft box, but failed to write the draft marker back into the note.",
+    "Published to the WeChat draft box, but failed to write the draft marker back into the note",
   notifications_wechatPublishFailed: "Failed to publish the WeChat draft",
-  notifications_wereadApiKeyRequired: "Add a WeRead API key in Settings first.",
+  notifications_wereadApiKeyRequired: "Add a WeRead API key in Settings first",
   notifications_wereadUpgradeRequired:
     "The WeRead Skill needs an upgrade: {message}",
   notifications_wereadAuthFailed:
@@ -1271,26 +1269,26 @@ export default {
   notifications_wereadNetworkFailed:
     "Could not reach the WeRead API. Try again later.",
   notifications_wereadDesktopOnly:
-    "WeRead import is available in the desktop app only.",
-  notifications_wereadImportFailed: "Failed to import WeRead notes.",
+    "WeRead import is available in the desktop app only",
+  notifications_wereadImportFailed: "Failed to import WeRead notes",
   notifications_openKnowledgeBaseBeforePastingImage:
-    "Open a knowledge base before pasting images.",
+    "Open a vault before pasting images",
   notifications_imagePastedTo: "Image pasted to {folder}",
-  notifications_pasteImageFailed: "Failed to paste image attachment.",
+  notifications_pasteImageFailed: "Failed to paste image attachment",
   notifications_imageUploaded: "Image uploaded to hosting",
   notifications_imageUploadFailed: "Image upload failed: {error}",
   notifications_imageFileNotFound: "Image file not found: {path}",
   notifications_imageHostingNotConfigured:
     "Please configure image hosting in Settings first",
-  notifications_noUnusedAttachmentsFound: "No unused attachments found.",
+  notifications_noUnusedAttachmentsFound: "No unused attachments found",
   notifications_unusedAttachmentsRemoved:
-    "Moved {count} unused attachment(s) to trash.",
+    "Moved {count} unused attachment(s) to trash",
   notifications_unusedAttachmentsPartiallyRemoved:
-    "Moved {deleted} unused attachment(s) to trash, but {failed} failed.",
+    "Moved {deleted} unused attachment(s) to trash, but {failed} failed",
   notifications_removeUnusedAttachmentsFailed:
-    "Failed to remove unused attachments.",
-  notifications_aiConfigFirst: "Please configure AI settings first.",
-  notifications_aiEnhanced: "Content enhanced with AI.",
+    "Failed to remove unused attachments",
+  notifications_aiConfigFirst: "Please configure AI settings first",
+  notifications_aiEnhanced: "Content enhanced with AI",
   notifications_aiEnhanceFailed:
     "Failed to enhance content with AI. Check your settings and try again.",
   notifications_aiOpenAIQuotaExceeded:
@@ -1311,8 +1309,7 @@ export default {
     "The DeepSeek API request was rate limited, or the current account hit a throughput limit. Please try again later.",
   notifications_aiDeepSeekModelUnavailable:
     "The selected DeepSeek model is unavailable. Pick another model in settings.",
-  notifications_noKnowledgeBaseForWiki:
-    "No knowledge base folder is available for creating the wiki file.",
+  notifications_noKnowledgeBaseForWiki: "Open a vault to create a wiki note",
   notifications_wikiSourceChanged:
     "The source note changed. Its text was preserved; any created Wiki is available in the vault.",
   notifications_wikiCreated: "Wiki created: {name}",
@@ -1328,11 +1325,11 @@ export default {
   notifications_saveFailed: "Failed to save: {message}",
   notifications_previewNotSupported: "Preview is not supported for {name}",
   notifications_failedToReadFile: "Failed to read file: {name}",
-  notifications_permanentlyDeleted: "Permanently deleted.",
-  notifications_failedDeleteFile: "Failed to delete file.",
-  notifications_trashAlreadyEmpty: "Trash is already empty.",
-  notifications_trashEmptied: "Trash emptied.",
-  notifications_failedEmptyTrash: "Failed to empty trash.",
+  notifications_permanentlyDeleted: "Permanently deleted",
+  notifications_failedDeleteFile: "Failed to delete file",
+  notifications_trashAlreadyEmpty: "Trash is already empty",
+  notifications_trashEmptied: "Trash emptied",
+  notifications_failedEmptyTrash: "Failed to empty trash",
   notifications_renameFailed: "Rename failed",
   notifications_invalidTargetFolder: "Invalid target folder",
   notifications_cannotMoveFolderIntoItself: "Cannot move a folder into itself",
@@ -1342,7 +1339,7 @@ export default {
   notifications_fileMoved: "File moved",
   notifications_linksUpdated: "Updated links in {count} files",
   notifications_linksSkippedUnsaved:
-    "Skipped link updates in {count} files with unsaved changes.",
+    "Skipped link updates in {count} files with unsaved changes",
   notifications_linkUpdateFailed: "Failed to update some links",
   notifications_failedMoveFolder: "Failed to move folder",
   notifications_failedMoveFile: "Failed to move file",
@@ -1351,7 +1348,7 @@ export default {
     "Cannot move items into trash directly",
   notifications_targetFolderNotFound: "Target folder not found",
   notifications_noKnowledgeBaseOpened:
-    "No knowledge base opened. Please open one first.",
+    "No vault opened. Please open one first.",
   notifications_fileAdded: "Added {name}",
   notifications_filesAdded: "Added {count} files",
   notifications_addFilesFailed: "Failed to add files: {error}",
@@ -1363,35 +1360,41 @@ export default {
     "Opened file location in file explorer",
   notifications_failedOpenInFileExplorer: "Failed to open in file explorer",
   notifications_relativePathCopied: "Copied path: {path}",
-  notifications_copyRelativePathFailed: "Failed to copy path.",
+  notifications_copyRelativePathFailed: "Failed to copy path",
   notifications_deleted: "Deleted",
   notifications_fileOpenedSuccessfully: "File opened successfully",
   notifications_newWindowDesktopOnly:
     "New windows are only available in the desktop app",
-  notifications_openNewWindowFailed: "Could not open a new window: {{error}}",
+  notifications_openNewWindowFailed: "Could not open a new window: {error}",
   notifications_openInNewWindowFailed:
-    "Could not open in a new window: {{error}}",
-  notifications_sampleNotesSynced: "Sample notes synced to the knowledge base",
-  notifications_knowledgeBaseOpenedSuccessfully:
-    "Knowledge base opened successfully",
+    "Could not open in a new window: {error}",
+  notifications_sampleNotesSynced: "Sample notes synced to the vault",
+  notifications_knowledgeBaseOpenedSuccessfully: "Vault opened successfully",
   notifications_obsidianVaultDetected:
-    "Opened as an Obsidian vault (.obsidian detected).",
+    "Opened as an Obsidian vault (.obsidian detected)",
   notifications_revealInExplorerUnsupported:
     "Reveal in file explorer is not supported in this environment",
-  notifications_itemAlreadyInTrash: "Item is already in trash.",
+  notifications_itemAlreadyInTrash: "Item is already in trash",
   notifications_moveToTrashUnsupported:
-    "Move to trash is not supported in this environment.",
+    "Move to trash is not supported in this environment",
   notifications_movedToTrash: "Moved to trash",
-  notifications_invalidTrashItemPath: "Invalid trash item path.",
+  notifications_invalidTrashItemPath: "Invalid trash item path",
   notifications_restoreFromTrashUnsupported:
-    "Restore from trash is not supported in this environment.",
+    "Restore from trash is not supported in this environment",
   notifications_restoreTargetExists:
     "Restore target already exists. Rename or move the existing item first.",
   notifications_restoredFromTrash: "Restored from trash",
-  notifications_languageSwitched: "Interface language switched to {language}.",
+  notifications_languageSwitched: "Interface language switched to {language}",
 
   editor_emptyState: "Select a file to start editing",
-  editor_placeholder: "Start writing...",
+  editor_placeholder: "Start writing…",
+  editor_mermaidRendering: "Rendering Mermaid diagram…",
+  editor_mermaidWaitingForLayout: "Waiting for diagram layout…",
+  editor_mermaidRenderFailed:
+    "Could not render the Mermaid diagram. Click to retry.",
+  editor_wikiCurrentNote: "Current note",
+  editor_wikiCurrentHeading: "Current note · H{level}",
+  editor_wikiVaultNote: "Vault note",
   editor_showPlainText: "Show plain text",
   editor_showLivePreview: "Show live preview",
   editor_livePreviewHeavyFileMode:
@@ -1452,8 +1455,17 @@ export default {
   slash_footnote: "Insert footnote",
   slash_footnoteHint: "Definition at end",
   editor_uploadToHosting: "Upload to hosting",
-  preview_loading: "Loading...",
-  preview_doubleClickReveal: "Double-click to reveal in Finder",
+  preview_loading: "Loading…",
+  preview_doubleClickReveal: "Double-click to show in the file manager",
+  preview_mermaidError: "Failed to render diagram",
+  preview_doubleClickRevealFile:
+    "Double-click to show {name} in the file manager",
+  preview_missingAttachment: "Missing attachment: {name}",
+  preview_attachmentFailed: "Could not preview attachment: {name}",
+  preview_attachmentReadFailed: "Failed to read: {name}",
+  preview_missingReference: "Missing reference: {name}",
+  preview_cannotEmbedCurrentNote:
+    "Cannot embed the entire current note into itself",
   preview_properties: "Properties",
   preview_imageAlt: "Preview image",
   preview_pdfTitle: "PDF preview",
@@ -1470,7 +1482,7 @@ export default {
   notifications_fileEncodingReadOnly:
     "This file is not UTF-8 encoded; saving is disabled to avoid corruption",
   notifications_lastKnowledgeBaseUnavailable:
-    "The last knowledge base “{path}” is currently unavailable. The disk may be unmounted or the folder may have moved.",
+    "The last vault “{path}” is currently unavailable. The disk may be unmounted or the folder may have moved.",
   simpleBlogDialog_localImagesToRepo:
     "Local images will be uploaded to the blog repository with the article",
   aiError_missingApiKey: "Please configure a {provider} API key first.",
@@ -1493,7 +1505,7 @@ export default {
     "The first use of the built-in semantic model downloads about 120 MB of weights from Hugging Face or a mirror. You can reset this anytime.",
   index_embeddingDownloadConfirmTitle: "Download the built-in semantic model?",
   index_embeddingDownloadConfirmMessage:
-    "This will download about 120 MB of built-in embedding weights from Hugging Face or a mirror to this computer for semantic search. You can change this later in Settings → XiaoZhi Assistant.",
+    "Download about 120 MB from Hugging Face or a mirror for on-device semantic search. You can change this in Settings → XiaoZhi Assistant.",
   index_embeddingDownloadConfirm: "Download",
   index_embeddingDownloadSkip: "Not now",
   notifications_builtinEmbeddingSkipped:

@@ -21,11 +21,11 @@ export const hasTask = async (driver, title) =>
   (await tasks(driver)).some((task) => task.title === title);
 export async function activateTasks(driver) {
   await until(async () => {
-    await driver.click('button[aria-label="待办事项"]');
+    await driver.click('button[aria-label="待办"]');
     return true;
   }, "Cannot open task calendar");
   await until(async () => {
-    await driver.click('button[aria-label="关闭待办事项"]');
+    await driver.click('button[aria-label="关闭待办"]');
     return true;
   }, "Cannot close task calendar");
 }

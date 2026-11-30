@@ -29,19 +29,23 @@
   overflow-anchor: none;
 }
 
-/* 正文滚动条固定为细滑块，透明边缘保留拖动区域。 */
+/* 只隐藏滑块颜色，保留滚动条宽度和拖动区域。 */
 :is(.editor-pane-layout .cm-scroller, .preview-scroll-container)::-webkit-scrollbar {
   width: 9px;
   height: 0;
 }
 
 :is(.editor-pane-layout .cm-scroller, .preview-scroll-container)::-webkit-scrollbar-thumb {
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: transparent;
   background-clip: padding-box;
   border-inline: 2px solid transparent;
 }
 
-.dark :is(.editor-pane-layout .cm-scroller, .preview-scroll-container)::-webkit-scrollbar-thumb {
+:is(.editor-pane-layout .cm-scroller, .preview-scroll-container)[data-scrollbar-visible]::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.dark :is(.editor-pane-layout .cm-scroller, .preview-scroll-container)[data-scrollbar-visible]::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.48);
 }
 

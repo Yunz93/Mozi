@@ -162,7 +162,7 @@ export const ReadingNotesTab: React.FC<SettingsTabProps> = ({
             onChange={(e) =>
               onUpdateSettings({ wereadImportFolder: e.target.value })
             }
-            placeholder="读书"
+            placeholder={t("settings_wereadImportFolderPlaceholder")}
             className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm transition-all focus:border-accent-DEFAULT focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 dark:border-white/10 dark:bg-white/5"
           />
           <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">

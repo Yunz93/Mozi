@@ -5,6 +5,8 @@ import {
   type RenderOptions,
 } from "beautiful-mermaid";
 import { isTauriEnvironment } from "../types/filesystem";
+import type { AppLanguage } from "../types";
+import { t } from "./i18n";
 
 // KaTeX options
 const katexOptions: katex.KatexOptions = {
@@ -54,6 +56,14 @@ function renderKatexCached(content: string, displayMode: boolean): string {
 /** Public KaTeX render helper for Live Preview widgets and other callers. */
 export function renderKatexHtml(content: string, displayMode = false): string {
   return renderKatexCached(content, displayMode);
+}
+
+export function isInlineMathClosingDollar(
+  source: string,
+  position: number,
+): boolean {
+  // 紧跟数字的 `$` 可以开启公式，但不能结束公式，以免把同一行的金额配成公式。
+  return source[position] === "$" && !/[0-9]/.test(source.charAt(position + 1));
 }
 
 let beautifulMermaidModulePromise: Promise<
@@ -241,6 +251,7 @@ function renderBeautifulMermaidSvg(
 
 export type RenderMermaidDiagramsOptions = {
   themeMode?: "light" | "dark";
+  language?: AppLanguage;
 };
 
 export type KatexRenderMode = "mathml";
@@ -287,7 +298,9 @@ export function initKaTeX(md: any) {
         }
         j += 1;
       }
-      if (end === -1 || end === start + 1) return false;
+      if (end <= start + 1 || !isInlineMathClosingDollar(state.src, end)) {
+        return false;
+      }
       if (state.src[end + 1] === "$") return false;
 
       const content = state.src.slice(start + 1, end);
@@ -561,6 +574,7 @@ function markMermaidRenderError(
   definition: string,
   themeMode: "light" | "dark",
   engine: MermaidRendererKind,
+  errorMessage: string,
 ): void {
   el.dataset.mermaidSource = definition;
   el.dataset.mermaidTheme = themeMode;
@@ -568,7 +582,7 @@ function markMermaidRenderError(
   el.dataset.mermaidRendered = "error";
   const errorDiv = document.createElement("div");
   errorDiv.className = "mermaid-error";
-  errorDiv.textContent = "Failed to render diagram";
+  errorDiv.textContent = errorMessage;
   el.replaceChildren(errorDiv);
 }
 
@@ -589,6 +603,7 @@ async function renderBeautifulMermaidDiagram(
   el: HTMLElement,
   definition: string,
   themeMode: "light" | "dark",
+  errorMessage: string,
 ): Promise<void> {
   try {
     const svgMarkup = renderBeautifulMermaidSvg(definition, themeMode);
@@ -597,17 +612,30 @@ async function renderBeautifulMermaidDiagram(
     if (el.querySelector("svg")) {
       markMermaidRenderSuccess(el, definition, themeMode, "beautiful");
     } else {
-      markMermaidRenderError(el, definition, themeMode, "beautiful");
+      markMermaidRenderError(
+        el,
+        definition,
+        themeMode,
+        "beautiful",
+        errorMessage,
+      );
     }
   } catch (error) {
     console.error("Mermaid render failed:", error);
-    markMermaidRenderError(el, definition, themeMode, "beautiful");
+    markMermaidRenderError(
+      el,
+      definition,
+      themeMode,
+      "beautiful",
+      errorMessage,
+    );
   }
 }
 
 async function renderOfficialMermaidDiagrams(
   elements: HTMLElement[],
   themeMode: "light" | "dark",
+  errorMessage: string,
 ): Promise<void> {
   if (elements.length === 0) return;
 
@@ -642,7 +670,13 @@ async function renderOfficialMermaidDiagrams(
       markMermaidRenderSuccess(el, definition, themeMode, "official");
     } else {
       removeOfficialMermaidHoistedStyle(el);
-      markMermaidRenderError(el, definition, themeMode, "official");
+      markMermaidRenderError(
+        el,
+        definition,
+        themeMode,
+        "official",
+        errorMessage,
+      );
     }
   }
 }
@@ -665,6 +699,7 @@ export async function renderMermaidDiagrams(
 
   if (nodeList.length === 0) return;
 
+  const errorMessage = t(options?.language ?? "en", "preview_mermaidError");
   const pendingBeautiful: HTMLElement[] = [];
   const pendingOfficial: HTMLElement[] = [];
 
@@ -696,6 +731,12 @@ export async function renderMermaidDiagrams(
         ? Boolean(el.querySelector("svg"))
         : el.dataset.mermaidRendered === "error");
     if (stable) {
+      if (el.dataset.mermaidRendered === "error") {
+        const error = el.querySelector(".mermaid-error");
+        if (error && error.textContent !== errorMessage) {
+          error.textContent = errorMessage;
+        }
+      }
       continue;
     }
 
@@ -715,11 +756,16 @@ export async function renderMermaidDiagrams(
     for (const el of pendingBeautiful) {
       const definition = getMermaidDefinition(el);
       if (!definition) continue;
-      await renderBeautifulMermaidDiagram(el, definition, themeMode);
+      await renderBeautifulMermaidDiagram(
+        el,
+        definition,
+        themeMode,
+        errorMessage,
+      );
     }
   }
 
-  await renderOfficialMermaidDiagrams(pendingOfficial, themeMode);
+  await renderOfficialMermaidDiagrams(pendingOfficial, themeMode, errorMessage);
 }
 
 /**

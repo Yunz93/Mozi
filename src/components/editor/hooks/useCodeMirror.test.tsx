@@ -6,10 +6,11 @@ import { render, act, waitFor } from "@testing-library/react";
 import { useCodeMirror } from "./useCodeMirror";
 import type { EditorView } from "@codemirror/view";
 import { LARGE_FILE_THRESHOLDS } from "../../../utils/performance";
+import { useAppStore } from "../../../store/appStore";
 
 function Harness(props: {
   content: string;
-  placeholder: string;
+  placeholder?: string;
   documentKey?: string;
   themeMode?: "light" | "dark";
   livePreviewEnabled?: boolean;
@@ -33,6 +34,26 @@ function Harness(props: {
 }
 
 describe("useCodeMirror", () => {
+  it("localizes the default placeholder when the interface language changes", async () => {
+    const { settings } = useAppStore.getState();
+    act(() =>
+      useAppStore.setState({ settings: { ...settings, language: "zh-CN" } }),
+    );
+    const { container, unmount } = render(<Harness content="" />);
+    const placeholder = () =>
+      container.querySelector(".cm-placeholder")?.textContent;
+    try {
+      await waitFor(() => expect(placeholder()).toBe("开始输入…"));
+      act(() =>
+        useAppStore.setState({ settings: { ...settings, language: "en" } }),
+      );
+      await waitFor(() => expect(placeholder()).toBe("Start writing…"));
+    } finally {
+      unmount();
+      act(() => useAppStore.setState({ settings }));
+    }
+  });
+
   it("does not wipe document when placeholder changes after content loads", async () => {
     const { container, rerender } = render(
       <Harness content="" placeholder="a" />,

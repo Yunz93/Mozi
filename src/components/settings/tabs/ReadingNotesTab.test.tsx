@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultSettings } from "../../../store/uiStore";
+import { useAppStore } from "../../../store/appStore";
 import { ReadingNotesTab } from "./ReadingNotesTab";
 import { updateWereadSkill } from "../../../utils/weread/wereadApi";
 
@@ -43,17 +44,38 @@ describe("ReadingNotesTab", () => {
 
     expect(screen.getByRole("heading", { name: "读书笔记同步" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "微信读书" })).toBeTruthy();
-    expect(screen.getByText("微信读书 API Key")).toBeTruthy();
+    expect(screen.getByText("微信读书 API 密钥")).toBeTruthy();
   });
 
   it("labels key visibility controls for the WeRead credential", () => {
     render(
       <ReadingNotesTab settings={defaultSettings} onUpdateSettings={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "显示微信读书密钥" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "显示微信读书 API 密钥" }),
+    );
     expect(
-      screen.getByRole("button", { name: "隐藏微信读书密钥" }),
+      screen.getByRole("button", { name: "隐藏微信读书 API 密钥" }),
     ).toBeTruthy();
+  });
+
+  it("uses the interface language for the import folder example", () => {
+    const { settings } = useAppStore.getState();
+    try {
+      useAppStore.setState({ settings: { ...settings, language: "en" } });
+      render(
+        <ReadingNotesTab
+          settings={defaultSettings}
+          onUpdateSettings={vi.fn()}
+        />,
+      );
+      expect(
+        screen.getByPlaceholderText("Example: Reading notes"),
+      ).toBeTruthy();
+    } finally {
+      cleanup();
+      useAppStore.setState({ settings });
+    }
   });
 
   it("keeps import and Skill update actions in the same row", () => {
@@ -75,10 +97,10 @@ describe("ReadingNotesTab", () => {
         onUpdateSettings={onUpdateSettings}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "目录结构" }));
+    fireEvent.click(screen.getByRole("button", { name: "文件夹结构" }));
     const options = screen.getAllByRole("option");
     expect(options).toHaveLength(4);
-    fireEvent.click(screen.getByRole("option", { name: "按作者分子目录" }));
+    fireEvent.click(screen.getByRole("option", { name: "按作者建立子文件夹" }));
     expect(onUpdateSettings).toHaveBeenCalledWith({
       wereadImportFolderMode: "author",
     });

@@ -1,5 +1,10 @@
 import { Facet } from "@codemirror/state";
-import type { FileNode, MarkdownStylePreset, ThemeMode } from "../../../types";
+import type {
+  AppLanguage,
+  FileNode,
+  MarkdownStylePreset,
+  ThemeMode,
+} from "../../../types";
 import type { ShikiHighlighter } from "../../../hooks/useShikiHighlighter";
 
 export interface LivePreviewContext {
@@ -13,6 +18,7 @@ export interface LivePreviewContext {
   /** Sync/async note body lookup for embeds (by absolute file path). */
   getFileContent?: (filePath: string) => string | null | Promise<string | null>;
   themeMode?: ThemeMode;
+  language?: AppLanguage;
   markdownStylePreset?: MarkdownStylePreset;
   highlighter?: ShikiHighlighter | null;
 }

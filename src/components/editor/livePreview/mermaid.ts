@@ -10,6 +10,8 @@ import {
   type DecorationSet,
 } from "@codemirror/view";
 import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
+import type { AppLanguage } from "../../../types";
+import { t } from "../../../utils/i18n";
 import {
   renderMermaidDiagrams,
   resetMermaidPlaceholders,
@@ -27,10 +29,17 @@ import {
 } from "./shared";
 import { livePreviewBlockReason, SoftOffPlaceholderWidget } from "./softOff";
 
+const mermaidStatusKeys = {
+  loading: "editor_mermaidRendering",
+  "pending-width": "editor_mermaidWaitingForLayout",
+  error: "editor_mermaidRenderFailed",
+} as const;
+
 class MermaidWidget extends WidgetType {
   constructor(
     readonly source: string,
     readonly themeMode: "light" | "dark",
+    readonly language: AppLanguage,
     readonly from: number,
   ) {
     super();
@@ -40,6 +49,7 @@ class MermaidWidget extends WidgetType {
     return (
       this.source === other.source &&
       this.themeMode === other.themeMode &&
+      this.language === other.language &&
       this.from === other.from
     );
   }
@@ -56,7 +66,7 @@ class MermaidWidget extends WidgetType {
 
     const status = document.createElement("div");
     status.className = "cm-live-preview-mermaid-status";
-    status.textContent = "Rendering Mermaid…";
+    status.textContent = t(this.language, mermaidStatusKeys.loading);
     wrap.appendChild(status);
 
     const diagram = document.createElement("div");
@@ -89,24 +99,14 @@ class MermaidWidget extends WidgetType {
       scheduleLivePreviewMeasure(view);
     };
 
-    const setStatus = (
-      next: "loading" | "ready" | "error" | "pending-width",
-      message?: string,
-    ) => {
+    const setStatus = (next: keyof typeof mermaidStatusKeys | "ready") => {
       wrap.classList.remove("is-loading", "is-error", "is-pending-width");
       wrap.setAttribute("data-mermaid-status", next);
       if (next === "loading") wrap.classList.add("is-loading");
       if (next === "error") wrap.classList.add("is-error");
       if (next === "pending-width") wrap.classList.add("is-pending-width");
       status.textContent =
-        message ??
-        (next === "ready"
-          ? ""
-          : next === "error"
-            ? "Mermaid render failed"
-            : next === "pending-width"
-              ? "Waiting for layout…"
-              : "Rendering Mermaid…");
+        next === "ready" ? "" : t(this.language, mermaidStatusKeys[next]);
       status.hidden = next === "ready";
       remasure();
     };
@@ -130,7 +130,7 @@ class MermaidWidget extends WidgetType {
       }
       rendering = true;
       setStatus("loading");
-      void renderMermaidDiagrams(wrap, { themeMode })
+      void renderMermaidDiagrams(wrap, { themeMode, language: this.language })
         .then(() => {
           if (cancelled) return;
           const hasSvg = Boolean(diagram.querySelector("svg"));
@@ -142,12 +142,12 @@ class MermaidWidget extends WidgetType {
           } else if (pending) {
             setStatus("pending-width");
           } else if (!hasSvg) {
-            setStatus("error", "Mermaid render failed");
+            setStatus("error");
           }
         })
         .catch(() => {
           if (cancelled) return;
-          setStatus("error", "Mermaid render failed — click to retry");
+          setStatus("error");
         })
         .finally(() => {
           rendering = false;
@@ -316,7 +316,12 @@ export function buildMermaidDecorations(
           from,
           to,
           Decoration.replace({
-            widget: new MermaidWidget(body, themeMode, from),
+            widget: new MermaidWidget(
+              body,
+              themeMode,
+              ctx.language ?? "en",
+              from,
+            ),
             block: true,
           }),
         );
@@ -337,5 +342,6 @@ export function buildLivePreviewMermaidDecorations(
 export const livePreviewMermaid = defineLivePreviewBlockDecorationField({
   create: buildMermaidDecorations,
   createInRanges: (state, ranges) => buildMermaidDecorations(state, ranges),
-  rebuildOnContextChange: (prev, next) => prev.themeMode !== next.themeMode,
+  rebuildOnContextChange: (prev, next) =>
+    prev.themeMode !== next.themeMode || prev.language !== next.language,
 });

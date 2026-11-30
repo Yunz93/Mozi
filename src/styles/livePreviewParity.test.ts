@@ -10,19 +10,27 @@ describe("live preview / reading visual parity", () => {
 
   it("gives both document panes the same fixed-width scrollbar and thumb", () => {
     const css = readFileSync(resolve(process.cwd(), "index.css"), "utf8");
-    const documentPanes =
-      String.raw`:is\(\.editor-pane-layout \.cm-scroller, \.preview-scroll-container\)`;
+    const documentPanes = String.raw`:is\(\.editor-pane-layout \.cm-scroller, \.preview-scroll-container\)`;
 
     expect(css).toMatch(
-      new RegExp(`${documentPanes}::-webkit-scrollbar\\s*\\{[^}]*width:\\s*9px;`),
+      new RegExp(
+        `${documentPanes}::-webkit-scrollbar\\s*\\{[^}]*width:\\s*9px;`,
+      ),
     );
     expect(css).toMatch(
       new RegExp(
-        `${documentPanes}::-webkit-scrollbar-thumb\\s*\\{[^}]*background-clip:\\s*padding-box;[^}]*border-inline:\\s*2px solid transparent;`,
+        `${documentPanes}::-webkit-scrollbar-thumb\\s*\\{[^}]*background-color:\\s*transparent;[^}]*background-clip:\\s*padding-box;[^}]*border-inline:\\s*2px solid transparent;`,
+      ),
+    );
+    expect(css).toMatch(
+      new RegExp(
+        `${documentPanes}\\[data-scrollbar-visible\\]::-webkit-scrollbar-thumb\\s*\\{[^}]*background-color:\\s*rgba\\(`,
       ),
     );
     expect(css).not.toMatch(
-      new RegExp(`${documentPanes}::-webkit-scrollbar[^\\s{]*:(?:hover|active)`),
+      new RegExp(
+        `${documentPanes}::-webkit-scrollbar[^\\s{]*:(?:hover|active)`,
+      ),
     );
   });
 
