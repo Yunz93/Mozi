@@ -12,7 +12,7 @@ import {
 import { EditorView } from "@codemirror/view";
 import { StateEffect } from "@codemirror/state";
 import { undo } from "@codemirror/commands";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCodeMirror } from "./useCodeMirror";
 
 function Harness({
@@ -36,7 +36,15 @@ function Harness({
   return <div ref={editor.editorRef} />;
 }
 
-afterEach(cleanup);
+beforeEach(() => {
+  // 不完整的日期会打开当前月份，因此固定测试所用的今天。
+  vi.setSystemTime(new Date(2026, 10, 15, 12));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 async function mount(content = "- [ ] 整理笔记 ") {
   let view: EditorView | null = null;
@@ -206,11 +214,11 @@ describe("task date picker in the editor", () => {
 
   it("chooses a date after changing month", async () => {
     const { view } = await mount();
-    type(view, "@2026-12-");
+    type(view, "@2026-12");
     const dialog = await screen.findByRole("dialog", { name: "选择到期日期" });
     fireEvent.click(screen.getByRole("button", { name: "下个月" }));
-    fireEvent.click(dialog.querySelector('[data-date="2027-01-01"]')!);
-    expect(view.state.doc.toString()).toBe("- [ ] 整理笔记 @2027-01-01");
+    fireEvent.click(dialog.querySelector('[data-date="2027-01-20"]')!);
+    expect(view.state.doc.toString()).toBe("- [ ] 整理笔记 @2027-01-20");
   });
 
   it.each([
