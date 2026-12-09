@@ -160,11 +160,13 @@ export function createAttachmentResolverContext(
 
 async function resolveAttachmentTargetUncached(
   context: AttachmentResolverContext,
+  rawTarget: string,
   normalizedTarget: string,
 ): Promise<ResolvedAttachmentTarget | null> {
+  // Wiki 解析完成后才能解码文件名里的井号和竖线。
   const matchedFile = resolveWikiLinkFile(
     context.files,
-    normalizedTarget,
+    rawTarget,
     context.rootFolderPath,
     context.currentFilePath,
   );
@@ -212,20 +214,22 @@ export async function resolveAttachmentTarget(
   const normalizedTarget = decodeLocalAttachmentTarget(rawTarget);
   if (!normalizedTarget) return null;
 
-  const cacheKey = buildCacheKey(context, normalizedTarget);
+  const cacheKey = buildCacheKey(context, rawTarget);
   let pending = resolvedAttachmentCache.get(cacheKey);
   if (pending) {
     return pending;
   }
 
-  pending = resolveAttachmentTargetUncached(context, normalizedTarget).then(
-    (result) => {
-      if (result !== null) {
-        resolvedAttachmentCache.set(cacheKey, Promise.resolve(result));
-      }
-      return result;
-    },
-  );
+  pending = resolveAttachmentTargetUncached(
+    context,
+    rawTarget,
+    normalizedTarget,
+  ).then((result) => {
+    if (result !== null) {
+      resolvedAttachmentCache.set(cacheKey, Promise.resolve(result));
+    }
+    return result;
+  });
 
   return pending;
 }

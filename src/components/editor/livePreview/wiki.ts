@@ -24,6 +24,7 @@ import {
   resolveAttachmentTarget,
 } from "../../../utils/attachmentResolver";
 import { isImageAttachment } from "../preview/previewMedia";
+import { isExcalidrawFileName } from "../../../utils/excalidrawDocument";
 import {
   isUsablePreviewDisplaySrc,
   rememberCachedPreviewImageSrc,
@@ -38,6 +39,7 @@ import {
 import { livePreviewWikiQueue } from "./asyncQueue";
 import { livePreviewContextFacet } from "./context";
 import { bindLivePreviewWidgetModClick } from "./clickableLinks";
+import { WikiDrawingEmbedWidget } from "./excalidraw";
 import {
   collectWikiLinkRanges,
   collectChangedRanges,
@@ -411,6 +413,7 @@ export function collectWikiAsyncJobs(
       ctx.rootFolderPath,
       ctx.sourceFilePath,
     );
+    if (isExcalidrawFileName(matched?.name ?? parsed.path)) continue;
     const looksLikeImage =
       isImageAttachment(parsed.path) ||
       isImageAttachment(parsed.target) ||
@@ -519,6 +522,19 @@ export function buildWikiDecorations(
     );
 
     if (range.embed) {
+      if (isExcalidrawFileName(matched?.name ?? parsed.path)) {
+        builder.add(
+          range.from,
+          range.to,
+          Decoration.replace({
+            widget: new WikiDrawingEmbedWidget(parsed, ctx, range.from),
+            block: true,
+          }),
+        );
+        lastTo = range.to;
+        continue;
+      }
+
       const looksLikeImage =
         isImageAttachment(parsed.path) ||
         isImageAttachment(parsed.target) ||
@@ -616,6 +632,8 @@ const wikiDecorationsField = defineLivePreviewBlockDecorationField({
     prev.files !== next.files ||
     prev.rootFolderPath !== next.rootFolderPath ||
     prev.sourceFilePath !== next.sourceFilePath ||
+    prev.drawingEmbedRevision !== next.drawingEmbedRevision ||
+    prev.language !== next.language ||
     prev.themeMode !== next.themeMode ||
     prev.markdownStylePreset !== next.markdownStylePreset ||
     prev.highlighter !== next.highlighter,

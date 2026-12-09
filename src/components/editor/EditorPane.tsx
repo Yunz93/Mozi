@@ -54,6 +54,7 @@ import {
   useWikiLinkNavigation,
 } from "./hooks";
 import type { CodeMirrorContentChangeMeta } from "./hooks/useCodeMirror";
+import { useDrawingEmbedRevision } from "./hooks/useDrawingEmbedRevision";
 import type { WikiLinkPreviewData } from "./hooks";
 import { throttle } from "../../utils/throttle";
 import { decodeUserFacingPath } from "../../utils/pathHelpers";
@@ -168,6 +169,9 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
     const showNotification = useAppStore((state) => state.showNotification);
     const files = useAppStore((state) => state.files);
     const fileContents = useAppStore((state) => state.fileContents);
+    const drawingEmbedRevision = useDrawingEmbedRevision(
+      liveWidgetsOn && content.includes("![["),
+    );
     const resolvedPlaceholder = placeholder ?? t("editor_placeholder");
 
     const editorFontFamily = useMemo(
@@ -375,6 +379,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
         sourceFilePath: currentFilePath,
         rootFolderPath,
         files,
+        drawingEmbedRevision,
         themeMode: settings.themeMode as "light" | "dark",
         language,
         markdownStylePreset: settings.markdownStylePreset,
@@ -415,6 +420,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
         currentFilePath,
         rootFolderPath,
         files,
+        drawingEmbedRevision,
         settings.themeMode,
         language,
         settings.markdownStylePreset,

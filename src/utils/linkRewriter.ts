@@ -11,7 +11,12 @@ import {
   getPathDirname,
   getPathBasename,
 } from "./pathHelpers";
-import { parseWikiLinkReference, resolveWikiLinkFile } from "./wikiLinks";
+import {
+  encodeWikiLinkPath,
+  parseWikiLinkReference,
+  resolveWikiLinkFile,
+} from "./wikiLinks";
+import { isExcalidrawFileName } from "./excalidrawDocument";
 import { markdownLanguage } from "@codemirror/lang-markdown";
 
 export interface RewriteResult {
@@ -316,10 +321,12 @@ export function rewriteWikiLinks(
       if (!originalTarget) return match;
       const destination =
         wikiIndex.pathMap.get(originalTarget) ?? originalTarget;
-
-      const decoded = normalizeSlashes(decodeTarget(parsed.path)).trim();
+      const isDrawing = isExcalidrawFileName(destination);
+      const decodedPath = normalizeSlashes(decodeTarget(parsed.path));
+      const decoded = isDrawing ? decodedPath : decodedPath.trim();
+      const formatPath = isDrawing ? encodeWikiLinkPath : stripMdExtension;
       const explicitRelative = /^\.{1,2}(?:\/|$)/.test(decoded);
-      const rootRelative = stripMdExtension(
+      const rootRelative = formatPath(
         getPathRelativeToRoot(destination, wikiIndex.rootFolderPath),
       );
       const wasDocumentRelative =
@@ -352,10 +359,10 @@ export function rewriteWikiLinks(
         return match;
       let nextPath =
         explicitRelative || (decoded.includes("/") && wasDocumentRelative)
-          ? stripMdExtension(getRelativePath(currentFilePath, destination))
+          ? formatPath(getRelativePath(currentFilePath, destination))
           : decoded.includes("/")
             ? rootRelative
-            : stripMdExtension(getPathBasename(destination));
+            : formatPath(getPathBasename(destination));
       if (explicitRelative && !/^\.{1,2}\//.test(nextPath))
         nextPath = `./${nextPath}`;
       // 简写被同名文件遮蔽时改用知识库内的完整路径，保证写回后仍可导航。
