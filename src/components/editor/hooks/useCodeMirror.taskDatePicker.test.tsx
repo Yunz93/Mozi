@@ -12,7 +12,7 @@ import {
 import { EditorView } from "@codemirror/view";
 import { StateEffect } from "@codemirror/state";
 import { undo } from "@codemirror/commands";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCodeMirror } from "./useCodeMirror";
 
 function Harness({
@@ -36,7 +36,14 @@ function Harness({
   return <div ref={editor.editorRef} />;
 }
 
-afterEach(cleanup);
+beforeEach(() => {
+  vi.setSystemTime(new Date(2026, 10, 12, 12));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 async function mount(content = "- [ ] 整理笔记 ") {
   let view: EditorView | null = null;
