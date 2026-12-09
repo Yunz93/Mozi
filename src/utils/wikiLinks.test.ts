@@ -7,6 +7,10 @@ import {
   splitObsidianImageAlt,
 } from "./wikiLinks";
 import type { FileNode } from "../types";
+import {
+  createAttachmentResolverContext,
+  resolveAttachmentTarget,
+} from "./attachmentResolver";
 
 describe("wiki lookup cache lifetime", () => {
   const file = (path: string): FileNode => ({
@@ -14,6 +18,22 @@ describe("wiki lookup cache lifetime", () => {
     path,
     name: path.split("/").pop()!,
     type: "file",
+  });
+
+  it("按完整后缀区分同目录下的原生画板和 Obsidian 画板", () => {
+    const [native, obsidian] = ["board.excalidraw", "board.excalidraw.md"].map(
+      (name): FileNode => ({
+        id: `/vault/drawings/${name}`,
+        path: `/vault/drawings/${name}`,
+        name,
+        type: "file",
+      }),
+    );
+    const files = [obsidian, native];
+    expect(resolveWikiLinkFile(files, "drawings/board.excalidraw", "/vault")).toBe(native);
+    expect(resolveWikiLinkFile(files, "board.excalidraw.md", "/vault")).toBe(obsidian);
+    expect(resolveWikiLinkFile([obsidian], "board.excalidraw", "/vault")).toBe(obsidian);
+    expect(resolveWikiLinkFile([native], "board.excalidraw.md", "/vault")).toBeNull();
   });
 
   it("keeps relative resolution scoped to each root and invalidates on immutable tree changes", () => {
@@ -414,6 +434,30 @@ describe("resolveWikiLinkFile", () => {
     expect(
       resolveWikiLinkFile(spacedFiles, "docs/完整%20PRD", "/vault")?.path,
     ).toBe("/vault/docs/完整 PRD.md");
+  });
+
+  it("保留画板路径中的编码空格和 Wiki 定界符", async () => {
+    const boards: FileNode[] = [
+      "Board#1[草图].excalidraw",
+      " Board#1[草图].excalidraw",
+    ].map((name) => ({
+      id: `/vault/${name}`,
+      path: `/vault/${name}`,
+      name,
+      type: "file",
+    }));
+
+    expect(
+      resolveWikiLinkFile(boards, "%20Board%231%5B草图%5D.excalidraw", "/vault"),
+    ).toBe(boards[1]);
+
+    const context = createAttachmentResolverContext(boards, "/vault");
+    await expect(
+      resolveAttachmentTarget(context, "Board%231%5B草图%5D.excalidraw"),
+    ).resolves.toMatchObject({ path: boards[0].path });
+    await expect(
+      resolveAttachmentTarget(context, "%20Board%231%5B草图%5D.excalidraw"),
+    ).resolves.toMatchObject({ path: boards[1].path });
   });
 
   it("returns null when basename matches multiple files", () => {

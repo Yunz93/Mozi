@@ -29,6 +29,20 @@ async function runRewrite(opts: {
 }
 
 describe("linkRewriter", () => {
+  it("移动带 Wiki 定界符的 Obsidian 画板时保留编码和完整后缀", async () => {
+    const source = "/vault/Note.md";
+    const path = "/vault/Archive/#Board[图].excalidraw.md";
+    const result = await runRewrite({
+      movedPathMap: { "/vault/Drawings/#Board[图].excalidraw.md": path },
+      files: [file(source), file(path)],
+      fileContents: { [source]: "![[Drawings/%23Board%5B图%5D.excalidraw.md|320]]" },
+    });
+
+    expect(result.modifiedFiles[0]?.newContent).toBe(
+      "![[Archive/%23Board%5B图%5D.excalidraw.md|320]]",
+    );
+  });
+
   it("目录重命名不会伪装成同名笔记并误改已有链接", async () => {
     const target = file("/vault/x/old.md");
     const source = "/vault/ref.md";

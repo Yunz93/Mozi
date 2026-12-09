@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { Link2 } from "lucide-react";
 import type { FileNode } from "../../../types";
 import { useI18n } from "../../../hooks/useI18n";
 import { applyFixedMenuViewportFit } from "../../../utils/fitFixedMenuToViewport";
@@ -12,6 +13,7 @@ export interface ContextMenuProps {
   onRename: () => void;
   onDelete: () => void;
   onCopyRelativePath: () => void;
+  onCopyDrawingEmbed?: () => void;
   onReveal: () => void;
   onOpenInNewWindow?: () => void;
   onCreateFile: () => void;
@@ -30,6 +32,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   onRename,
   onDelete,
   onCopyRelativePath,
+  onCopyDrawingEmbed,
   onReveal,
   onOpenInNewWindow,
   onCreateFile,
@@ -223,6 +226,19 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             </svg>
             {t("context_copyRelativePath")}
           </button>
+
+          {onCopyDrawingEmbed && (
+            <button
+              onClick={() => {
+                onCopyDrawingEmbed();
+                onClose();
+              }}
+              className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg flex items-center gap-2.5 transition-colors group mx-1.5 w-[calc(100%-12px)]"
+            >
+              <Link2 className="w-4 h-4 text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300" aria-hidden="true" />
+              {t("context_copyDrawingEmbed")}
+            </button>
+          )}
 
           <button
             onClick={() => {

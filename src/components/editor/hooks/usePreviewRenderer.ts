@@ -27,6 +27,7 @@ import {
   shouldUseAsyncPreviewEnhancement,
 } from "../preview/previewRenderCore";
 import { enhancePreviewHtml } from "../preview/enhancePreviewHtml";
+import { useDrawingEmbedRevision } from "./useDrawingEmbedRevision";
 
 export interface UsePreviewRendererOptions {
   content: string;
@@ -77,6 +78,9 @@ export function usePreviewRenderer(
     readFile,
     enabled = true,
   } = options;
+  const drawingEmbedRevision = useDrawingEmbedRevision(
+    isMarkdownPreview && content.includes("![["),
+  );
 
   // Initialize markdown renderer
   useMarkdownRenderer(highlighter ?? null, themeMode);
@@ -294,6 +298,7 @@ export function usePreviewRenderer(
     attachmentResolverContext,
     content,
     currentFilePath,
+    drawingEmbedRevision,
     enabled,
     fileContents,
     highlighter,

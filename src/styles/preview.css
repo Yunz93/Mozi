@@ -526,6 +526,10 @@
   box-sizing: border-box;
 }
 
+.cm-live-preview-drawing-embed {
+  display: flow-root;
+}
+
 .preview-attachment-excalidraw,
 .preview-pane-document.markdown-body .preview-attachment-excalidraw {
   display: block;
@@ -540,6 +544,12 @@
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.06);
   box-sizing: border-box;
   cursor: pointer;
+}
+
+.preview-attachment-excalidraw[data-excalidraw-state="error"],
+.preview-pane-document.markdown-body
+  .preview-attachment-excalidraw[data-excalidraw-state="error"] {
+  min-height: 0;
 }
 
 .preview-attachment-excalidraw-status {

@@ -160,6 +160,74 @@ describe("refocus pointer tracker", () => {
     expect(selection.main.head).toBe(18);
   });
 
+  it("keeps the drag anchor as the viewport scrolls, even when the pointer returns", () => {
+    const view = mount("alpha\nbeta\ngamma\ndelta\n");
+    const down = new MouseEvent("mousedown", { clientX: 12, clientY: 40 });
+    const move = new MouseEvent("mousemove", { clientX: 12, clientY: 60 });
+    let offset = 0;
+    vi.spyOn(view, "posAndSideAtCoords").mockImplementation(({ y }) => ({
+      pos: (y === down.clientY ? 2 : 8) + offset,
+      assoc: 1,
+    }));
+    const style = singleClickSelectionStyle(view, down);
+    expect(style.get(move, false, false).main).toMatchObject({
+      anchor: 2,
+      head: 8,
+    });
+
+    view.scrollDOM.scrollTop = 40;
+    offset = 9;
+    expect(style.get(move, false, false).main).toMatchObject({
+      anchor: 2,
+      head: 17,
+    });
+    expect(style.get(down, false, false).main).toMatchObject({
+      anchor: 2,
+      head: 11,
+    });
+  });
+
+  it("remeasures the initial position when a drag starts before scrolling", () => {
+    const view = mount("alpha\nbeta\ngamma\ndelta\n");
+    const down = new MouseEvent("mousedown", { clientX: 12, clientY: 40 });
+    const move = new MouseEvent("mousemove", { clientX: 12, clientY: 60 });
+    const hitTest = vi.spyOn(view, "posAndSideAtCoords").mockReturnValue({
+      pos: 0,
+      assoc: 1,
+    });
+    const style = singleClickSelectionStyle(view, down);
+
+    hitTest.mockImplementation(({ y }) => ({
+      pos: y === down.clientY ? 6 : 12,
+      assoc: 1,
+    }));
+    expect(style.get(move, false, false).main).toMatchObject({
+      anchor: 6,
+      head: 12,
+    });
+  });
+
+  it("keeps the mouse-down position if scrolling precedes the first drag move", () => {
+    const view = mount("alpha\nbeta\ngamma\ndelta\n");
+    const down = new MouseEvent("mousedown", { clientX: 12, clientY: 40 });
+    const move = new MouseEvent("mousemove", { clientX: 12, clientY: 60 });
+    const hitTest = vi.spyOn(view, "posAndSideAtCoords").mockReturnValue({
+      pos: 2,
+      assoc: 1,
+    });
+    const style = singleClickSelectionStyle(view, down);
+
+    view.scrollDOM.scrollTop = 40;
+    hitTest.mockImplementation(({ y }) => ({
+      pos: y === down.clientY ? 11 : 17,
+      assoc: 1,
+    }));
+    expect(style.get(move, false, false).main).toMatchObject({
+      anchor: 2,
+      head: 17,
+    });
+  });
+
   it("keeps a real drag when the pointer moves far enough", () => {
     expect(
       pointerMovedEnoughForDrag(

@@ -1,22 +1,7 @@
 /**
- * Pointer-selection bugs that share this extension:
- *
- * 1. Clicks on chrome (sidebar, toolbar, page padding) increment the document
- *    click count. The next mousedown in CodeMirror then arrives with
- *    `event.detail` 2 or 3, which CM treats as word/line selection.
- *
- * 2. After scroll or Live Preview widget settle, the height map can be stale:
- *    mousedown `posAtCoords` lands near the document start (or a nearby line),
- *    then mouseup / remasure maps the same pixels to the real click site. CM
- *    treats that as a drag and selects everything in between. This happens on
- *    the first click after opening a file *and* on later in-editor clicks.
- *
- * 3. Hidden formatting marks revealing mid-gesture shift layout, which is the
- *    same stale-map-as-drag failure.
- *
- * For every left-button click except a genuine in-editor double/triple click,
- * force a single-click caret/drag, re-resolve positions from pixel
- * coordinates, and ignore tiny pointer jitter as a drag.
+ * 排除侧栏、工具栏和页边距留下的连击计数，同时保留编辑器内的双击和三击。
+ * 单击时重新计算光标落点，避免布局重测或鼠标轻微抖动误选大段内容。
+ * 确认拖选后固定文档起点，滚动时只重新计算选区终点。
  */
 
 import { EditorSelection, type Extension } from "@codemirror/state";
@@ -28,7 +13,7 @@ import {
 } from "@codemirror/view";
 import { setEditorPointerSelecting } from "../livePreview/shared";
 
-/** Pixel movement below this is a click, not a drag — height-map drift is larger. */
+/** 鼠标位移达到此阈值才开始拖选。 */
 export const CLICK_DRAG_THRESHOLD_PX = 4;
 
 export function shouldForceSingleClickSelection(
@@ -71,22 +56,35 @@ export function singleClickSelectionStyle(
     clientX: event.clientX,
     clientY: event.clientY,
   };
+  const scrollDOM = view.scrollDOM;
+  const { scrollTop, scrollLeft } = scrollDOM;
+  let anchor = posAtEvent(view, startEvent).pos;
+  let isDrag = false;
   let startSel = view.state.selection;
   return {
     update(update) {
       if (update.docChanged) {
+        anchor = update.changes.mapPos(anchor);
         startSel = startSel.map(update.changes);
       }
       return mouseStyleShouldReselect(update);
     },
     get(curEvent, extend, multiple) {
       const cur = posAtEvent(view, curEvent);
-      const isDrag = pointerMovedEnoughForDrag(startEvent, curEvent);
-      const start = isDrag ? posAtEvent(view, startEvent) : cur;
+      if (!isDrag && pointerMovedEnoughForDrag(startEvent, curEvent)) {
+        // 未滚动时可校正按下时尚未重测的落点。滚动后，同一屏幕坐标已经对应别的文字。
+        if (
+          scrollDOM.scrollTop === scrollTop &&
+          scrollDOM.scrollLeft === scrollLeft
+        ) {
+          anchor = posAtEvent(view, startEvent).pos;
+        }
+        isDrag = true;
+      }
       const range =
-        !isDrag || start.pos === cur.pos
+        !isDrag || anchor === cur.pos
           ? EditorSelection.cursor(cur.pos, cur.assoc)
-          : EditorSelection.range(start.pos, cur.pos);
+          : EditorSelection.range(anchor, cur.pos);
       if (extend) {
         return startSel.replaceRange(
           startSel.main.extend(range.from, range.to),

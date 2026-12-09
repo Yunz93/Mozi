@@ -521,6 +521,7 @@ export default {
   context_newFolder: "New folder",
   context_rename: "Rename",
   context_copyRelativePath: "Copy path",
+  context_copyDrawingEmbed: "Copy drawing embed",
   context_openInFinder: "Show in file manager",
   context_openInNewWindow: "Open in new window",
   context_delete: "Delete",
@@ -1361,6 +1362,8 @@ export default {
   notifications_failedOpenInFileExplorer: "Failed to open in file explorer",
   notifications_relativePathCopied: "Copied path: {path}",
   notifications_copyRelativePathFailed: "Failed to copy path",
+  notifications_drawingEmbedCopied: "Copied drawing embed",
+  notifications_copyDrawingEmbedFailed: "Could not copy drawing embed",
   notifications_deleted: "Deleted",
   notifications_fileOpenedSuccessfully: "File opened successfully",
   notifications_newWindowDesktopOnly:

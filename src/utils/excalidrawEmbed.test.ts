@@ -1,8 +1,19 @@
 /** @vitest-environment happy-dom */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createEmptyExcalidrawDocument } from "./excalidrawDocument";
-import { createExcalidrawEmbedContainer } from "./excalidrawEmbed";
+import {
+  createExcalidrawEmbedContainer,
+  renderExcalidrawEmbedSvg,
+} from "./excalidrawEmbed";
+import { exportToSvg } from "@excalidraw/excalidraw";
+
+vi.mock("@excalidraw/excalidraw", () => ({
+  restore: (scene: unknown) => scene,
+  exportToSvg: vi.fn(async () =>
+    document.createElementNS("http://www.w3.org/2000/svg", "svg"),
+  ),
+}));
 
 describe("createExcalidrawEmbedContainer", () => {
   it("builds a pending embed host with path metadata", () => {
@@ -20,4 +31,24 @@ describe("createExcalidrawEmbedContainer", () => {
     expect(host.style.height).toBe("320px");
     expect(createEmptyExcalidrawDocument()).toContain('"type": "excalidraw"');
   });
+});
+
+it("预览保留内嵌图片，不加载画板附件里的外部地址", async () => {
+  const host = createExcalidrawEmbedContainer(document, {
+    title: "board.excalidraw",
+    path: "/vault/board.excalidraw",
+  });
+  const embedded = { dataURL: "data:image/png;base64,iVBORw0KGgo=" };
+  const content = JSON.stringify({
+    type: "excalidraw",
+    elements: [],
+    files: { embedded, external: { dataURL: "https://example.invalid/image.png" } },
+  });
+
+  await renderExcalidrawEmbedSvg(host, content);
+
+  expect(host.dataset.excalidrawState).toBe("ready");
+  expect(exportToSvg).toHaveBeenCalledWith(
+    expect.objectContaining({ files: { embedded } }),
+  );
 });
