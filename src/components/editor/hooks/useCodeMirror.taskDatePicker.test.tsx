@@ -36,7 +36,10 @@ function Harness({
   return <div ref={editor.editorRef} />;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 async function mount(content = "- [ ] 整理笔记 ") {
   let view: EditorView | null = null;
@@ -100,6 +103,7 @@ describe("task date picker in the editor", () => {
   });
 
   it("selects an optional hour and minute without closing or changing the editor selection", async () => {
+    vi.setSystemTime(new Date(2026, 10, 15, 12));
     const { view } = await mount();
     type(view, "@2026-11-");
     const dialog = await screen.findByRole("dialog", { name: "选择到期日期" });
@@ -189,6 +193,7 @@ describe("task date picker in the editor", () => {
   );
 
   it("replaces a partial date, preserves surrounding text, and undoes in one step", async () => {
+    vi.setSystemTime(new Date(2026, 10, 15, 12));
     const original = "- [ ] 编辑😀  相关资料";
     const { view } = await mount(original);
     const pos = original.indexOf("  ") + 1;
@@ -205,6 +210,7 @@ describe("task date picker in the editor", () => {
   });
 
   it("chooses a date after changing month", async () => {
+    vi.setSystemTime(new Date(2026, 11, 15, 12));
     const { view } = await mount();
     type(view, "@2026-12-");
     const dialog = await screen.findByRole("dialog", { name: "选择到期日期" });
@@ -296,6 +302,7 @@ describe("task date picker in the editor", () => {
   });
 
   it("adds a separator when @ is typed immediately after task text", async () => {
+    vi.setSystemTime(new Date(2026, 10, 15, 12));
     const { view } = await mount("- [ ] 整理笔记");
     type(view, "@2026-11-");
     const dialog = await screen.findByRole("dialog", { name: "选择到期日期" });
