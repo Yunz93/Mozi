@@ -2,6 +2,9 @@ import {
   parseExcalidrawDocument,
   type ExcalidrawDocument,
 } from "./excalidrawDocument";
+import { ensureExcalidrawAssetPath } from "./excalidrawAssetPath";
+import type { AppLanguage } from "../types";
+import { t } from "./i18n";
 
 export function createExcalidrawEmbedContainer(
   document: Document,
@@ -10,6 +13,7 @@ export function createExcalidrawEmbedContainer(
     path: string;
     width?: number;
     height?: number;
+    language?: AppLanguage;
   },
 ): HTMLDivElement {
   const container = document.createElement("div");
@@ -29,7 +33,7 @@ export function createExcalidrawEmbedContainer(
 
   const status = document.createElement("div");
   status.className = "preview-attachment-excalidraw-status";
-  status.textContent = "Loading drawing…";
+  status.textContent = t(options.language ?? "en", "excalidraw_loading");
   container.appendChild(status);
   return container;
 }
@@ -37,12 +41,13 @@ export function createExcalidrawEmbedContainer(
 export async function renderExcalidrawEmbedSvg(
   container: HTMLElement,
   content: string,
-  options?: { title?: string },
+  options?: { title?: string; language?: AppLanguage },
 ): Promise<void> {
+  const language = options?.language ?? "en";
   const doc = parseExcalidrawDocument(content);
   if (!doc) {
     container.dataset.excalidrawState = "error";
-    container.textContent = "Invalid Excalidraw file";
+    container.textContent = t(language, "excalidraw_invalidDocument");
     return;
   }
 
@@ -51,7 +56,7 @@ export async function renderExcalidrawEmbedSvg(
     container.dataset.excalidrawState = "ready";
     container.replaceChildren();
 
-    const figure = document.createElement("figure");
+    const figure = container.ownerDocument.createElement("figure");
     figure.className = "preview-attachment-excalidraw-figure";
 
     svg.classList.add("preview-attachment-excalidraw-svg");
@@ -62,7 +67,7 @@ export async function renderExcalidrawEmbedSvg(
     figure.appendChild(svg);
 
     if (options?.title) {
-      const caption = document.createElement("figcaption");
+      const caption = container.ownerDocument.createElement("figcaption");
       caption.className = "preview-attachment-excalidraw-caption";
       caption.textContent = options.title;
       figure.appendChild(caption);
@@ -72,13 +77,16 @@ export async function renderExcalidrawEmbedSvg(
   } catch (error) {
     console.warn("Failed to render Excalidraw embed:", error);
     container.dataset.excalidrawState = "error";
-    container.textContent = "Failed to preview drawing";
+    container.textContent = t(language, "preview_attachmentFailed", {
+      name: options?.title ?? container.dataset.attachmentName ?? "",
+    });
   }
 }
 
 async function exportExcalidrawDocumentToSvg(
   doc: ExcalidrawDocument,
 ): Promise<SVGSVGElement> {
+  ensureExcalidrawAssetPath();
   const { exportToSvg, restore } = await import("@excalidraw/excalidraw");
   const restored = restore(
     {
@@ -89,6 +97,13 @@ async function exportExcalidrawDocumentToSvg(
     null,
     null,
   );
+  // 画板附件应是内嵌图像，预览不会请求文件数据里的外部地址。
+  const files = Object.fromEntries(
+    Object.entries(restored.files ?? {}).filter(
+      ([, file]) =>
+        typeof file?.dataURL === "string" && /^data:image\//i.test(file.dataURL),
+    ),
+  );
 
   return exportToSvg({
     elements: restored.elements,
@@ -97,7 +112,7 @@ async function exportExcalidrawDocumentToSvg(
       exportBackground: true,
       exportWithDarkMode: false,
     },
-    files: restored.files,
+    files,
     exportPadding: 16,
   });
 }

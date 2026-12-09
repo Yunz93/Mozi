@@ -636,6 +636,44 @@ describe("live preview hide formatting", () => {
     expect(widgetCount).toBe(1);
   });
 
+  it.each(["board.excalidraw", "board.excalidraw.md"])(
+    "画板引用 %s 不进入笔记转译，光标移回时仍可编辑原文",
+    async (name) => {
+      const embed = `![[drawings/${name}|320]]`;
+      const doc = `${embed}\n\n正文`;
+      const path = `/vault/drawings/${name}`;
+      const getFileContent = vi.fn().mockResolvedValue("invalid scene");
+      const view = mount(doc, doc.length, [
+        livePreviewContextFacet.of({
+          sourceFilePath: "/vault/note.md",
+          rootFolderPath: "/vault",
+          files: [{ id: path, path, name, type: "file" }],
+          getFileContent,
+        }),
+        livePreviewWiki,
+      ]);
+
+      expect(collectWikiAsyncJobs(view.state)).toEqual([]);
+      await vi.waitFor(() => {
+        const drawing = view.dom.querySelector<HTMLElement>(
+          '.cm-live-preview-drawing-embed [data-excalidraw-state="error"]',
+        );
+        expect(drawing?.dataset.attachmentPath).toBe(path);
+        expect(drawing?.style.width).toBe("320px");
+      });
+      expect(getFileContent).toHaveBeenCalledExactlyOnceWith(path);
+      expect(view.state.selection.main.anchor).toBe(doc.length);
+
+      view.dom
+        .querySelector(".cm-live-preview-drawing-embed")
+        ?.dispatchEvent(new MouseEvent("click", { bubbles: true, button: 0 }));
+      expect(view.dom.querySelector(".cm-live-preview-drawing-embed")).toBeNull();
+      expect(view.contentDOM.textContent).toContain(embed);
+      expect(view.state.selection.main.anchor).toBe(0);
+      expect(view.state.selection.main.empty).toBe(true);
+    },
+  );
+
   it("keeps wiki image display urls after the global preview cache drops", () => {
     rememberCachedPreviewImageSrc(
       "墨知正式版.png",

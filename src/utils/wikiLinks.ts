@@ -1,6 +1,7 @@
 import type { FileNode } from "../types";
 import { parseFrontmatter } from "./frontmatter";
 import { createHeadingSlug } from "./outline";
+import { isExcalidrawFileName } from "./excalidrawDocument";
 
 export type WikiSubpathType = "heading" | "block" | null;
 
@@ -95,14 +96,16 @@ function decodeWikiLinkPath(value: string): string {
 }
 
 function normalizeWikiLinkTarget(target: string): string {
-  return stripMarkdownExtension(
-    normalizeSlashes(decodeWikiLinkPath(target))
-      .replace(/^\/+/, "")
-      .replace(/^\.\//, "")
-      .trim(),
-  )
+  return normalizeSlashes(decodeWikiLinkPath(target.trim()))
+    .replace(/^\/+/, "")
+    .replace(/^\.\//, "")
     .toLowerCase()
     .normalize("NFC");
+}
+
+/** 转义 Wiki 引用定界符，保留中文和文件名中的普通空格。 */
+export function encodeWikiLinkPath(path: string): string {
+  return path.replace(/^\s+|[%#|\[\]\r\n]/g, encodeURIComponent);
 }
 
 function getRelativePath(
@@ -144,14 +147,16 @@ function addUnique(
 function getWikiFileLookup(
   files: FileNode[],
   root?: string | null,
+  exactDrawingExtensions = false,
 ): WikiFileLookup {
   const rootKey = root ? normalizeSlashes(root).replace(/\/+$/, "") : "";
+  const lookupKey = exactDrawingExtensions ? `drawings:${rootKey}` : `wiki:${rootKey}`;
   let roots = lookupCache.get(files);
   if (!roots) {
     roots = new Map();
     lookupCache.set(files, roots);
   }
-  const cached = roots.get(rootKey);
+  const cached = roots.get(lookupKey);
   if (cached) return cached;
   const lookup: WikiFileLookup = {
     paths: new Map(),
@@ -159,7 +164,9 @@ function getWikiFileLookup(
     basenames: new Map(),
   };
   for (const file of flattenFiles(files)) {
-    const path = stripMarkdownExtension(getRelativePath(file.path, rootKey))
+    if (exactDrawingExtensions && !isExcalidrawFileName(file.name)) continue;
+    const indexedPath = getRelativePath(file.path, rootKey);
+    const path = (exactDrawingExtensions ? indexedPath : stripMarkdownExtension(indexedPath))
       .toLowerCase()
       .normalize("NFC");
     if (!lookup.paths.has(path)) lookup.paths.set(path, file);
@@ -172,11 +179,13 @@ function getWikiFileLookup(
     }
     addUnique(
       lookup.basenames,
-      stripMarkdownExtension(file.name).toLowerCase().normalize("NFC"),
+      (exactDrawingExtensions ? file.name : stripMarkdownExtension(file.name))
+        .toLowerCase()
+        .normalize("NFC"),
       file,
     );
   }
-  roots.set(rootKey, lookup);
+  roots.set(lookupKey, lookup);
   return lookup;
 }
 
@@ -388,20 +397,44 @@ export function resolveWikiLinkFile(
 ): FileNode | null {
   const parsedReference = parseWikiLinkReference(target);
   const explicitRelative = /^\.{1,2}(?:\/|$)/.test(
-    normalizeSlashes(decodeWikiLinkPath(parsedReference.path)).trim(),
+    normalizeSlashes(decodeWikiLinkPath(parsedReference.path)),
   );
   const normalizedTarget = normalizeWikiLinkTarget(parsedReference.path);
   if (!normalizedTarget) return null;
 
-  const targetBasename = (
-    normalizedTarget.split("/").filter(Boolean).pop() || normalizedTarget
-  ).normalize("NFC");
-
-  const lookup = getWikiFileLookup(files, rootFolderPath);
   const currentRelativePath =
     currentFilePath && rootFolderPath
       ? getRelativePath(currentFilePath, rootFolderPath)
       : "";
+  if (isExcalidrawFileName(normalizedTarget)) {
+    const drawing = resolveIndexedWikiTarget(
+      getWikiFileLookup(files, rootFolderPath, true),
+      normalizedTarget,
+      currentRelativePath,
+      explicitRelative,
+    );
+    if (drawing || normalizedTarget.endsWith(".excalidraw.md")) return drawing;
+  }
+  const wikiTarget = stripMarkdownExtension(normalizedTarget);
+  if (!wikiTarget) return null;
+  return resolveIndexedWikiTarget(
+    getWikiFileLookup(files, rootFolderPath),
+    wikiTarget,
+    currentRelativePath,
+    explicitRelative,
+  );
+}
+
+function resolveIndexedWikiTarget(
+  lookup: WikiFileLookup,
+  normalizedTarget: string,
+  currentRelativePath: string,
+  explicitRelative: boolean,
+): FileNode | null {
+  const targetBasename = (
+    normalizedTarget.split("/").filter(Boolean).pop() || normalizedTarget
+  ).normalize("NFC");
+
   const currentDir = currentRelativePath.includes("/")
     ? currentRelativePath.split("/").slice(0, -1).join("/")
     : "";

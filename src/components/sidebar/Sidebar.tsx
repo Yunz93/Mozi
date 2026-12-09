@@ -32,10 +32,11 @@ import { ConfirmDialog, PromptDialog } from "../ui/Dialog";
 
 import { filterNodesByFileName, highlightSearchText } from "./utils";
 import { useI18n } from "../../hooks/useI18n";
-import { isSavableDocumentFile } from "../../utils/fileTypes";
+import { isExcalidrawFile, isSavableDocumentFile } from "../../utils/fileTypes";
 import { applyFixedMenuViewportFit } from "../../utils/fitFixedMenuToViewport";
 import { getRenameDialogDefaultValue } from "../../utils/fileTypes";
 import { hasExternalFilePayload } from "../../utils/droppedFiles";
+import { encodeWikiLinkPath } from "../../utils/wikiLinks";
 
 export interface SidebarProps {
   files: FileNode[];
@@ -386,8 +387,8 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
       [width],
     );
 
-    const handleCopyRelativePath = useCallback(
-      async (node: FileNode) => {
+    const handleCopyPath = useCallback(
+      async (node: FileNode, asEmbed = false) => {
         if (!currentKnowledgeBasePath) {
           showNotification(t("notifications_noKnowledgeBaseOpened"), "error");
           return;
@@ -397,20 +398,28 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
           node.path,
           currentKnowledgeBasePath,
         );
+        const failureKey = asEmbed
+          ? "notifications_copyDrawingEmbedFailed"
+          : "notifications_copyRelativePathFailed";
         if (!relativePath) {
-          showNotification(t("notifications_copyRelativePathFailed"), "error");
+          showNotification(t(failureKey), "error");
           return;
         }
 
         try {
-          await writeToClipboard(relativePath);
+          const clipboardText = asEmbed
+            ? `![[${encodeWikiLinkPath(relativePath)}]]`
+            : relativePath;
+          await writeToClipboard(clipboardText);
           showNotification(
-            t("notifications_relativePathCopied", { path: relativePath }),
+            asEmbed
+              ? t("notifications_drawingEmbedCopied")
+              : t("notifications_relativePathCopied", { path: relativePath }),
             "success",
           );
         } catch (error) {
           console.error("Failed to copy relative path:", relativePath, error);
-          showNotification(t("notifications_copyRelativePathFailed"), "error");
+          showNotification(t(failureKey), "error");
         }
       },
       [currentKnowledgeBasePath, showNotification, t],
@@ -816,8 +825,15 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
             }
             onDelete={() => openDeleteDialog(contextMenu.node)}
             onCopyRelativePath={() => {
-              void handleCopyRelativePath(contextMenu.node);
+              void handleCopyPath(contextMenu.node);
             }}
+            onCopyDrawingEmbed={
+              currentKnowledgeBasePath &&
+              contextMenu.node.type === "file" &&
+              isExcalidrawFile(contextMenu.node.name)
+                ? () => void handleCopyPath(contextMenu.node, true)
+                : undefined
+            }
             onReveal={() => onReveal(contextMenu.node.path)}
             onOpenInNewWindow={
               onOpenInNewWindow &&

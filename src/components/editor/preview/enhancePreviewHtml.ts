@@ -53,6 +53,7 @@ import {
   renderExcalidrawEmbedSvg,
 } from "../../../utils/excalidrawEmbed";
 import { isObsidianExcalidrawMarkdown } from "../../../utils/excalidrawDocument";
+import { decodeUserFacingPath } from "../../../utils/pathHelpers";
 import { sanitizeHtmlPreview } from "./previewRenderCore";
 import {
   protectShikiPresInHtmlString,
@@ -72,13 +73,12 @@ async function mountExcalidrawWikiEmbed(
     path: string;
     width?: number;
     height?: number;
+    language: AppLanguage;
   },
 ): Promise<void> {
   const drawingContainer = createExcalidrawEmbedContainer(document, options);
   replaceWikiEmbedNode(embed, drawingContainer);
-  await renderExcalidrawEmbedSvg(drawingContainer, drawingContent, {
-    title: options.title,
-  });
+  await renderExcalidrawEmbedSvg(drawingContainer, drawingContent, options);
 }
 
 function replaceWikiEmbedNode(embed: Element, replacement: Node): void {
@@ -417,6 +417,7 @@ export async function enhancePreviewHtml(
         // Excalidraw drawing embed (static SVG preview). Check before
         // markdown: `.excalidraw.md` also matches a `.md` suffix.
         if (isExcalidrawAttachment(resolvedTarget.name)) {
+          const title = decodeUserFacingPath(label || resolvedTarget.name);
           try {
             const drawingContent = await readFile({
               id: resolvedTarget.path,
@@ -425,16 +426,17 @@ export async function enhancePreviewHtml(
               path: resolvedTarget.path,
             });
             await mountExcalidrawWikiEmbed(document, embed, drawingContent, {
-              title: label || resolvedTarget.name,
+              title,
               path: resolvedTarget.path,
               width: embedWidth,
               height: embedHeight,
+              language,
             });
           } catch {
             embed.className =
               "preview-attachment-file preview-attachment-file-missing";
             embed.textContent = t(language, "preview_attachmentFailed", {
-              name: label || resolvedTarget.name,
+              name: title,
             });
           }
           return;
@@ -480,6 +482,7 @@ export async function enhancePreviewHtml(
                 path: resolvedTarget.path,
                 width: embedWidth,
                 height: embedHeight,
+                language,
               });
             } catch {
               embed.className =

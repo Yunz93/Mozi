@@ -17,6 +17,7 @@ export interface LivePreviewContext {
   onOpenLink?: (href: string) => void | Promise<void>;
   /** Sync/async note body lookup for embeds (by absolute file path). */
   getFileContent?: (filePath: string) => string | null | Promise<string | null>;
+  drawingEmbedRevision?: number;
   themeMode?: ThemeMode;
   language?: AppLanguage;
   markdownStylePreset?: MarkdownStylePreset;
