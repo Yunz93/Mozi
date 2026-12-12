@@ -75,12 +75,13 @@ function collapseBlankLinesBetweenTableRows(lines: string[]): string[] {
 
 export const FENCE_OPEN_RE = /^(\s*)(`{3,}|~{3,})/;
 
-function isClosingFenceLine(line: string, fenceMarker: string): boolean {
+export function isClosingFenceLine(line: string, fenceMarker: string): boolean {
   const match = line.match(FENCE_OPEN_RE);
   return Boolean(
     match &&
     match[2][0] === fenceMarker[0] &&
-    match[2].length >= fenceMarker.length,
+    match[2].length >= fenceMarker.length &&
+    /^[ \t]*\r?$/.test(line.slice(match[0].length)),
   );
 }
 

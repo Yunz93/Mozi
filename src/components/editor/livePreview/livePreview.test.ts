@@ -667,7 +667,9 @@ describe("live preview hide formatting", () => {
       view.dom
         .querySelector(".cm-live-preview-drawing-embed")
         ?.dispatchEvent(new MouseEvent("click", { bubbles: true, button: 0 }));
-      expect(view.dom.querySelector(".cm-live-preview-drawing-embed")).toBeNull();
+      expect(
+        view.dom.querySelector(".cm-live-preview-drawing-embed"),
+      ).toBeNull();
       expect(view.contentDOM.textContent).toContain(embed);
       expect(view.state.selection.main.anchor).toBe(0);
       expect(view.state.selection.main.empty).toBe(true);
@@ -1342,6 +1344,24 @@ describe("live preview hide formatting", () => {
     expect(lines[1]?.textContent ?? "").not.toMatch(/-/);
     expect(lines[2]?.textContent ?? "").not.toMatch(/-/);
     expect(lines[3]?.textContent ?? "").toMatch(/-/);
+  });
+
+  it("only decorates the list after the actual closing fence", () => {
+    const doc = "```md\n```info\n1. literal\n```\n\n1. list\n\naway";
+    const view = mount(doc, doc.length - 1, [markdownListDecorations]);
+    const marks = view.dom.querySelectorAll(".cm-markdown-list-marker");
+    expect(marks).toHaveLength(1);
+    expect(marks[0].closest(".cm-line")?.textContent).toContain("1. list");
+  });
+
+  it("leaves literal markers inside standalone indented code untouched", () => {
+    const doc = "    # sample\n    1. literal\n    - literal\n\naway";
+    const view = mount(doc, doc.length - 1, [
+      markdownListDecorations,
+      livePreviewListMarkers,
+    ]);
+    expect(view.dom.querySelector(".cm-live-preview-list-marker")).toBeNull();
+    expect(view.dom.querySelector(".cm-markdown-list-line-hang")).toBeNull();
   });
 
   it("replaces four-space nested markers used by Tab indent", () => {

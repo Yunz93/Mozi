@@ -23,6 +23,7 @@
  *   - indented code block 也会被跳过,避免把 4 空格缩进代码里的 `A. text` 污染成列表。
  */
 
+import { isClosingFenceLine } from "./markdownTableNormalize";
 import type Token from "markdown-it/lib/token.mjs";
 
 export type AlphaRomanListType = "A" | "a" | "I" | "i";
@@ -137,8 +138,7 @@ export function preprocessAlphaRomanLists(src: string): {
 } {
   const lines = src.split("\n");
   const meta: AlphaRomanListMeta = new Map();
-  let inFence = false;
-  let fenceChar = "";
+  let fenceMarker = "";
   let inIndentedCode = false;
   let activeListIndents: number[] = [];
   let pendingBlankListIndents: number[] = [];
@@ -149,19 +149,16 @@ export function preprocessAlphaRomanLists(src: string): {
     const line = lines[i];
     const trimmed = line.trim();
 
-    const fenceMatch = line.match(FENCE_RE);
-    if (fenceMatch) {
-      const char = fenceMatch[2][0];
-      if (!inFence) {
-        inFence = true;
-        fenceChar = char;
-      } else if (char === fenceChar) {
-        inFence = false;
-        fenceChar = "";
-      }
+    if (fenceMarker) {
+      if (isClosingFenceLine(line, fenceMarker) && FENCE_RE.test(line))
+        fenceMarker = "";
       continue;
     }
-    if (inFence) continue;
+    const fenceMatch = line.match(FENCE_RE);
+    if (fenceMatch) {
+      fenceMarker = fenceMatch[2];
+      continue;
+    }
     if (trimmed === "") {
       // 连续空行时 activeListIndents 已清空，勿用 [] 覆盖仍有效的 pending 上下文。
       if (activeListIndents.length > 0) {

@@ -260,3 +260,30 @@ describe("renderMarkdownPreview", () => {
     expect(blockquote?.textContent).toContain("child");
   });
 });
+
+it.each(["\n", "\r\n"])(
+  "preserves leading code indentation after YAML with %j",
+  (eol) => {
+    const content = [
+      "---",
+      "title: demo",
+      "---",
+      "",
+      "    # literal",
+      "    1. example",
+      "",
+      "# Heading",
+    ].join(eol);
+    const { bodyHTML } = renderMarkdownPreview({
+      content,
+      isMarkdownPreview: true,
+      themeMode: "light",
+    });
+    const host = document.createElement("div");
+    host.innerHTML = bodyHTML;
+    expect(host.querySelector("pre code")?.textContent).toBe(
+      "# literal\n1. example\n",
+    );
+    expect(host.querySelectorAll("h1")).toHaveLength(1);
+  },
+);

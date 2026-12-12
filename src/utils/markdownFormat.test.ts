@@ -122,3 +122,12 @@ describe('formatMarkdownForSave', () => {
     expect(iData).toBe(iSep + 1);
   });
 });
+
+it('keeps leading code indentation when formatting a note with metadata', () => {
+  const input = '---\ntitle: sample\n---\n\n    # example\n    9. literal\n';
+  expect(formatMarkdownForSave(input)).toBe(input);
+});
+
+it('preserves a one-line code block at the start of a document', () => {
+  expect(formatMarkdownForSave('    echo ok\n')).toBe('    echo ok\n');
+});

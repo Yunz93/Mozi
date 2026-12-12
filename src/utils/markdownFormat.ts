@@ -1,5 +1,6 @@
 import type { OrderedListMode } from "../types";
 import {
+  isClosingFenceLine,
   isMarkdownTableSeparatorLine,
   isPotentialMarkdownTableRow,
   normalizeMarkdownTableSeparatorLine,
@@ -252,7 +253,12 @@ function unwrapOrphanIndentedCodeLines(lines: string[]): string[] {
     const prevKind = pi === null ? null : kinds[pi];
     const nextKind = ni === null ? null : kinds[ni];
 
-    if (prevKind !== "indentedCode" && nextKind !== "indentedCode") {
+    if (
+      pi !== null &&
+      ni !== null &&
+      prevKind !== "indentedCode" &&
+      nextKind !== "indentedCode"
+    ) {
       return stripOneLeadingIndent(line);
     }
     return line;
@@ -779,15 +785,6 @@ function formatTextSegment(
   ).join("\n");
 }
 
-function isClosingFence(line: string, fenceMarker: string): boolean {
-  const match = line.match(FENCE_MARKER_REGEX);
-  return Boolean(
-    match &&
-    match[2][0] === fenceMarker[0] &&
-    match[2].length >= fenceMarker.length,
-  );
-}
-
 function formatMarkdownBody(
   body: string,
   options: MarkdownFormatOptions,
@@ -816,7 +813,7 @@ function formatMarkdownBody(
   for (const line of lines) {
     if (fenceMarker) {
       codeBuffer.push(line.replace(/[ \t]+$/g, ""));
-      if (isClosingFence(line, fenceMarker)) {
+      if (isClosingFenceLine(line, fenceMarker)) {
         flushCodeBuffer();
         fenceMarker = "";
       }
@@ -837,7 +834,7 @@ function formatMarkdownBody(
   flushTextBuffer();
   flushCodeBuffer();
 
-  return output.join("\n\n").trim();
+  return output.join("\n\n").trimEnd();
 }
 
 export function isMarkdownDocumentPath(

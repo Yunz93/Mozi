@@ -7,6 +7,10 @@
  * - 列表标记高亮
  */
 
+import {
+  FENCE_OPEN_RE,
+  isClosingFenceLine,
+} from "../../utils/markdownTableNormalize";
 import { RangeSetBuilder, type Text } from "@codemirror/state";
 import type { DecorationSet } from "@codemirror/view";
 import {
@@ -20,6 +24,7 @@ import { HighlightStyle } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 import { UNORDERED_LIST_REGEX, ORDERED_LIST_REGEX } from "./behavior";
 import {
+  isIndentedCodeLine,
   getMarkdownListHangPrefixCharCount,
   getFrontmatterRange,
 } from "./behavior/core";
@@ -329,29 +334,15 @@ export const fencedCodeDecorations = ViewPlugin.fromClass(
  */
 function buildFencedLineSet(doc: Text): Set<number> {
   const inside = new Set<number>();
-  const stack: Array<{ fenceChar: string; fenceLength: number }> = [];
-
+  let fence = "";
   for (let lineNumber = 1; lineNumber <= doc.lines; lineNumber += 1) {
-    const lineText = doc.line(lineNumber).text;
-    const match = lineText.match(/^([ \t]*)(`{3,}|~{3,})(.*)$/);
-    if (match) {
-      const fence = match[2];
-      const fenceChar = fence[0];
-      const fenceLength = fence.length;
-      const top = stack[stack.length - 1];
-      if (
-        top &&
-        top.fenceChar === fenceChar &&
-        fenceLength >= top.fenceLength
-      ) {
-        stack.pop();
-      } else if (!top) {
-        stack.push({ fenceChar, fenceLength });
-      }
+    const text = doc.line(lineNumber).text;
+    if (fence) {
+      if (isClosingFenceLine(text, fence)) fence = "";
+    } else {
+      fence = text.match(FENCE_OPEN_RE)?.[2] ?? "";
     }
-    if (stack.length > 0) {
-      inside.add(lineNumber);
-    }
+    if (fence) inside.add(lineNumber);
   }
 
   return inside;
@@ -385,6 +376,7 @@ function buildMarkdownListDecorations(
 
     const line = doc.line(lineNumber);
 
+    if (isIndentedCodeLine(state, line)) continue;
     const hangChars = getMarkdownListHangPrefixCharCount(line.text);
     if (hangChars !== null && hangChars > 0) {
       builder.add(

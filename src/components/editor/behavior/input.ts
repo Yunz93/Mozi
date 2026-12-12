@@ -9,6 +9,7 @@ import { EditorSelection, type StateCommand } from "@codemirror/state";
 import type { OrderedListMode } from "../../../types";
 import {
   isInsideFencedCode,
+  isIndentedCodeLine,
   isInsideFrontmatter,
   replaceCurrentLine,
   parseStructuredLine,
@@ -104,6 +105,12 @@ export const handleSmartEnter: StateCommand = ({
       dispatch,
     });
   }
+
+  if (
+    isIndentedCodeLine(state, state.doc.lineAt(main.from)) &&
+    !isInsideFrontmatter(state, main.from)
+  )
+    return insertNewlineAndIndent({ state, dispatch });
 
   // 代码块内使用默认行为
   if (isInsideFencedCode(state, main.from)) {
@@ -230,7 +237,11 @@ export function createHandleSmartBackspace(
 ): StateCommand {
   return ({ state, dispatch }): boolean => {
     const main = state.selection.main;
-    if (!main.empty || isInsideFencedCode(state, main.from)) {
+    if (
+      !main.empty ||
+      isIndentedCodeLine(state, state.doc.lineAt(main.from)) ||
+      isInsideFencedCode(state, main.from)
+    ) {
       return false;
     }
 
@@ -300,7 +311,7 @@ export function createHandleSmartTab(
     const indent = getIndentUnit(state);
 
     // 代码块内处理
-    if (insideFencedCode) {
+    if (insideFencedCode || isIndentedCodeLine(state, line)) {
       if (hasExpandedSelection) {
         return updateSelectedLines(
           state,
@@ -398,7 +409,7 @@ export function createHandleSmartShiftTab(
     );
 
     // 代码块内处理
-    if (insideFencedCode) {
+    if (insideFencedCode || isIndentedCodeLine(state, line)) {
       const handled = updateSelectedLines(state, dispatch, (lineText) => {
         const indent = getLeadingIndent(lineText);
         return `${removeIndentUnit(indent, getIndentUnit(state))}${lineText.slice(indent.length)}`;

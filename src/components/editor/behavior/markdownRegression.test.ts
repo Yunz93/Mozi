@@ -267,3 +267,53 @@ it.each([
     );
   },
 );
+
+it("keeps ordered examples in YAML literal blocks unchanged when editing the body", () => {
+  const metadata =
+    "---\ndescription: |\n  ---\n  1. first\n  9. literal\n---\n\n";
+  const before = state(metadata + "1. one\n9. two");
+  const changes = getStrictOrderedListNormalizationChanges(before);
+  expect(before.update({ changes: changes! }).state.doc.toString()).toBe(
+    metadata + "1. one\n2. two",
+  );
+});
+
+it("does not continue numbered text inside indented code", () => {
+  const source = "    # sample\n    1. literal";
+  const next = run(state(source), handleSmartEnter);
+  expect(next.doc.toString().trimEnd()).toBe(source);
+  expect(next.doc.lines).toBe(3);
+});
+
+it.each(["````", "~~~~"])(
+  "preserves shorter fences and pseudo-closers inside %s",
+  (fence) => {
+    const code = [
+      fence.slice(1),
+      "A. example",
+      fence + "info",
+      "B. literal",
+      "2.AIGC",
+    ].join("\n");
+    const host = html(
+      [fence + "md", code, fence, "", "A. real", "B. list"].join("\n"),
+    );
+    expect(host.querySelector("code")?.textContent?.trimEnd()).toBe(code);
+    expect(host.querySelector("ol")?.getAttribute("type")).toBe("A");
+  },
+);
+
+it("keeps a pipe table literal after a pseudo-closer in a code sample", () => {
+  const code = [
+    "```info",
+    "| left | right |",
+    "",
+    "| — | — |",
+    "| a | b |",
+  ].join("\n");
+  expect(
+    html(["```md", code, "```"].join("\n"))
+      .querySelector("code")
+      ?.textContent?.trimEnd(),
+  ).toBe(code);
+});

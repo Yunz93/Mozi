@@ -28,6 +28,7 @@ import {
   getIndentColumnWidth as getIndentColumnWidthFromCore,
   getLevelFromIndent as getLevelFromIndentFromCore,
   getIndentFromLevel as getIndentFromLevelFromCore,
+  getFrontmatterRange,
   ORDERED_LIST_REGEX,
   ORDERED_LIST_HEAD_REGEX,
   UNORDERED_LIST_REGEX,
@@ -567,7 +568,9 @@ function computeOrderedListNumbering(
     return stack;
   };
 
-  for (let i = 1; i <= state.doc.lines; i++) {
+  // YAML 块标量中可包含形似列表的字面文本，不能计入正文序号。
+  const bodyStart = (getFrontmatterRange(state)?.closingLineNumber ?? 0) + 1;
+  for (let i = bodyStart; i <= state.doc.lines; i++) {
     const line = state.doc.line(i);
     while (
       codeRangeIndex < codeRanges.length &&
@@ -739,9 +742,11 @@ export function orderedListCounterKey(
 // 到两个空行（计数器重置）为止。找不到可靠锚点时保留完整上下文。
 function numberingWindow(state: EditorState, changedLine: number) {
   const doc = state.doc;
-  let first = 1;
+  const bodyStart = (getFrontmatterRange(state)?.closingLineNumber ?? 0) + 1;
+  if (changedLine < bodyStart) return null;
+  let first = bodyStart;
   let last = doc.lines;
-  for (let i = changedLine - 1; i >= 2; i--) {
+  for (let i = changedLine - 1; i > bodyStart; i--) {
     const current = doc.line(i).text;
     const previous = doc.line(i - 1).text;
     if (!current.trim() && !previous.trim()) {
