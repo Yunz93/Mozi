@@ -11,7 +11,7 @@ import { closeDocumentSession } from "../services/documents/closeDocumentSession
 const { writeFile, readFile } = vi.hoisted(() => ({
   writeFile: vi.fn(async () => {}),
   readFile: vi.fn(async (): Promise<string> => {
-    throw new Error("ENOENT");
+    return "";
   }),
 }));
 
@@ -82,7 +82,11 @@ beforeEach(() => {
   writeFile.mockImplementation(async () => {});
   readFile.mockClear();
   readFile.mockImplementation(async (): Promise<string> => {
-    throw new Error("ENOENT");
+    return (
+      useAppStore.getState().lastSavedContent[
+        useAppStore.getState().activeTabId!
+      ] ?? ""
+    );
   });
 });
 
@@ -636,7 +640,7 @@ describe("useAutoSave", () => {
     expect(writeFile).toHaveBeenCalledWith(NOTE_ID, "edited\n");
   });
 
-  it("lets a system/close save overwrite real disk changes", async () => {
+  it("blocks a system/close save on real disk changes", async () => {
     setupStore(60_000);
     readFile.mockResolvedValue("changed-on-disk");
     let saveHook: ReturnType<typeof useAutoSave>;
@@ -654,10 +658,11 @@ describe("useAutoSave", () => {
 
     await act(async () => {
       const saved = await saveHook!.forceSave(undefined, { trigger: "system" });
-      expect(saved).toBe(true);
+      expect(saved).toBe(false);
     });
 
-    expect(writeFile).toHaveBeenCalledWith(NOTE_ID, "edited");
+    expect(writeFile).not.toHaveBeenCalled();
+    expect(useAppStore.getState().hasUnsavedChanges(NOTE_ID)).toBe(true);
   });
 
   it("treats a non-savable active path as a successful no-op save", async () => {
@@ -760,13 +765,22 @@ describe("useAutoSave", () => {
     expect(showNotification).toHaveBeenCalledTimes(1);
   });
 
-  it("allows manual save to overwrite disk changes", async () => {
+  it("requires confirmation before manual overwrite", async () => {
+    const confirm = vi
+      .fn()
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+
     setupStore(60_000);
     readFile.mockResolvedValue("changed-on-disk");
     let saveHook: ReturnType<typeof useAutoSave>;
 
     function SaveHarness() {
-      saveHook = useAutoSave({ debounceMs: 60_000, enabled: true });
+      saveHook = useAutoSave({
+        compare: confirm,
+        debounceMs: 60_000,
+        enabled: true,
+      });
       return null;
     }
 
@@ -777,6 +791,11 @@ describe("useAutoSave", () => {
     });
 
     await act(async () => {
+      expect(await saveHook!.forceSave(undefined, { trigger: "manual" })).toBe(
+        false,
+      );
+      expect(writeFile).not.toHaveBeenCalled();
+      expect(confirm).toHaveBeenCalledOnce();
       await saveHook!.forceSave(undefined, { trigger: "manual" });
     });
 

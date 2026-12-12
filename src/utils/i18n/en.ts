@@ -416,6 +416,8 @@ export default {
   index_neverBuilt: "Not built yet",
   index_rebuild: "Rebuild index",
   index_rebuilding: "Rebuilding…",
+  index_partial: "{count} notes not refreshed. Results may be incomplete.",
+  index_retryFailed: "Retry failed files only",
   index_rebuildDone: "Index rebuilt",
   index_rebuildFailed: "Rebuild failed",
   index_noVault: "Open a vault first",
@@ -1150,6 +1152,15 @@ export default {
   notifications_watchFileFailed: "Failed to watch file changes on disk",
   notifications_watchDirectoryFailed:
     "Could not watch the vault folder for changes",
+  saveConflict_title: "File changed externally",
+  saveConflict_disk: "Disk version",
+  saveConflict_local: "Local edits",
+  saveConflict_copy: "Save local copy",
+  saveConflict_replace: "Overwrite disk version",
+  notifications_saveConflict:
+    "{path} changed externally. Save a copy or save manually to confirm overwriting.",
+  notifications_confirmOverwrite:
+    "{path} changed externally. Replace the disk version with your edits? Cancel to keep both versions.",
   notifications_fileChangedOnDisk:
     "The file changed on disk. Save or discard local edits before reloading.",
   notifications_fileReloaded: "Reloaded the file from disk",

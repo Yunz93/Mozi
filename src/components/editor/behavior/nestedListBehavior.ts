@@ -735,12 +735,55 @@ export function orderedListCounterKey(
   return `${quoteKey}:${parentKey}:${itemDepth}`;
 }
 
+// 层级调整不改变行数。长文档从调整点之前连续的顶层编号恢复计数，
+// 到两个空行（计数器重置）为止。找不到可靠锚点时保留完整上下文。
+function numberingWindow(state: EditorState, changedLine: number) {
+  const doc = state.doc;
+  let first = 1;
+  let last = doc.lines;
+  for (let i = changedLine - 1; i >= 2; i--) {
+    const current = doc.line(i).text;
+    const previous = doc.line(i - 1).text;
+    if (!current.trim() && !previous.trim()) {
+      first = i + 1;
+      break;
+    }
+    const marker = current.match(/^(\d+)[.)]\s/);
+    if (!marker) continue;
+    const before = previous.match(/^(\d+)[.)]\s/);
+    if (before && Number(before[1]) + 1 === Number(marker[1])) {
+      first = i - 1;
+      break;
+    }
+  }
+  for (let i = changedLine + 1; i < doc.lines; i++) {
+    if (!doc.line(i).text.trim() && !doc.line(i + 1).text.trim()) {
+      last = i - 1;
+      break;
+    }
+  }
+  const from = doc.line(first).from;
+  const to = doc.line(last).to;
+  if (from === 0 && to === doc.length) return null;
+  const slice = doc.sliceString(from, to);
+  // 围栏可能跨越空行，不能从围栏内部切开。
+  if (/`{3}|~{3}/.test(slice)) return null;
+  return { state: EditorState.create({ doc: slice }), from };
+}
+
 /**
  * 获取严格模式下的标准化更改
  */
 export function getStrictOrderedListNormalizationChanges(
   state: EditorState,
+  changedLine?: number,
 ): ChangeSpec[] | null {
+  const window =
+    changedLine !== undefined && state.doc.lines > 500
+      ? numberingWindow(state, changedLine)
+      : null;
+  const offset = window?.from ?? 0;
+  state = window?.state ?? state;
   const changes: ChangeSpec[] = [];
   const { numbers: correctNumbers, previousSiblingStyles } =
     computeOrderedListNumbering(state);
@@ -766,14 +809,14 @@ export function getStrictOrderedListNormalizationChanges(
     if (currentMarker === desired) continue;
 
     // 只替换编号和分隔空白，避免整行替换让正文中的光标丢失相对位置。
-    const from = line.from + markerColumn;
+    const from = offset + line.from + markerColumn;
     const spacedContent = headMatch[3];
     changes.push({
       from,
       to:
         spacedContent === undefined
           ? from + currentMarker.length
-          : line.to - spacedContent.length,
+          : offset + line.to - spacedContent.length,
       insert: spacedContent === undefined ? desired : `${desired} `,
     });
   }

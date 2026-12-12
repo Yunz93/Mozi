@@ -15,6 +15,7 @@ import {
   deleteColumn,
   deleteRow,
   findTableAt,
+  isTablePartLine,
   insertColumn,
   insertRowAbove,
   insertRowBelow,
@@ -129,7 +130,11 @@ export function isInMarkdownTable(
   state: EditorState,
   pos = state.selection.main.from,
 ): boolean {
-  if (isInsideFencedCode(state, pos)) return false;
+  if (
+    !isTablePartLine(state.doc.lineAt(pos).text) ||
+    isInsideFencedCode(state, pos)
+  )
+    return false;
   const lines = docLines(state);
   const lineIndex = lineIndexAt(state, pos);
   return findTableAt(lines, lineIndex) !== null;

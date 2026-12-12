@@ -402,6 +402,13 @@ export const LinksPanel: React.FC<LinksPanelProps> = ({
 
   return (
     <div className="links-panel-body">
+      {linkIndex?.failures && Object.keys(linkIndex.failures).length > 0 && (
+        <p role="status" className="text-xs text-amber-700 dark:text-amber-300">
+          {t("index_partial", {
+            count: Object.keys(linkIndex.failures).length,
+          })}
+        </p>
+      )}
       {neighborhood.nodes.length > 0 ? (
         <section className="links-section">
           <h3 className="links-section-title">

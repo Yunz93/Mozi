@@ -4,6 +4,7 @@ import { flushActiveEditorPendingChanges } from "../../utils/editorSelectionBrid
 import { clearDraftBackup } from "../../utils/draftBackup";
 import { findFileInTree } from "../../utils/fileTree";
 import { isSavableDocumentPath } from "../../utils/markdownFormat";
+import { checkedDocumentWrite } from "./checkedDocumentWrite";
 import { acquireDocumentWrite } from "./documentWriteQueue";
 
 /** 脏状态检查也须等待旧写盘，否则撤销到干净状态时可能放行尚未完成的旧保存。 */
@@ -25,7 +26,12 @@ export async function flushDocumentIfDirty(tabId: string): Promise<boolean> {
         return true;
       }
       const fs = await getFileSystem();
-      await fs.writeFile(savePath, content);
+      if (
+        !(await checkedDocumentWrite(fs, tabId, savePath, content, {
+          stale: () => !useAppStore.getState().openTabs.includes(tabId),
+        }))
+      )
+        return false;
       state.markAsSaved(tabId, content);
       clearDraftBackup(tabId);
       void import("../vault/linkIndexEvents").then(

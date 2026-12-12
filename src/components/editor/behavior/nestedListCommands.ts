@@ -327,6 +327,7 @@ function dispatchListItemLevelChanges(
     const intermediate = state.update({ changes, selection });
     const normalizationChanges = getStrictOrderedListNormalizationChanges(
       intermediate.state,
+      updates.length === 1 ? updates[0].item.lineNumber : undefined,
     );
     if (normalizationChanges) {
       const normalizationChangeSet =
@@ -419,6 +420,7 @@ export const handleListEnter: StateCommand = ({ state, dispatch }): boolean => {
       });
       const normalizationChanges = getStrictOrderedListNormalizationChanges(
         intermediate.state,
+        line.number,
       );
 
       if (!normalizationChanges) {
@@ -578,6 +580,7 @@ function dispatchLineReplacementWithNormalize(
   const intermediate = state.update({ changes: baseChanges });
   const normalizationChanges = getStrictOrderedListNormalizationChanges(
     intermediate.state,
+    state.doc.lineAt(line.from).number,
   );
   if (!normalizationChanges) {
     dispatch(

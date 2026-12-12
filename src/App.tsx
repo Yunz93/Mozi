@@ -16,6 +16,7 @@ import { useGlobalKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useUiFontSizeKeyboardShortcuts } from "./hooks/useUiFontSizeKeyboardShortcuts";
 import { getScaledEditorFontSize } from "./utils/uiFontSize";
 import { UiZoomHint } from "./components/ui/UiZoomHint";
+import { useSaveConflictDialog } from "./components/SaveConflictDialog";
 import { useAutoSave } from "./hooks/useAutoSave";
 import { useCloseGuard } from "./app/useCloseGuard";
 import { useTaskCalendar } from "./hooks/useTaskCalendar";
@@ -275,7 +276,8 @@ const App: React.FC = () => {
     t,
   });
 
-  const { forceSave } = useAutoSave({ enabled: true });
+  const { compare, dialog: saveConflictDialog } = useSaveConflictDialog();
+  const { forceSave } = useAutoSave({ enabled: true, compare });
   useCloseGuard(forceSave);
 
   const closeActiveTabSafely = useCallback(() => {
@@ -1442,6 +1444,7 @@ const App: React.FC = () => {
         </div>
 
         {taskPanel}
+        {saveConflictDialog}
         <TrashDialog
           isOpen={isTrashOpen && !!rootFolderPath && !isFocusModeActive}
           onClose={() => setIsTrashOpen(false)}

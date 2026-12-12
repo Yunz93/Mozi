@@ -20,6 +20,7 @@ export interface LinkIndexSnapshot {
   version: 1;
   vaultRoot: string;
   builtAt: number;
+  failures?: Record<string, string>;
   /** sourcePath -> outbound links */
   outbounds: Record<string, WikiOutboundLink[]>;
   /** resolvedPath -> sourcePaths that link to it */

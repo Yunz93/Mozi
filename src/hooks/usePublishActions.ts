@@ -185,7 +185,24 @@ export function usePublishActions(
           );
           // 元数据先合入缓冲，后续排队的保存也会取得同一份最新内容。
           state.updateTabContent(fileId, linkedContent);
-          await fs.writeFile(filePath, linkedContent);
+          if (fs.writeFileIfUnchanged) {
+            if (
+              !(await fs.writeFileIfUnchanged(
+                filePath,
+                linkedContent,
+                diskContent,
+              ))
+            ) {
+              state.showNotification(
+                t(
+                  settings.language,
+                  "notifications_publishContentChangedDuring",
+                ),
+                "warning",
+              );
+              return false;
+            }
+          } else await fs.writeFile(filePath, linkedContent);
           notifyVaultFileSaved(filePath, linkedContent);
           flushActiveEditorPendingChanges();
           const latest = useAppStore.getState();

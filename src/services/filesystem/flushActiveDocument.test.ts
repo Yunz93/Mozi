@@ -8,7 +8,10 @@ const { writeFile } = vi.hoisted(() => ({
   writeFile: vi.fn(async (_path: string, _content: string) => {}),
 }));
 vi.mock("../../types/filesystem", () => ({
-  getFileSystem: async () => ({ writeFile }),
+  getFileSystem: async () => ({
+    writeFile,
+    readFile: async () => useAppStore.getState().lastSavedContent[tabId],
+  }),
   isTauriEnvironment: () => false,
 }));
 

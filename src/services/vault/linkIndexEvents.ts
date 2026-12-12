@@ -3,7 +3,7 @@ import { notifyTaskCalendarFileSaved } from "../taskCalendarService";
 import { invalidateFileMetadata } from "../filesystem/fileMetadataEvents";
 
 type FileSavedHandler = (path: string, content: string) => void;
-type RebuildHandler = () => Promise<void>;
+type RebuildHandler = (failedOnly?: boolean) => Promise<void>;
 
 let fileSavedHandler: FileSavedHandler | null = null;
 let rebuildHandler: RebuildHandler | null = null;
@@ -66,9 +66,11 @@ export function setVaultRebuildHandler(handler: RebuildHandler | null): void {
   rebuildHandler = handler;
 }
 
-export async function requestVaultLinkIndexRebuild(): Promise<void> {
+export async function requestVaultLinkIndexRebuild(
+  failedOnly = false,
+): Promise<void> {
   if (!rebuildHandler) {
     throw new Error("Link index rebuild is not available yet.");
   }
-  await rebuildHandler();
+  await rebuildHandler(failedOnly);
 }

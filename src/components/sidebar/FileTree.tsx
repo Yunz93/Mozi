@@ -35,6 +35,7 @@ export interface FileTreeItemProps {
   onContextMenu: (e: React.MouseEvent, node: FileNode) => void;
   onMoveNode: (sourceId: string, targetId: string) => void;
   onImportDroppedFiles?: (destFolderPath: string, files: File[]) => void;
+  tabIndex?: number;
   expanded?: boolean;
   onExpandedChange?: (id: string, expanded: boolean) => void;
 }
@@ -48,6 +49,7 @@ export const FileTreeItem: React.FC<FileTreeItemProps> = React.memo(
     onContextMenu,
     onMoveNode,
     onImportDroppedFiles,
+    tabIndex,
     expanded = false,
     onExpandedChange,
   }) {
@@ -214,7 +216,7 @@ export const FileTreeItem: React.FC<FileTreeItemProps> = React.memo(
       <div className="select-none" data-file-tree-item>
         <div
           className={`
-          workspace-tree-row group relative flex items-center py-2 px-3 mx-2 rounded-lg text-sm border border-transparent
+          workspace-tree-row focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-DEFAULT group relative flex items-center py-2 px-3 mx-2 rounded-lg text-sm border border-transparent
           ${canOpen ? "cursor-pointer" : "cursor-grab"}
           ${
             isActive
@@ -227,6 +229,10 @@ export const FileTreeItem: React.FC<FileTreeItemProps> = React.memo(
           ${isDragging ? "opacity-60" : ""}
         `}
           style={{ paddingLeft: `${level * 18 + 12}px` }}
+          role="treeitem"
+          tabIndex={tabIndex}
+          aria-level={level + 1}
+          aria-expanded={isFolder ? expanded : undefined}
           data-tree-level={level}
           data-tree-folder={isFolder || undefined}
           aria-selected={isActive}

@@ -134,6 +134,7 @@ describe("useFileOperations", () => {
   });
 
   it("flushes buffered drawing changes before renaming its path", async () => {
+    diskReadMock.mockResolvedValue("original scene");
     const drawing = {
       ...previousNote,
       id: "/vault/drawing.excalidraw",

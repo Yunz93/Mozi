@@ -378,6 +378,8 @@ export default {
   index_neverBuilt: "尚未构建",
   index_rebuild: "重建索引",
   index_rebuilding: "正在重建…",
+  index_partial: "{count} 篇未更新，结果可能不完整",
+  index_retryFailed: "仅重试失败文件",
   index_rebuildDone: "索引已重建",
   index_rebuildFailed: "重建失败",
   index_noVault: "请先打开知识库",
@@ -1064,6 +1066,15 @@ export default {
     "文件已在磁盘上删除，但还有未保存的修改。请在关闭前复制未保存的内容。",
   notifications_watchFileFailed: "监听本地文件变更失败",
   notifications_watchDirectoryFailed: "监听知识库文件夹变更失败",
+  saveConflict_title: "文件在外部被修改",
+  saveConflict_disk: "磁盘版本",
+  saveConflict_local: "本地编辑",
+  saveConflict_copy: "另存本地副本",
+  saveConflict_replace: "覆盖磁盘版本",
+  notifications_saveConflict:
+    "{path} 已在外部修改。未覆盖磁盘文件，请另存本地内容或手动保存以确认覆盖。",
+  notifications_confirmOverwrite:
+    "{path} 已在外部修改。确定用当前内容覆盖磁盘版本吗？取消将保留两个版本。",
   notifications_fileChangedOnDisk:
     "本地文件已变化，请先保存或放弃当前修改后再重新加载",
   notifications_fileReloaded: "已从本地重新加载文件",

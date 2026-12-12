@@ -9,6 +9,7 @@ import {
 import type { RefObject } from "react";
 import type { FileNode, FileSortMode } from "../../types";
 import type { FileEntryMetadata } from "../../types/filesystem";
+import { useI18n } from "../../hooks/useI18n";
 import { sortFileNodes } from "./fileSorting";
 import { FileTreeItem, type FileTreeItemProps } from "./FileTree";
 
@@ -24,6 +25,7 @@ interface Props extends Omit<
   forceExpanded?: boolean;
   expandedPathIds?: Set<string>;
   locateRequestKey?: number;
+  onRenameNode?: (node: FileNode) => void;
   nodes: FileNode[];
   scrollElementRef: RefObject<HTMLDivElement | null>;
   sortMode?: FileSortMode;
@@ -40,6 +42,7 @@ export function VirtualFileTree({
   forceExpanded = false,
   sortMode = "name",
   metadata = EMPTY_METADATA,
+  onRenameNode,
   ...itemProps
 }: Props) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
@@ -193,9 +196,107 @@ export function VirtualFileTree({
     viewport.padding,
   ]);
 
+  const { t } = useI18n();
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const pendingFocus = useRef<string | null>(null);
+  const focusIndex = useMemo(
+    () => rows.findIndex((row) => row.node.id === (focusId ?? activeId)),
+    [rows, focusId, activeId],
+  );
+  const entry =
+    focusIndex >= first && focusIndex < end
+      ? focusIndex
+      : Math.min(end - 1, first + (first > 0 ? OVERSCAN : 0));
+
+  // 虚拟列表必须先滚动并挂载目标行，再将键盘焦点移过去。
+  useLayoutEffect(() => {
+    if (!pendingFocus.current) return;
+    const id = pendingFocus.current;
+    pendingFocus.current = null;
+    const row = hostRef.current?.querySelector<HTMLElement>(
+      '[role="treeitem"][tabindex="0"]',
+    );
+    if (row && rows[entry]?.node.id === id) {
+      row.focus({ preventScroll: true });
+      row.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [entry, rows, focusId, first]);
+
+  function handleKey(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      return;
+    const row = (event.target as HTMLElement).closest<HTMLElement>(
+      '[role="treeitem"]',
+    );
+    if (!row) return;
+    const current = Number(
+      row.closest<HTMLElement>("[data-index]")?.dataset.index,
+    );
+    if (!rows[current]) return;
+    const { node, level } = rows[current];
+    const folder = node.type === "folder";
+    const open = forceExpanded || expanded.has(node.id);
+    let next = current;
+    switch (event.key) {
+      case "ArrowUp":
+        next--;
+        break;
+      case "ArrowDown":
+        next++;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = rows.length - 1;
+        break;
+      case "ArrowRight":
+        if (folder && !open) onExpandedChange(node.id, true);
+        else if (rows[current + 1]?.level > level) next++;
+        break;
+      case "ArrowLeft":
+        if (folder && open && !forceExpanded) onExpandedChange(node.id, false);
+        else if (level > 0)
+          while (next > 0 && rows[next].level >= level) next--;
+        break;
+      case "Enter":
+      case " ":
+        row.click();
+        break;
+      case "F2":
+        onRenameNode?.(node);
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (next === current || !rows[next]) return;
+    const element = scrollElementRef.current;
+    if (element && (next < first || next >= end)) {
+      element.scrollTop = Math.max(
+        0,
+        next * rowHeight + viewport.padding - (viewport.height - rowHeight) / 2,
+      );
+      setViewport((prev) => ({ ...prev, top: element.scrollTop }));
+    }
+    pendingFocus.current = rows[next].node.id;
+    setFocusId(rows[next].node.id);
+  }
+
   return (
     <div
       ref={hostRef}
+      role="tree"
+      aria-label={t("sidebar_rootFolder")}
+      onKeyDown={handleKey}
+      onFocus={(event) => {
+        const index = Number(
+          (event.target as HTMLElement).closest<HTMLElement>("[data-index]")
+            ?.dataset.index,
+        );
+        if (rows[index]) setFocusId(rows[index].node.id);
+      }}
       data-virtual-file-tree
       data-tree-total={rows.length}
       style={
@@ -207,6 +308,7 @@ export function VirtualFileTree({
       {rows.slice(first, end).map(({ node, level }, offset) => (
         <div
           key={node.id}
+          data-index={first + offset}
           style={
             virtual
               ? {
@@ -219,6 +321,7 @@ export function VirtualFileTree({
         >
           <FileTreeItem
             {...itemProps}
+            tabIndex={first + offset === entry ? 0 : -1}
             node={node}
             level={level}
             activeId={activeId}

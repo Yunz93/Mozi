@@ -66,7 +66,11 @@ function renderPublishActions() {
 describe("persistWechatDraftForm 保存并发", () => {
   beforeEach(() => {
     writeFile.mockReset().mockResolvedValue(undefined);
-    readFile.mockReset().mockRejectedValue(new Error("ENOENT"));
+    readFile
+      .mockReset()
+      .mockImplementation(
+        async () => useAppStore.getState().lastSavedContent[NOTE_PATH],
+      );
     useAppStore.setState({
       activeTabId: NOTE_PATH,
       openTabs: [NOTE_PATH],

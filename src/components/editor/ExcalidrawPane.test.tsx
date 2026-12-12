@@ -90,7 +90,9 @@ describe("ExcalidrawPane tab switch flush", () => {
     drawing.autoChange = true;
     drawing.initialScenes = [];
     writeFile.mockClear();
-    readFile.mockClear();
+    readFile.mockReset().mockImplementation(async (path) =>
+      useAppStore.getState().lastSavedContent[path] ?? "# Other note",
+    );
     serializeAsJSON.mockClear();
     useAppStore.setState({
       files: [
@@ -252,6 +254,16 @@ describe("ExcalidrawPane tab switch flush", () => {
     },
   );
 
+  it("keeps unsaved strokes when the drawing changed outside the editor", async () => {
+    const path = "/vault/a.excalidraw.md";
+    readFile.mockResolvedValueOnce("external drawing");
+    useAppStore.getState().setContentForFile(path, "local strokes");
+    expect(await flushActiveDocumentIfDirty()).toBe(false);
+    expect(writeFile).not.toHaveBeenCalled();
+    expect(useAppStore.getState().fileContents[path]).toBe("local strokes");
+    expect(useAppStore.getState().hasUnsavedChanges(path)).toBe(true);
+  });
+
   it("waits for strokes drawn during a slow save before selecting another note", async () => {
     drawing.autoChange = false;
     const drawingPath = "/vault/a.excalidraw.md";
@@ -332,7 +344,7 @@ describe("ExcalidrawPane tab switch flush", () => {
     );
     expect(switched).toBe(false);
     expect(useAppStore.getState().activeTabId).toBe(drawingPath);
-    expect(readFile).not.toHaveBeenCalled();
+    expect(readFile).not.toHaveBeenCalledWith(otherNote.path);
 
     await act(async () => {
       writeResolvers[1]();

@@ -382,3 +382,17 @@ describe("createHandleSmartBackspace strict normalization", () => {
     expect(next.doc.toString()).toBe("1. parent\n1. child");
   });
 });
+
+it("normalizes downstream siblings in a long list without touching a later block", () => {
+  const prefix = Array.from({ length: 1000 }, (_, i) => `${i + 1}. 项`).join(
+    "\n",
+  );
+  const doc =
+    prefix + "\n       1. 正文内容\n1001. 后项\n\n\n1. 单独段落\n8. 保留";
+  const pos = doc.indexOf("内容");
+  const next = applyCommand(createHandleSmartShiftTab("strict"), doc, pos, pos);
+  expect(next.doc.toString()).toBe(
+    prefix + "\n1001. 正文内容\n1002. 后项\n\n\n1. 单独段落\n8. 保留",
+  );
+  expect(next.selection.main.head).toBe(next.doc.toString().indexOf("内容"));
+});

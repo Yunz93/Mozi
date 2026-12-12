@@ -7,6 +7,10 @@ import {
   readDraftBackup,
   writeDraftBackup,
 } from "../utils/draftBackup";
+import {
+  checkedDocumentWrite,
+  type CompareDocument,
+} from "../services/filesystem/checkedDocumentWrite";
 import { getFileSystem } from "../types/filesystem";
 import { withErrorHandling, FileSystemError } from "../utils/errorHandler";
 import {
@@ -22,12 +26,10 @@ import {
   isSavableDocumentPath,
 } from "../utils/markdownFormat";
 import { sameDocumentText } from "../utils/documentText";
-import {
-  acquireDocumentWrite,
-  writeDocumentFile,
-} from "../services/filesystem/documentWriteQueue";
+import { acquireDocumentWrite } from "../services/filesystem/documentWriteQueue";
 
 interface UseAutoSaveOptions {
+  compare?: CompareDocument;
   debounceMs?: number;
   enabled?: boolean;
   maxRetries?: number;
@@ -91,6 +93,7 @@ function isTabContentLoaded(fileId: string | null): boolean {
  */
 export function useAutoSave(options: UseAutoSaveOptions = {}) {
   const {
+    compare,
     debounceMs,
     enabled = true,
     maxRetries = 3,
@@ -214,36 +217,9 @@ export function useAutoSave(options: UseAutoSaveOptions = {}) {
 
   const saveOpenTabIfDirty = useCallback(
     async (tabId: string): Promise<boolean> => {
-      const state = useAppStore.getState();
-      if (!state.hasUnsavedChanges(tabId)) {
-        return true;
-      }
-
-      const tabContent = state.fileContents[tabId];
-      const node = findFileInTree(state.files, tabId);
-      const savePath = node?.type === "file" ? node.path : tabId;
-      if (tabContent === undefined || !savePath) {
-        return false;
-      }
-
-      if (!isSavableDocumentPath(savePath)) {
-        return true;
-      }
-
-      try {
-        await writeDocumentFile(savePath, tabContent);
-        state.markAsSaved(tabId, tabContent);
-        clearDraftBackup(tabId);
-        void import("../services/vault/linkIndexEvents").then(
-          ({ notifyVaultFileSaved }) => {
-            notifyVaultFileSaved(savePath, tabContent);
-          },
-        );
-        return true;
-      } catch (error) {
-        console.error(`Failed to save tab ${tabId}:`, error);
-        return false;
-      }
+      const { flushDocumentIfDirty } =
+        await import("../services/filesystem/flushActiveDocument");
+      return flushDocumentIfDirty(tabId);
     },
     [],
   );
@@ -402,49 +378,21 @@ export function useAutoSave(options: UseAutoSaveOptions = {}) {
         }
 
         const fs = await getFileSystem();
-        try {
-          const diskContent = await fs.readFile(savePath);
-          const lastSaved =
-            useAppStore.getState().lastSavedContent[tabId] ??
-            lastSavedContentRef.current ??
-            "";
-          // Line endings / BOM must not count as an external edit: the editor
-          // emits LF while disk may still be CRLF from the original file.
-          // Close/system saves overwrite real conflicts so the window can quit.
-          const diskMatchesBaseline = sameDocumentText(diskContent, lastSaved);
-          const diskMatchesPayload = sameDocumentText(
-            diskContent,
-            contentToSave,
-          );
-          if (
-            !diskMatchesBaseline &&
-            !diskMatchesPayload &&
-            options?.trigger !== "manual" &&
-            options?.trigger !== "system"
-          ) {
-            writeDraftBackup(tabId, contentToSave);
-            showNotification(
-              t(settings.language, "notifications_fileChangedOnDisk"),
-              "error",
-            );
-            isSavingRef.current = false;
-            setSaving(false);
-            notifySaveIdle();
-            return false;
-          }
-        } catch {
-          // 读盘失败（文件不存在等）不阻塞保存
-        }
-
-        if (isSaveContextStale(generation, tabId, savePath)) {
+        const written = await withErrorHandling(
+          () =>
+            checkedDocumentWrite(fs, tabId, savePath, contentToSave, {
+              baseline: lastSavedContentRef.current,
+              compare: options?.trigger === "manual" ? compare : undefined,
+              stale: () => isSaveContextStale(generation, tabId, savePath),
+            }),
+          "Auto-save failed",
+        );
+        if (!written) {
           isSavingRef.current = false;
           setSaving(false);
           notifySaveIdle();
           return false;
         }
-        await withErrorHandling(async () => {
-          await fs.writeFile(savePath, contentToSave);
-        }, "Auto-save failed");
 
         if (isSaveContextStale(generation, tabId, savePath)) {
           const latestState = useAppStore.getState();
@@ -589,6 +537,7 @@ export function useAutoSave(options: UseAutoSaveOptions = {}) {
     [
       activeTabId,
       drainPendingSave,
+      compare,
       isSaveContextStale,
       notifySaveIdle,
       setSaving,

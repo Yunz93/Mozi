@@ -13,6 +13,7 @@ import {
 import {
   flushVaultFileSavedNotificationsForTests,
   notifyVaultFileSaved,
+  requestVaultLinkIndexRebuild,
 } from "../services/vault/linkIndexEvents";
 import {
   CHUNK_INDEX_FILE,
@@ -158,6 +159,31 @@ afterEach(() => {
 });
 
 describe("知识库索引任务的顺序与生命周期", () => {
+  it("读取失败保留缓存，恢复后只重试失败文件", async () => {
+    const bad = "/vault/a.md";
+    readFile.mockImplementation(async (path) => {
+      if (path === bad) throw Error("EACCES");
+      return disk.get(path)!;
+    });
+    await renderReady();
+    expect(useAppStore.getState().linkIndex?.failures?.[bad]).toContain(
+      "EACCES",
+    );
+    expect(getActiveChunkIndex()?.byPath[bad][0].text).toContain("Original");
+    readFile
+      .mockClear()
+      .mockImplementation(
+        async () =>
+          "# Restored\n\nRestored text with enough context [[target]]",
+      );
+    await act(() => requestVaultLinkIndexRebuild(true));
+    expect(readFile.mock.calls).toEqual([[bad]]);
+    expect(useAppStore.getState().linkIndex?.failures).toEqual({});
+    expect(
+      useAppStore.getState().linkIndex?.inbounds["/vault/target.md"],
+    ).toContain(bad);
+    expect(getActiveChunkIndex()?.byPath[bad][0].text).toContain("Restored");
+  });
   it("启动时刷新软件关闭期间被修改的正文与反向链接", async () => {
     disk.set(
       "/vault/a.md",
