@@ -765,25 +765,17 @@ export function getStrictOrderedListNormalizationChanges(
     const currentMarker = `${headMatch[1]}${headMatch[2]}`;
     if (currentMarker === desired) continue;
 
+    // 只替换编号和分隔空白，避免整行替换让正文中的光标丢失相对位置。
+    const from = line.from + markerColumn;
     const spacedContent = headMatch[3];
-    const tightContent = headMatch[4];
-    const emptyContent = headMatch[5];
-    const markerSeparator =
-      spacedContent !== undefined
-        ? " "
-        : tightContent !== undefined || emptyContent !== undefined
-          ? ""
-          : " ";
-    const rest = spacedContent ?? tightContent ?? emptyContent ?? "";
-    const newText = `${line.text.slice(0, markerColumn)}${desired}${markerSeparator}${rest}`;
-
-    if (newText !== line.text) {
-      changes.push({
-        from: line.from,
-        to: line.to,
-        insert: newText,
-      });
-    }
+    changes.push({
+      from,
+      to:
+        spacedContent === undefined
+          ? from + currentMarker.length
+          : line.to - spacedContent.length,
+      insert: spacedContent === undefined ? desired : `${desired} `,
+    });
   }
 
   return changes.length > 0 ? changes : null;

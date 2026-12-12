@@ -15,7 +15,6 @@ import {
   isBlankLine,
   getLeadingIndent,
   getIndentUnit,
-  getMarkdownListHangPrefixCharCount,
 } from "./core";
 import {
   type ListItemInfo,
@@ -80,28 +79,10 @@ function replaceCurrentLine(
   return true;
 }
 
-function getListContentStartColumn(item: ListItemInfo): number {
-  const quoteLength = item.quotePrefix?.length ?? 0;
-  const markerText = getMarkerText(item);
-  return quoteLength + item.indent.length + markerText.length + 1;
-}
-
-/**
- * 按「实际行文本」计算正文起点。formatListItem 后若把 Tab 展开成空格，
- * newItem.indent.length 会与 newText 不一致，必须解析/测量最终文本。
- */
 function getListContentStartColumnFromText(lineText: string): number {
-  const hang = getMarkdownListHangPrefixCharCount(lineText);
-  if (hang !== null) {
-    return hang;
-  }
-
+  // 列表格式化会去掉正文前的多余空白，按解析后的正文反推实际起点。
   const item = parseListItem(lineText, 1, 0);
-  if (item) {
-    return getListContentStartColumn(item);
-  }
-
-  return 0;
+  return item ? lineText.length - item.content.length : 0;
 }
 
 /** 格式化列表行，并把缩进里的 Tab 展开成当前 indentUnit，避免结构与文本漂移。 */

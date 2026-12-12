@@ -256,6 +256,37 @@ describe("unordered and task nested list editing", () => {
 describe("multi-level Shift-Tab outdent", () => {
   const shiftTab = createHandleSmartShiftTab("strict");
 
+  it.each(["strict", "loose"] as const)(
+    "keeps the cursor relative to the text when outdenting in %s mode",
+    (mode) => {
+      for (const marker of ["-", "- [ ]", "- [x]"]) {
+        const doc = `- 上级\n    ${marker}   正文内容`;
+        for (const offset of [0, 2]) {
+          const pos = doc.indexOf("正文") + offset;
+          const next = applyCommand(
+            createHandleSmartShiftTab(mode),
+            doc,
+            pos,
+            pos,
+          );
+          const expected = `- 上级\n${marker} 正文内容`;
+          expect(next.doc.toString()).toBe(expected);
+          expect(next.selection.main.head).toBe(
+            expected.indexOf("正文") + offset,
+          );
+        }
+      }
+    },
+  );
+
+  it("keeps the cursor in the text when strict numbering changes the marker width", () => {
+    const doc = "1. 上级\n9. 前项\n    1. 正文内容";
+    const pos = doc.indexOf("内容");
+    const next = applyCommand(shiftTab, doc, pos, pos);
+    expect(next.doc.toString()).toBe("1. 上级\n2. 前项\n3. 正文内容");
+    expect(next.selection.main.head).toBe(next.doc.toString().indexOf("内容"));
+  });
+
   it("outdents a deeply nested ordered item one parent indent at a time", () => {
     const doc = [
       "1. top",
@@ -273,6 +304,7 @@ describe("multi-level Shift-Tab outdent", () => {
     );
 
     const twicePos = once.doc.toString().lastIndexOf("leaf");
+    expect(once.selection.main.head).toBe(twicePos);
     const twice = applyCommand(
       shiftTab,
       once.doc.toString(),
