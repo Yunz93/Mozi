@@ -79,6 +79,83 @@ import { useLargeDocDebouncedValue } from "./preview/useLargeDocDebouncedValue";
 import { usePreviewScrollSpy } from "./preview/usePreviewScrollSpy";
 import { HtmlPreviewFrame } from "./preview/HtmlPreviewFrame";
 
+function PropertyValue({
+  name,
+  value,
+}: {
+  name?: string;
+  value: FrontmatterValue;
+}): React.ReactElement {
+  if (Array.isArray(value)) {
+    if (value.some((item) => item !== null && typeof item === "object")) {
+      return (
+        <ul className="space-y-1">
+          {value.map((item, index) => (
+            <li key={index}>
+              <PropertyValue value={item} />
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    return (
+      <div className="preview-pane-properties-multi-value">
+        {getFrontmatterDisplayItems(value).map((item, index) => (
+          <span
+            key={index}
+            className={`preview-pane-properties-multi-value-item ${item ? "" : "is-empty"}`}
+          >
+            {item || "—"}
+          </span>
+        ))}
+      </div>
+    );
+  }
+
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value);
+    if (!entries.length) return <span>—</span>;
+    return (
+      <dl className="border-l border-gray-300 pl-2 dark:border-gray-600">
+        {entries.map(([key, child]) => (
+          <div key={key} className="flex flex-wrap items-start gap-x-2">
+            <dt className="max-w-full py-0.5 text-gray-500 dark:text-gray-400">
+              {key}
+            </dt>
+            <dd className="min-w-0 flex-1 basis-24">
+              <PropertyValue name={key} value={child} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+
+  if (
+    name === "link" &&
+    typeof value === "string" &&
+    isExternalLink(value) &&
+    isValidExternalUrl(value)
+  ) {
+    return (
+      <a
+        href={value}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex max-w-full break-all py-0.5 text-accent-DEFAULT underline underline-offset-2 hover:opacity-80"
+      >
+        {value}
+      </a>
+    );
+  }
+
+  return (
+    <div className="preview-pane-properties-static whitespace-pre-wrap break-words py-0.5">
+      {getFrontmatterDisplayItems(value)[0] || "—"}
+    </div>
+  );
+}
+
 interface PreviewPaneProps {
   highlighter?: ShikiHighlighter | null;
   onScroll?: (percentage: number) => void;
@@ -983,37 +1060,7 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
                             {key}
                           </div>
                           <div className="preview-pane-properties-cell table-cell py-1.5 px-2 text-gray-800 dark:text-gray-200 align-top">
-                            {key === "link" &&
-                            typeof value === "string" &&
-                            isExternalLink(value) &&
-                            isValidExternalUrl(value) ? (
-                              <a
-                                href={value}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex max-w-full break-all py-0.5 text-accent-DEFAULT underline underline-offset-2 hover:opacity-80"
-                              >
-                                {value}
-                              </a>
-                            ) : Array.isArray(value) ? (
-                              <div className="preview-pane-properties-multi-value">
-                                {getFrontmatterDisplayItems(value).map(
-                                  (item, index) => (
-                                    <span
-                                      key={`${key}-${index}-${item}`}
-                                      className={`preview-pane-properties-multi-value-item ${item ? "" : "is-empty"}`}
-                                    >
-                                      {item || "\u2014"}
-                                    </span>
-                                  ),
-                                )}
-                              </div>
-                            ) : (
-                              <div className="preview-pane-properties-static whitespace-pre-wrap break-words py-0.5">
-                                {getFrontmatterDisplayItems(value)[0] ||
-                                  "\u2014"}
-                              </div>
-                            )}
+                            <PropertyValue name={key} value={value} />
                           </div>
                         </div>
                       ))}
