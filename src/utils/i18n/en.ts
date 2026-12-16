@@ -1418,6 +1418,11 @@ export default {
   editor_softOffKind_wiki: "wiki",
   editor_softOffKind_link: "link",
   editor_softOffKind_formatting: "formatting",
+  table_appendRow: "Add row at bottom",
+  table_appendColumn: "Add column on right",
+  table_selectHeader: "Select header row",
+  table_rowHandle: "Select row {index} or drag to move",
+  table_columnHandle: "Select column {index} or drag to move",
   table_cellHint:
     "Right-click to add/delete rows or columns; Tab/Enter to navigate",
   table_insertRowAbove: "Insert row above",

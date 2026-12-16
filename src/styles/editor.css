@@ -232,7 +232,11 @@
   font-size: 0 !important;
 }
 .cm-live-preview-table-cell-selected {
-  background: var(--workspace-active) !important;
+  background: var(
+    --workspace-active,
+    var(--mp-doc-accent-soft, #e1efef)
+  ) !important;
+  caret-color: transparent !important;
 }
 
 .editor-pane-layout .cm-fenced-code-line::before {
@@ -1691,9 +1695,169 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
-  padding-inline: var(--pane-content-px);
+  padding-block: max(0.75em, 21px);
+  padding-inline: max(var(--pane-content-px), 21px);
   overflow-x: auto;
   contain: inline-size;
+}
+
+/* 利用表格外侧留白，悬停和拖动时不挤压正文列宽。 */
+.cm-table-frame {
+  --table-edge: 20px;
+  --table-accent: var(--mp-doc-accent, #0f9aa8);
+  position: relative;
+}
+
+.cm-table-handles,
+.cm-table-add {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 100ms;
+}
+
+.cm-live-preview-table-wrap:is(:hover, :focus-within)
+  :is(.cm-table-handles, .cm-table-add),
+.cm-table-frame.is-reordering .cm-table-handles {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cm-table-handles[data-axis="column"],
+.cm-table-add[data-axis="row"] {
+  left: 0;
+  width: 100%;
+  height: var(--table-edge);
+}
+
+.cm-table-handles[data-axis="row"],
+.cm-table-add[data-axis="column"] {
+  top: 0;
+  height: 100%;
+  width: var(--table-edge);
+}
+
+.cm-table-handles[data-axis="column"] {
+  bottom: 100%;
+}
+.cm-table-handles[data-axis="row"] {
+  right: 100%;
+  flex-direction: column;
+}
+.cm-table-add[data-axis="column"] {
+  left: 100%;
+}
+.cm-table-add[data-axis="row"] {
+  top: 100%;
+}
+
+.cm-table-grip,
+.cm-table-add {
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  color: var(--mp-doc-muted, #78828e);
+  background: color-mix(in srgb, currentColor 8%, transparent) padding-box;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cm-table-grip {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.cm-table-handles[data-axis="row"] .cm-table-grip:first-child {
+  cursor: pointer;
+}
+
+.cm-table-grip::before {
+  content: "";
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow:
+    -5px 0,
+    5px 0;
+}
+
+.cm-table-handles[data-axis="row"] .cm-table-grip::before {
+  transform: rotate(90deg);
+}
+
+.cm-table-add::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat;
+}
+
+.cm-table-grip:is(:hover, :focus-visible, .is-dragging),
+.cm-table-add:is(:hover, :focus-visible) {
+  color: var(--table-accent);
+  background-color: color-mix(in srgb, currentColor 17%, transparent);
+}
+
+.cm-table-grip.is-dragging {
+  position: relative;
+  cursor: grabbing;
+}
+
+.cm-table-frame.is-reordering .cm-live-preview-table-cell-selected {
+  background: transparent !important;
+}
+
+.cm-table-frame.is-reordering .cm-live-preview-table-cell-editing {
+  outline: none;
+}
+
+.cm-table-grip.is-dragging::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.cm-table-handles[data-axis="row"] .is-dragging::after {
+  inset: -2px auto -2px calc(100% + 2px);
+  width: var(--drag-span);
+}
+
+.cm-table-handles[data-axis="column"] .is-dragging::after {
+  inset: calc(100% + 2px) -2px auto;
+  height: var(--drag-span);
+}
+
+.cm-table-drop-line {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--table-accent);
+  border-radius: 2px;
+}
+
+.cm-table-drop-line[data-axis="row"] {
+  inset: calc(var(--drop-offset) - 1.5px) 0 auto;
+  height: 3px;
+}
+
+.cm-table-drop-line[data-axis="column"] {
+  inset: 0 auto 0 calc(var(--drop-offset) - 1.5px);
+  width: 3px;
 }
 
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-table {

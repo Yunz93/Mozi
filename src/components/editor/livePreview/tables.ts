@@ -42,6 +42,8 @@ import {
   escapeTableCellText,
   moveRow,
   moveColumn,
+  moveRowTo,
+  moveColumnTo,
   setColumnAlignment,
   type ColumnAlignment,
   type MarkdownTable,
@@ -61,6 +63,8 @@ import {
   type BlockDecorationBuild,
   type CoverageRange,
 } from "./shared";
+import { bindTableControls, type TableAxis } from "./tableControls";
+import { bindTablePointer } from "./tablePointer";
 import { livePreviewBlockReason, SoftOffPlaceholderWidget } from "./softOff";
 import {
   closeLiveTableContextMenu,
@@ -220,10 +224,9 @@ function dispatchTableRewrite(
     effects: setActiveTableCellEffect.of(
       active
         ? {
+            ...active,
             from: located.from,
             to: nextTo,
-            logicalRow: active.logicalRow,
-            col: active.col,
           }
         : null,
     ),
@@ -397,9 +400,12 @@ function syncEditingCell(
   const line = view.state.doc.line(lineNumber);
   const range = getCellContentRanges(line.text)[col];
   if (!range) return;
-  const from = line.from + range.from;
+  // 空单元格左右的空白会被重复裁剪，预留右侧间距，避免反斜杠紧贴分隔符。
+  const start = range.from > range.to ? range.to + 1 : range.from;
+  const from = line.from + start;
   const to = Math.max(from, line.from + range.to);
-  const insert = escapeTableCellText(readEditingCellValue(cell).trim());
+  let insert = escapeTableCellText(readEditingCellValue(cell).trim());
+  if (insert.endsWith("\\") && line.text[to - line.from] === "|") insert += " ";
   if (view.state.doc.sliceString(from, to) === insert) return;
   view.dispatch({
     changes: { from, to, insert },
@@ -444,17 +450,71 @@ function insertCellText(cell: HTMLElement, text: string): void {
   selection.addRange(range);
 }
 
-function focusActiveCell(view: EditorView) {
+function focusActiveCell(view: EditorView, atStart = false) {
   const active = view.state.field(activeTableCellField);
   if (!active) return;
   const selector = `[data-mp-table-from="${active.from}"][data-mp-row="${active.logicalRow}"][data-mp-col="${active.col}"]`;
   const el = view.dom.querySelector(selector) as HTMLElement | null;
   if (!el || el.contentEditable !== "true") return;
-  if (document.activeElement !== el) {
-    el.focus();
-    placeCaretAtEnd(el);
+  if (el.ownerDocument.activeElement !== el) {
+    el.focus({ preventScroll: active.anchorRow !== undefined });
+    if (atStart) el.ownerDocument.getSelection()?.collapse(el, 0);
+    else placeCaretAtEnd(el);
   }
 }
+
+function selectedRectangle(view: EditorView) {
+  const active = view.state.field(activeTableCellField);
+  if (active?.anchorRow === undefined || active.anchorCol === undefined)
+    return null;
+  return {
+    active,
+    top: Math.min(active.logicalRow, active.anchorRow),
+    bottom: Math.max(active.logicalRow, active.anchorRow),
+    left: Math.min(active.col, active.anchorCol),
+    right: Math.max(active.col, active.anchorCol),
+  };
+}
+
+/** 从矩形选区回到文字编辑，避免下一次复制或删除误作用于多格。 */
+function exitRectangle(view: EditorView) {
+  const active = view.state.field(activeTableCellField);
+  if (active?.anchorRow === undefined) return;
+  const { from, to, logicalRow, col } = active;
+  view.dispatch({
+    effects: setActiveTableCellEffect.of({ from, to, logicalRow, col }),
+  });
+}
+
+function clearRectangle(
+  view: EditorView,
+  selection: NonNullable<ReturnType<typeof selectedRectangle>>,
+) {
+  const { active, top, bottom, left, right } = selection;
+  const empty = Array.from({ length: bottom - top + 1 }, () =>
+    Array<string>(right - left + 1).fill(""),
+  );
+  dispatchTableRewrite(view, active.from, (table) => ({
+    table: setTableCells(table, top, left, empty),
+    active: {
+      from: active.from,
+      to: active.to,
+      logicalRow: active.logicalRow,
+      col: active.col,
+    },
+  }));
+}
+
+function tableSelection(table: MarkdownTable, axis?: TableAxis, index = 0) {
+  return {
+    logicalRow: axis === "row" ? index : 0,
+    col: axis === "column" ? index : 0,
+    anchorRow: axis === "row" ? index : logicalRowCount(table) - 1,
+    anchorCol: axis === "column" ? index : table.columnCount - 1,
+  };
+}
+
+const tableCleanup = new WeakMap<HTMLElement, () => void>();
 
 class TableWidget extends WidgetType {
   constructor(
@@ -486,37 +546,69 @@ class TableWidget extends WidgetType {
     );
   }
 
-  updateDOM(dom: HTMLElement): boolean {
+  updateDOM(dom: HTMLElement, view: EditorView, previous: this): boolean {
     if (
-      !this.activeCell ||
-      dom.dataset.mpActiveRow !== String(this.activeCell.logicalRow) ||
-      dom.dataset.mpActiveCol !== String(this.activeCell.col) ||
-      dom.querySelectorAll("tr").length !== this.body.length + 1 ||
-      dom.querySelectorAll("th").length !== this.header.length
+      previous.body.length !== this.body.length ||
+      previous.header.length !== this.header.length
     )
       return false;
-    dom.dataset.mpTableFrom = String(this.from);
-    for (const cell of dom.querySelectorAll<HTMLElement>("th,td")) {
-      cell.dataset.mpTableFrom = String(this.from);
-      const row = Number(cell.dataset.mpRow);
-      const col = Number(cell.dataset.mpCol);
-      const value = row === 0 ? this.header[col] : this.body[row - 1]?.[col];
-      if (value === undefined) return false;
-      if (cell.contentEditable === "true") {
+
+    const table = dom.querySelector("table");
+    if (!table || table.rows.length !== this.body.length + 1) return false;
+    const moved = previous.from !== this.from;
+    const active = this.activeCell;
+    const oldActive = previous.activeCell;
+    const selectionChanged =
+      active?.anchorRow !== oldActive?.anchorRow ||
+      active?.anchorCol !== oldActive?.anchorCol ||
+      (active?.anchorRow !== undefined &&
+        (active.logicalRow !== oldActive?.logicalRow ||
+          active.col !== oldActive?.col));
+    if (moved) dom.dataset.mpTableFrom = String(this.from);
+
+    // 先对比两次事务的表格数据，普通输入只访问有变化的单元格 DOM。
+    for (let row = 0; row <= this.body.length; row++) {
+      const values = row === 0 ? this.header : this.body[row - 1];
+      const oldValues = row === 0 ? previous.header : previous.body[row - 1];
+      for (let col = 0; col < values.length; col++) {
+        const value = values[col];
+        const textChanged = value !== oldValues[col];
+        const alignChanged = this.alignments[col] !== previous.alignments[col];
+        const wasEditing =
+          oldActive?.logicalRow === row && oldActive.col === col;
+        const editing = active?.logicalRow === row && active.col === col;
         if (
+          !moved &&
+          !selectionChanged &&
+          !textChanged &&
+          !alignChanged &&
+          wasEditing === editing
+        )
+          continue;
+        const cell = table.rows[row]?.cells[col];
+        if (!cell) return false;
+        // 只替换编辑状态发生变化的格子，避免切格时重建其他行及其事件监听。
+        if (wasEditing !== editing) {
+          cell.replaceWith(this.buildCell(view, row, col, value));
+          continue;
+        }
+        if (moved) cell.dataset.mpTableFrom = String(this.from);
+        if (selectionChanged) this.markSelection(cell, row, col);
+        if (alignChanged) {
+          cell.style.textAlign =
+            this.alignments[col] === "none" ? "left" : this.alignments[col];
+        }
+        if (!textChanged) continue;
+        if (cell.contentEditable !== "true") {
+          cell.innerHTML = renderInlineCell(value) || "&nbsp;";
+        } else if (
           !cell.dataset.mpComposing &&
           readEditingCellValue(cell).trim() !== value.trim()
         ) {
           cell.textContent = value;
           if (cell.ownerDocument.activeElement === cell) placeCaretAtEnd(cell);
         }
-      } else {
-        const html = renderInlineCell(value) || "&nbsp;";
-        if (cell.innerHTML !== html) cell.innerHTML = html;
       }
-      this.markSelection(cell, row, col);
-      cell.style.textAlign =
-        this.alignments[col] === "none" ? "left" : this.alignments[col];
     }
     return true;
   }
@@ -543,27 +635,89 @@ class TableWidget extends WidgetType {
     wrap.className = "cm-live-preview-table-wrap";
     wrap.setAttribute("contenteditable", "false");
     wrap.dataset.mpTableFrom = String(this.from);
-    if (this.activeCell) {
-      wrap.dataset.mpActiveRow = String(this.activeCell.logicalRow);
-      wrap.dataset.mpActiveCol = String(this.activeCell.col);
-    }
 
     const tableEl = document.createElement("table");
     tableEl.className = "cm-live-preview-table";
 
     const thead = document.createElement("thead");
-    thead.appendChild(this.buildRow(view, this.header, 0, true));
+    thead.appendChild(this.buildRow(view, this.header, 0));
     tableEl.appendChild(thead);
 
     const tbody = document.createElement("tbody");
     this.body.forEach((row, index) => {
-      tbody.appendChild(this.buildRow(view, row, index + 1, false));
+      tbody.appendChild(this.buildRow(view, row, index + 1));
     });
     tableEl.appendChild(tbody);
-    wrap.appendChild(tableEl);
+    const frame = document.createElement("div");
+    frame.className = "cm-table-frame";
+    frame.appendChild(tableEl);
+    wrap.appendChild(frame);
 
-    // Reflow (pane width / wrapped cells / edit growth) must remasure CM maps.
-    bindLivePreviewWidgetResizeMeasure(view, wrap);
+    // 每次操作从当前节点读取文档偏移，表格前方插入正文后仍指向同一张表。
+    const currentFrom = () => {
+      const editing = wrap.querySelector<HTMLElement>(
+        ".cm-live-preview-table-cell-editing",
+      );
+      if (editing) syncEditingCell(view, editing);
+      return Number(wrap.dataset.mpTableFrom);
+    };
+    const select = (axis?: TableAxis, index?: number) => {
+      const located = tableAtDocPos(view, currentFrom());
+      if (!located) return;
+      const { from, to, table } = located;
+      view.dispatch({
+        selection: { anchor: from },
+        effects: setActiveTableCellEffect.of({
+          from,
+          to,
+          ...tableSelection(table, axis, index),
+        }),
+      });
+      focusActiveCell(view);
+    };
+    const disposeControls = bindTableControls(frame, tableEl, {
+      select,
+      append(axis) {
+        const from = currentFrom();
+        dispatchTableRewrite(view, from, (table) => {
+          const row = logicalRowCount(table);
+          const col = table.columnCount;
+          return axis === "row"
+            ? {
+                table: insertRowBelow(table, row - 1),
+                active: { from, to: from, logicalRow: row, col: 0 },
+              }
+            : {
+                table: insertColumn(table, col - 1, "right"),
+                active: { from, to: from, logicalRow: 0, col },
+              };
+        });
+        focusActiveCell(view);
+      },
+      move(axis, source, target) {
+        const from = currentFrom();
+        dispatchTableRewrite(view, from, (table) => {
+          const next =
+            axis === "row"
+              ? moveRowTo(table, source, target)
+              : moveColumnTo(table, source, target);
+          return {
+            table: next ?? table,
+            active: {
+              from,
+              to: from,
+              ...tableSelection(table, axis, next ? target : source),
+            },
+          };
+        });
+        focusActiveCell(view);
+      },
+    });
+    const disposeMeasure = bindLivePreviewWidgetResizeMeasure(view, wrap);
+    tableCleanup.set(wrap, () => {
+      disposeControls();
+      disposeMeasure();
+    });
 
     wrap.addEventListener("mousedown", (event) => {
       const target = event.target as HTMLElement | null;
@@ -582,42 +736,49 @@ class TableWidget extends WidgetType {
       }
     });
 
+    bindTablePointer(wrap, {
+      activate: (row, col, extend) =>
+        TableWidget.activateCell(view, row, col, wrap, extend),
+      selectTable: select,
+    });
     return wrap;
   }
 
-  private buildRow(
-    view: EditorView,
-    cells: string[],
-    logicalRow: number,
-    header: boolean,
-  ) {
+  destroy(dom: HTMLElement) {
+    tableCleanup.get(dom)?.();
+    tableCleanup.delete(dom);
+  }
+
+  private buildRow(view: EditorView, cells: string[], logicalRow: number) {
     const tr = document.createElement("tr");
-    const colCount = Math.max(cells.length, this.header.length, 1);
-    for (let col = 0; col < colCount; col += 1) {
-      const cell = document.createElement(header ? "th" : "td");
-      const style = alignStyle(this.alignments, col);
-      if (style) cell.setAttribute("style", style);
-      cell.dataset.mpTableFrom = String(this.from);
-      cell.dataset.mpRow = String(logicalRow);
-      cell.dataset.mpCol = String(col);
-      this.markSelection(cell, logicalRow, col);
-      this.setupCell(view, cell, logicalRow, col, cells[col] ?? "");
-      tr.appendChild(cell);
-    }
+    cells.forEach((value, col) => {
+      tr.appendChild(this.buildCell(view, logicalRow, col, value));
+    });
     return tr;
   }
 
-  private setupCell(
+  private buildCell(view: EditorView, row: number, col: number, value: string) {
+    const cell = document.createElement(row === 0 ? "th" : "td");
+    cell.setAttribute("style", alignStyle(this.alignments, col));
+    cell.dataset.mpTableFrom = String(this.from);
+    cell.dataset.mpRow = String(row);
+    cell.dataset.mpCol = String(col);
+    this.markSelection(cell, row, col);
+    const editing =
+      this.activeCell?.logicalRow === row && this.activeCell.col === col;
+    TableWidget.setupCell(view, cell, row, col, value, editing);
+    return cell;
+  }
+
+  // 复用的单元格不应通过事件闭包保留历史表格快照。
+  private static setupCell(
     view: EditorView,
     cell: HTMLElement,
     logicalRow: number,
     col: number,
     rawText: string,
+    isEditing: boolean,
   ) {
-    const isEditing =
-      this.activeCell?.logicalRow === logicalRow &&
-      this.activeCell?.col === col;
-
     if (isEditing) {
       cell.contentEditable = "true";
       cell.spellcheck = false;
@@ -640,7 +801,10 @@ class TableWidget extends WidgetType {
         firstInput = false;
         remasure();
       });
-      cell.addEventListener("beforeinput", remasure);
+      cell.addEventListener("beforeinput", () => {
+        exitRectangle(view);
+        remasure();
+      });
       cell.addEventListener("compositionstart", () => {
         cell.dataset.mpComposing = "true";
       });
@@ -658,6 +822,15 @@ class TableWidget extends WidgetType {
       queueMicrotask(remasure);
       cell.addEventListener("keydown", (event) => {
         this.onCellKeyDown(view, cell, logicalRow, col, event);
+        // 切格后若等待下一帧才聚焦，连续键入的首字可能落在页面上。
+        if (
+          event.defaultPrevented &&
+          (event.key === "Tab" || event.key === "Enter") &&
+          !cell.isConnected &&
+          cell.ownerDocument.activeElement === cell.ownerDocument.body
+        ) {
+          focusActiveCell(view);
+        }
       });
       cell.addEventListener("blur", () => {
         window.setTimeout(() => {
@@ -744,41 +917,16 @@ class TableWidget extends WidgetType {
         },
       });
     });
-
-    cell.addEventListener("mousedown", (event) => {
-      if (event.button === 2) return;
-      if (isEditing && !event.shiftKey) {
-        event.stopPropagation();
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      this.activateCell(
-        view,
-        logicalRow,
-        col,
-        cell.closest(".cm-live-preview-table-wrap"),
-        event.shiftKey,
-      );
-    });
   }
 
-  private onCellCopy(view: EditorView, event: ClipboardEvent): void {
-    const active = view.state.field(activeTableCellField);
-    if (
-      !active ||
-      active.anchorRow === undefined ||
-      active.anchorCol === undefined
-    )
-      return;
+  private static onCellCopy(view: EditorView, event: ClipboardEvent): void {
+    const selection = selectedRectangle(view);
+    if (!selection || !event.clipboardData) return;
+    const { active, top, bottom, left, right } = selection;
     const located = tableAtDocPos(view, active.from);
-    if (!located || !event.clipboardData) return;
+    if (!located) return;
     event.preventDefault();
     event.stopPropagation();
-    const top = Math.min(active.logicalRow, active.anchorRow);
-    const bottom = Math.max(active.logicalRow, active.anchorRow);
-    const left = Math.min(active.col, active.anchorCol);
-    const right = Math.max(active.col, active.anchorCol);
     const values = [located.table.header, ...located.table.body]
       .slice(top, bottom + 1)
       .map((row) => row.slice(left, right + 1));
@@ -790,19 +938,10 @@ class TableWidget extends WidgetType {
       "text/html",
       `<table>${values.map((row) => `<tr>${row.map((value) => `<td>${escapeHtml(value)}</td>`).join("")}</tr>`).join("")}</table>`,
     );
-    if (event.type === "cut") {
-      dispatchTableRewrite(view, active.from, (table) => {
-        let next = table;
-        for (let row = top; row <= bottom; row++) {
-          for (let col = left; col <= right; col++)
-            next = setTableCell(next, row, col, "");
-        }
-        return { table: next, active };
-      });
-    }
+    if (event.type === "cut") clearRectangle(view, selection);
   }
 
-  private onCellPaste(
+  private static onCellPaste(
     view: EditorView,
     cell: HTMLElement,
     row: number,
@@ -814,7 +953,13 @@ class TableWidget extends WidgetType {
     if (text === undefined) return;
     event.preventDefault();
     event.stopPropagation();
-    if (!/[\t\r\n]/.test(text)) {
+    if (!text) return;
+    const selection = selectedRectangle(view);
+    if (selection) {
+      row = selection.top;
+      col = selection.left;
+    }
+    if (!selection && !/[\t\r\n]/.test(text)) {
       insertCellText(cell, text);
       syncEditingCell(view, cell, true);
       return;
@@ -841,23 +986,22 @@ class TableWidget extends WidgetType {
         table: next,
         active: showSource
           ? null
-          : { from: tableFrom, to: this.to, logicalRow: row, col },
+          : { from: tableFrom, to: tableFrom, logicalRow: row, col },
       };
     });
     if (showSource) view.focus();
   }
 
-  private activateCell(
+  private static activateCell(
     view: EditorView,
     logicalRow: number,
     col: number,
     wrap: Element | null,
     extend = false,
   ) {
-    const tableFrom = Number(
-      (wrap as HTMLElement | null)?.dataset.mpTableFrom ?? this.from,
-    );
-    const editing = wrap?.querySelector(
+    if (!(wrap instanceof HTMLElement)) return;
+    const tableFrom = Number(wrap.dataset.mpTableFrom);
+    const editing = wrap.querySelector(
       ".cm-live-preview-table-cell-editing",
     ) as HTMLElement | null;
 
@@ -887,7 +1031,7 @@ class TableWidget extends WidgetType {
         to: located.to,
         logicalRow,
         col,
-        ...(extend && previous
+        ...(extend && previous?.from === tableFrom
           ? {
               anchorRow: previous.anchorRow ?? previous.logicalRow,
               anchorCol: previous.anchorCol ?? previous.col,
@@ -899,7 +1043,7 @@ class TableWidget extends WidgetType {
     });
   }
 
-  private onCellKeyDown(
+  private static onCellKeyDown(
     view: EditorView,
     cell: HTMLElement,
     logicalRow: number,
@@ -911,10 +1055,27 @@ class TableWidget extends WidgetType {
     const value = readEditingCellValue(cell);
     const mod = isMod(event);
 
+    const rectangle = selectedRectangle(view);
+    if (rectangle && !mod && !event.altKey && !event.shiftKey) {
+      if (event.key === "Backspace" || event.key === "Delete") {
+        event.preventDefault();
+        event.stopPropagation();
+        clearRectangle(view, rectangle);
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        exitRectangle(view);
+        return;
+      }
+    }
+
     // WKWebView 的默认全选会离开嵌套编辑区域，后续快捷键便作用到外层正文。
     if (mod && event.key.toLowerCase() === "a") {
       event.preventDefault();
       event.stopPropagation();
+      exitRectangle(view);
       const selection = cell.ownerDocument.getSelection();
       const range = cell.ownerDocument.createRange();
       range.selectNodeContents(cell);
@@ -996,7 +1157,7 @@ class TableWidget extends WidgetType {
     }
     if (!mod && !event.altKey && event.key.startsWith("Arrow")) {
       const selection = cell.ownerDocument.getSelection();
-      if (selection && !selection.isCollapsed && !event.shiftKey) return;
+      if (selection && !selection.isCollapsed && !rectangle) return;
       const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
       const before = range?.cloneRange();
       before?.selectNodeContents(cell);
@@ -1007,8 +1168,7 @@ class TableWidget extends WidgetType {
       const horizontal =
         event.key === "ArrowLeft" || event.key === "ArrowRight";
       if (
-        (event.shiftKey &&
-          view.state.field(activeTableCellField)?.anchorRow !== undefined) ||
+        rectangle ||
         (!horizontal && (atStart || atEnd)) ||
         (event.key === "ArrowLeft" && atStart) ||
         (event.key === "ArrowRight" && atEnd)
@@ -1036,6 +1196,7 @@ class TableWidget extends WidgetType {
             cell.closest(".cm-live-preview-table-wrap"),
             event.shiftKey,
           );
+          focusActiveCell(view, event.key === "ArrowRight");
           return;
         }
         if (
@@ -1166,6 +1327,7 @@ class TableWidget extends WidgetType {
           value,
           prev ? { logicalRow: prev.logicalRow, col: prev.col } : null,
         );
+        if (!prev) view.focus();
         return;
       }
 
@@ -1509,6 +1671,7 @@ export const livePreviewTables: Extension = [
             }),
             scrollIntoView: false,
           });
+          focusActiveCell(view);
           return true;
         },
       })),
