@@ -37,6 +37,13 @@ function resolveUiTheme(themeMode: string): "light" | "dark" {
   return themeMode === "dark" ? "dark" : "light";
 }
 
+function isDefaultBackground(color: unknown) {
+  return (
+    color == null ||
+    (typeof color === "string" && /^#(?:fff|ffffff)$/i.test(color))
+  );
+}
+
 export const ExcalidrawPane: React.FC<ExcalidrawPaneProps> = ({
   onContentChange,
   onContentChangeForTab,
@@ -234,6 +241,14 @@ const LoadedExcalidrawPane: React.FC<ExcalidrawPaneProps> = ({
   }, [parsedDocument, excalidrawModule]);
 
   const parseError = parsedDocument === null;
+  const [workspaceBackground, setWorkspaceBackground] = useState(() =>
+    isDefaultBackground(parsedDocument?.appState.viewBackgroundColor),
+  );
+  useEffect(() => {
+    setWorkspaceBackground(
+      isDefaultBackground(parsedDocument?.appState.viewBackgroundColor),
+    );
+  }, [parsedDocument]);
 
   const handleChange = useCallback(
     (
@@ -241,6 +256,7 @@ const LoadedExcalidrawPane: React.FC<ExcalidrawPaneProps> = ({
       appState: Record<string, unknown>,
       files: Record<string, unknown>,
     ) => {
+      setWorkspaceBackground(isDefaultBackground(appState.viewBackgroundColor));
       if (!excalidrawModule || !onContentChange) return;
 
       if (changeTimerRef.current !== null) {
@@ -280,7 +296,8 @@ const LoadedExcalidrawPane: React.FC<ExcalidrawPaneProps> = ({
 
   return (
     <div
-      className="excalidraw-pane h-full min-h-0 w-full overflow-hidden bg-white dark:bg-[#121212]"
+      className="excalidraw-pane h-full min-h-0 w-full overflow-hidden"
+      data-workspace-background={workspaceBackground}
       data-testid="excalidraw-pane"
     >
       <Excalidraw
