@@ -503,20 +503,55 @@ export function deleteColumn(
   };
 }
 
+/** 移动到最终索引，保持中间行列的相对顺序。 */
+function moveTo<T>(values: T[], from: number, to: number): T[] {
+  const next = values.slice();
+  const [value] = next.splice(from, 1);
+  next.splice(to, 0, value);
+  return next;
+}
+
+export function moveRowTo(
+  table: MarkdownTable,
+  from: number,
+  to: number,
+): MarkdownTable | null {
+  // 表头固定，正文逻辑行从 1 开始。
+  if (from < 1 || to < 1 || from > table.body.length || to > table.body.length)
+    return null;
+  return { ...table, body: moveTo(table.body, from - 1, to - 1) };
+}
+
 export function moveRow(
   table: MarkdownTable,
   logicalRow: number,
   direction: "up" | "down",
 ): MarkdownTable | null {
-  if (logicalRow <= 0) return null; // don't move header via swap with body for simplicity
-  const bodyIndex = logicalRow - 1;
-  const target = direction === "up" ? bodyIndex - 1 : bodyIndex + 1;
-  if (target < 0 || target >= table.body.length) return null;
-  const body = [...table.body];
-  const tmp = body[bodyIndex];
-  body[bodyIndex] = body[target];
-  body[target] = tmp;
-  return { ...table, body };
+  return moveRowTo(
+    table,
+    logicalRow,
+    logicalRow + (direction === "up" ? -1 : 1),
+  );
+}
+
+export function moveColumnTo(
+  table: MarkdownTable,
+  from: number,
+  to: number,
+): MarkdownTable | null {
+  if (
+    from < 0 ||
+    to < 0 ||
+    from >= table.columnCount ||
+    to >= table.columnCount
+  )
+    return null;
+  return {
+    ...table,
+    header: moveTo(table.header, from, to),
+    alignments: moveTo(table.alignments, from, to),
+    body: table.body.map((row) => moveTo(row, from, to)),
+  };
 }
 
 export function moveColumn(
@@ -524,24 +559,7 @@ export function moveColumn(
   col: number,
   direction: "left" | "right",
 ): MarkdownTable | null {
-  const target = direction === "left" ? col - 1 : col + 1;
-  if (col < 0 || col >= table.columnCount) return null;
-  if (target < 0 || target >= table.columnCount) return null;
-
-  const swap = <T>(arr: T[]): T[] => {
-    const next = [...arr];
-    const tmp = next[col];
-    next[col] = next[target];
-    next[target] = tmp;
-    return next;
-  };
-
-  return {
-    ...table,
-    header: swap(table.header),
-    alignments: swap(table.alignments),
-    body: table.body.map(swap),
-  };
+  return moveColumnTo(table, col, col + (direction === "left" ? -1 : 1));
 }
 
 export function setColumnAlignment(
