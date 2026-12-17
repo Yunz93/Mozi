@@ -1,4 +1,12 @@
 // @vitest-environment happy-dom
+import { history, redo, undo } from "@codemirror/commands";
+import { EditorView } from "@codemirror/view";
+import {
+  registerActiveEditorView,
+  registerActiveEditorFlush,
+  clearActiveEditorFlush,
+  clearActiveEditorView,
+} from "../../utils/editorSelectionBridge";
 import { beforeEach, expect, it, vi } from "vitest";
 import { useAppStore, defaultSettings } from "../../store/appStore";
 import {
@@ -88,4 +96,44 @@ it("does not apply an outstanding open after its vault has changed", async () =>
   expect(useAppStore.getState().fileContents["/vault/b.md"]).not.toBe(
     "stale read",
   );
+});
+
+it("undoes a reviewed edit in one step without losing the previous keystroke", () => {
+  const fileId = "/vault/a.md";
+  const view = new EditorView({ doc: "original", extensions: [history()] });
+  const flush = () =>
+    useAppStore.getState().setContentForFile(fileId, view.state.doc.toString());
+  registerActiveEditorView(view, fileId);
+  registerActiveEditorFlush(flush);
+  try {
+    view.dispatch({
+      changes: { from: 8, insert: "!" },
+      userEvent: "input.type",
+    });
+    flush();
+    expect(
+      applyDocumentSessionEdit({
+        fileId,
+        source: captureDocumentSession(useAppStore.getState()),
+        previousContent: "original!",
+        edits: [
+          { from: 0, to: 8, insert: "reviewed" },
+          { from: 9, to: 9, insert: "?" },
+        ],
+        content: "reviewed!?",
+      }),
+    ).toBe(true);
+    expect(useAppStore.getState().fileContents[fileId]).toBe("reviewed!?");
+    expect(undo(view)).toBe(true);
+    expect(view.state.doc.toString()).toBe("original!");
+    expect(redo(view)).toBe(true);
+    expect(view.state.doc.toString()).toBe("reviewed!?");
+    undo(view);
+    undo(view);
+    expect(view.state.doc.toString()).toBe("original");
+  } finally {
+    clearActiveEditorFlush(flush);
+    clearActiveEditorView(view);
+    view.destroy();
+  }
 });

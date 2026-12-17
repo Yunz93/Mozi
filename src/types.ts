@@ -218,6 +218,8 @@ export interface AppSettings {
   enableFolding: boolean;
   spellcheck: boolean;
   focusMode: boolean;
+  localHistoryEnabled: boolean;
+  inlineSmartTab: boolean;
   smartPunctuation: boolean;
   showIndentationGuides: boolean;
   convertHtmlOnPaste: boolean;

@@ -83,6 +83,7 @@ export interface UseCodeMirrorOptions {
   showIndentationGuides?: boolean;
   spellcheck?: boolean;
   focusMode?: boolean;
+  inlineSmartTab?: boolean;
   smartPunctuation?: boolean;
   convertHtmlOnPaste?: boolean;
   onChange: (content: string, meta?: CodeMirrorContentChangeMeta) => void;
@@ -137,6 +138,7 @@ export function useCodeMirror(
     showIndentationGuides = DEFAULT_PREFERENCES.showIndentationGuides,
     spellcheck = DEFAULT_PREFERENCES.spellcheck,
     focusMode = false,
+    inlineSmartTab = false,
     smartPunctuation = false,
     convertHtmlOnPaste = true,
     onChange,
@@ -158,6 +160,7 @@ export function useCodeMirror(
       showIndentationGuides,
       spellcheck,
       focusMode,
+      inlineSmartTab,
       smartPunctuation,
     }),
     [
@@ -170,6 +173,7 @@ export function useCodeMirror(
       showIndentationGuides,
       spellcheck,
       focusMode,
+      inlineSmartTab,
       smartPunctuation,
     ],
   );

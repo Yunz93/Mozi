@@ -15,6 +15,7 @@ mod secure_settings;
 mod sidebar;
 mod updater_signature;
 mod usage_statistics;
+mod local_history;
 mod system_fonts;
 mod tasks;
 mod vault_watch;
@@ -910,6 +911,7 @@ pub fn run() {
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
+            local_history::local_history,
             ping,
             usage_statistics::usage_statistics_status,
             usage_statistics::set_usage_statistics_enabled,

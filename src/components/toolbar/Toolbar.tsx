@@ -1,3 +1,10 @@
+import { LocalHistoryDialog } from "../editor/LocalHistoryDialog";
+import type { HistoryTarget } from "../../services/documents/localHistory";
+import { selectDocumentSession } from "../../services/documents/sessionSnapshot";
+import {
+  isMarkdownFile,
+  isExcalidrawWorkspaceFile,
+} from "../../utils/fileTypes";
 import React, {
   useEffect,
   useRef,
@@ -14,6 +21,7 @@ import {
   LoaderCircle,
   Moon,
   MoreHorizontal,
+  History,
   Trash2,
   PanelLeft,
   Sparkles,
@@ -31,7 +39,10 @@ import { isTauriEnvironment } from "../../types/filesystem";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { AiEnhanceStage } from "../../hooks/useAIAnalyze";
 import { useAppStore } from "../../store/appStore";
-import { getActiveEditorView } from "../../utils/editorSelectionBridge";
+import {
+  flushActiveEditorPendingChanges,
+  getActiveEditorView,
+} from "../../utils/editorSelectionBridge";
 
 interface ToolbarProps {
   fileName: string;
@@ -91,6 +102,30 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
     const toggleWritingMode = (mode: "focusMode") => {
       updateSettings({ [mode]: !useAppStore.getState().settings[mode] });
       getActiveEditorView()?.focus();
+    };
+    const [historyTarget, setHistoryTarget] = useState<HistoryTarget | null>(
+      null,
+    );
+    const openHistory = () => {
+      flushActiveEditorPendingChanges();
+      const session = selectDocumentSession(useAppStore.getState());
+      if (
+        !session?.path ||
+        session.content === undefined ||
+        session.savedContent === undefined ||
+        isExcalidrawWorkspaceFile(session.path, session.content)
+      ) {
+        useAppStore
+          .getState()
+          .showNotification(t("history_unavailable"), "info");
+        return;
+      }
+      setHistoryTarget({
+        ...session,
+        path: session.path,
+        content: session.content,
+        savedContent: session.savedContent,
+      });
     };
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -423,6 +458,18 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
                       <span>{t("toolbar_shareLongImage")}</span>
                     </button>
                   )}
+                  {isTauriEnvironment() &&
+                    !documentDisabled &&
+                    isMarkdownFile(fileName) && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => runMenuAction(openHistory)}
+                      >
+                        <History size={14} aria-hidden />
+                        <span>{t("history_title")}</span>
+                      </button>
+                    )}
                   {onOpenTrash && (
                     <button
                       type="button"
@@ -440,6 +487,12 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
             </div>
           </div>
         </div>
+        {historyTarget && (
+          <LocalHistoryDialog
+            origin={historyTarget}
+            onClose={() => setHistoryTarget(null)}
+          />
+        )}
       </div>
     );
   },

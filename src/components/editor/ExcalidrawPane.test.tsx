@@ -129,6 +129,21 @@ describe("ExcalidrawPane tab switch flush", () => {
     vi.restoreAllMocks();
   });
 
+  it("默认画板跟随工作区背景，选择自定义底色后停止混合", async () => {
+    drawing.autoChange = false;
+    const { ExcalidrawPane } = await import("./ExcalidrawPane");
+    const pane = render(<ExcalidrawPane />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const surface = pane.getByTestId("excalidraw-pane");
+    expect(surface.dataset.workspaceBackground).toBe("true");
+    act(() => drawing.onChange!([], { viewBackgroundColor: "#f7c2cb" }, {}));
+    expect(surface.dataset.workspaceBackground).toBe("false");
+    act(() => drawing.onChange!([], { viewBackgroundColor: "#FFF" }, {}));
+    expect(surface.dataset.workspaceBackground).toBe("true");
+  });
+
   it.each(["json", "obsidian"])(
     "loads an existing %s drawing before accepting canvas initialization changes",
     async (format) => {

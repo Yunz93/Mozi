@@ -1,3 +1,5 @@
+import { isTauriEnvironment } from "../../../types/filesystem";
+import { ClearLocalHistory } from "../HistorySettings";
 import React from "react";
 import type { AppSettings } from "../../../types";
 import { ViewMode } from "../../../types";
@@ -408,6 +410,14 @@ export const EditorTab: React.FC<EditorTabProps> = ({
             }
           />
           <SettingsToggle
+            label={t("settings_inlineSmartTab")}
+            description={t("settings_inlineSmartTabDesc")}
+            checked={settings.inlineSmartTab === true}
+            onToggle={() =>
+              onUpdateSettings({ inlineSmartTab: !settings.inlineSmartTab })
+            }
+          />
+          <SettingsToggle
             label={t("settings_convertHtmlOnPaste")}
             description={t("settings_convertHtmlOnPasteDesc")}
             checked={settings.convertHtmlOnPaste}
@@ -699,6 +709,22 @@ export const EditorTab: React.FC<EditorTabProps> = ({
           </div>
         </div>
       </div>
+
+      {isTauriEnvironment() && (
+        <div className="space-y-3">
+          <SettingsToggle
+            label={t("history_setting")}
+            description={t("history_description")}
+            checked={settings.localHistoryEnabled === true}
+            onToggle={() =>
+              onUpdateSettings({
+                localHistoryEnabled: !settings.localHistoryEnabled,
+              })
+            }
+          />
+          <ClearLocalHistory />
+        </div>
+      )}
 
       <div>
         <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-4">

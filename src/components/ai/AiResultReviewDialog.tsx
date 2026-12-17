@@ -1,89 +1,186 @@
+import { useEffect, useState } from "react";
 import { applyDocumentSessionEdit } from "../../services/documents/documentSession";
-import React, { useMemo } from "react";
+import { applyTextEdits } from "../../services/documents/textDiff";
+import { useTextDiff } from "../../hooks/useTextDiff";
+import { recordBeforeAI } from "../../services/documents/localHistory";
+import { selectDocumentSession } from "../../services/documents/sessionSnapshot";
 import { Dialog } from "../ui/Dialog";
+import { TextDiffView } from "../ui/TextDiffView";
 import { useAppStore } from "../../store/appStore";
+import type { PendingAiResult } from "../../store/uiStore";
 import { useI18n } from "../../hooks/useI18n";
 
-/**
- * Review dialog for AI enhancement output. AI results are staged in
- * `pendingAiResult` instead of overwriting the note, and only applied after
- * an explicit user confirmation here.
- */
-export const AiResultReviewDialog: React.FC = () => {
+interface Review {
+  result: PendingAiResult;
+  excluded: Set<number>;
+  full: boolean;
+  stale: boolean;
+}
+
+export function AiResultReviewDialog() {
   const { t } = useI18n();
-  const pendingAiResult = useAppStore((state) => state.pendingAiResult);
-  const setPendingAiResult = useAppStore((state) => state.setPendingAiResult);
-  const showNotification = useAppStore((state) => state.showNotification);
+  const pending = useAppStore((state) => state.pendingAiResult);
+  const [review, setReview] = useState<Review | null>(null);
 
-  const stats = useMemo(() => {
-    if (!pendingAiResult) return null;
-    return {
-      before: pendingAiResult.previousContent.length,
-      after: pendingAiResult.newContent.length,
-    };
-  }, [pendingAiResult]);
+  const edits = useTextDiff(
+    pending?.previousContent,
+    pending?.newContent,
+    pending?.insertion,
+  );
+  useEffect(() => {
+    setReview(
+      pending
+        ? { result: pending, excluded: new Set(), full: false, stale: false }
+        : null,
+    );
+  }, [pending]);
 
-  if (!pendingAiResult) return null;
+  if (!pending) return null;
+  const { previousContent: before, newContent: after } = pending;
+  const current = review?.result === pending ? review : null;
 
-  const handleApply = () => {
+  const selected = edits?.filter((_, i) => !current?.excluded.has(i));
+  const close = () => {
+    const state = useAppStore.getState();
+    if (state.pendingAiResult === pending) state.setPendingAiResult(null);
+  };
+  const apply = (all: boolean) => {
+    if (
+      !current ||
+      current.stale ||
+      useAppStore.getState().pendingAiResult !== pending
+    )
+      return;
+    const changes = (all ? edits : selected) ?? [
+      { from: 0, to: before.length, insert: after },
+    ];
+    const content = all ? after : applyTextEdits(before, changes);
+    if (content === before) return;
+    const original = selectDocumentSession(useAppStore.getState());
     if (
       !applyDocumentSessionEdit({
-        fileId: pendingAiResult.fileId,
-        content: pendingAiResult.newContent,
-        previousContent: pendingAiResult.previousContent,
-        source: pendingAiResult.source,
+        fileId: pending.fileId,
+        content,
+        previousContent: before,
+        source: pending.source,
+        edits: changes,
       })
     ) {
-      showNotification(t("notifications_aiApplyStale"), "error");
-      setPendingAiResult(null);
+      setReview({ ...current, stale: true, full: true });
       return;
     }
-    setPendingAiResult(null);
-    showNotification(t("notifications_aiEnhanced"), "success");
+    if (original) recordBeforeAI(original);
+    close();
+    useAppStore
+      .getState()
+      .showNotification(t("notifications_aiEnhanced"), "success");
   };
-
-  const handleDiscard = () => {
-    setPendingAiResult(null);
-  };
-
+  const button =
+    "rounded-lg px-3 py-2 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40";
   return (
     <Dialog
       isOpen
-      onClose={handleDiscard}
+      onClose={close}
       title={t("ai_reviewTitle")}
       className="max-w-3xl"
       contentScroll={false}
+      contentClassName="flex flex-col"
     >
       <div className="flex min-h-0 flex-col gap-3">
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          {t("ai_reviewDescription")}
-          {stats && (
-            <span className="ml-2 text-xs text-gray-400 dark:text-gray-500">
-              {t("ai_reviewLengthChange", {
-                before: stats.before,
-                after: stats.after,
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          {current && edits?.length ? (
+            <div className="flex rounded-lg bg-black/5 p-1 dark:bg-white/10">
+              {[false, true].map((full) => (
+                <button
+                  key={String(full)}
+                  aria-pressed={current.full === full}
+                  className="rounded-md px-3 py-1 aria-pressed:bg-white aria-pressed:shadow-sm dark:aria-pressed:bg-gray-700"
+                  onClick={() => setReview({ ...current, full })}
+                >
+                  {t(full ? "ai_reviewFull" : "ai_reviewDiff")}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span>
+              {!current || edits === undefined
+                ? t("ai_reviewLoading")
+                : edits
+                  ? t("ai_reviewUnchanged")
+                  : t("ai_reviewFallback")}
+            </span>
+          )}
+          <span className="text-xs text-gray-500 dark:text-gray-400">
+            {t("ai_reviewLengthChange", {
+              before: before.length,
+              after: after.length,
+            })}
+          </span>
+        </div>
+        {current?.stale && (
+          <p
+            role="alert"
+            className="text-sm text-amber-700 dark:text-amber-300"
+          >
+            {t("notifications_aiApplyStale")}
+          </p>
+        )}
+        <div className="min-h-0 max-h-[52vh] overflow-auto">
+          {current && !current.full && edits?.length ? (
+            <TextDiffView
+              before={before}
+              edits={edits}
+              excluded={current.excluded}
+              onToggle={(index) => {
+                const excluded = new Set(current.excluded);
+                if (excluded.has(index)) excluded.delete(index);
+                else excluded.add(index);
+                setReview({ ...current, excluded });
+              }}
+            />
+          ) : (
+            <pre className="select-text whitespace-pre-wrap break-words rounded-xl border border-black/10 bg-black/[0.03] p-4 font-mono text-sm dark:border-white/10 dark:bg-black/20">
+              {after}
+            </pre>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {edits && edits.length > 0 && (
+            <span className="mr-auto text-xs" aria-live="polite">
+              {t("ai_reviewCount", {
+                count: selected?.length ?? 0,
+                total: edits.length,
               })}
             </span>
           )}
-        </p>
-        <pre className="max-h-[52vh] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-gray-200 bg-gray-50 p-4 font-mono text-xs leading-relaxed text-gray-800 dark:border-white/10 dark:bg-black/40 dark:text-gray-200">
-          {pendingAiResult.newContent}
-        </pre>
-        <div className="flex justify-end gap-3 pt-1">
-          <button
-            onClick={handleDiscard}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-          >
+          <button onClick={close} className={button}>
             {t("ai_reviewDiscard")}
           </button>
-          <button
-            onClick={handleApply}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-100"
-          >
-            {t("ai_reviewApply")}
-          </button>
+          {current &&
+            edits !== undefined &&
+            !current.stale &&
+            before !== after && (
+              <>
+                {current.excluded.size > 0 && (
+                  <button className={button} onClick={() => apply(true)}>
+                    {t("ai_reviewAll")}
+                  </button>
+                )}
+                <button
+                  disabled={selected?.length === 0}
+                  onClick={() => apply(!current.excluded.size)}
+                  className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white disabled:opacity-40 dark:bg-white dark:text-black"
+                >
+                  {t(
+                    current.excluded.size
+                      ? "ai_reviewSelected"
+                      : "ai_reviewAll",
+                  )}
+                </button>
+              </>
+            )}
         </div>
       </div>
     </Dialog>
   );
-};
+}

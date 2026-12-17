@@ -558,11 +558,18 @@ export default {
   ai_confirmMessage:
     "This sends the current note to AI for enhancement. It may take a while and use API quota. You can still review the result before applying it.",
   ai_confirmRun: "Start enhance",
-  ai_reviewTitle: "AI enhancement result",
-  ai_reviewDescription:
-    "Review the content below. Applying replaces the current note (undoable).",
+  ai_reviewTitle: "Review AI changes",
+  ai_reviewDiff: "Changes",
+  ai_reviewFull: "Full suggestion",
+  ai_reviewLoading: "Comparing…",
+  ai_reviewUnchanged: "No changes",
+  ai_reviewFallback:
+    "Individual changes unavailable. Review the full suggestion.",
+  ai_reviewCount: "{count} of {total} selected",
+  ai_reviewAll: "Apply all",
+  ai_reviewSelected: "Apply selected",
+  diff_changeLine: "Change {index} · Original line {line}",
   ai_reviewLengthChange: "Characters {before} → {after}",
-  ai_reviewApply: "Apply",
   ai_reviewDiscard: "Discard",
   errorBoundary_title: "Something went wrong",
   errorBoundary_fallbackMessage:
@@ -754,6 +761,51 @@ export default {
   settings_useTabs: "Indent using tabs",
   settings_useTabsDesc: "Use tab characters when on; use spaces when off.",
   settings_autoPairBrackets: "Auto pair brackets",
+  history_title: "Version history",
+  history_setting: "Enable local version history",
+  history_description:
+    "Markdown snapshots are stored as plain text in history/v1 in the local app data folder. Up to 50 per note for 30 days, 500 MiB total. Automatic snapshots are limited to one every 10 minutes. Notes over 5 MiB are skipped. Turning this off keeps existing versions.",
+  history_clear: "Clear local version history",
+  history_clearConfirm:
+    "Permanently clear local Mozi versions for all vaults on this device? Notes and drafts are unaffected. This cannot be undone.",
+  history_cleared: "Local version history cleared",
+  history_clearError:
+    "Some versions could not be cleared. Check disk permissions.",
+  history_tooLarge: "This note exceeds the 5 MiB snapshot limit.",
+  history_failed:
+    "Could not record a local version. Check available space and permissions.",
+  history_unavailable: "Only saved Markdown notes are supported.",
+  history_previous: "This is the same note. Show previous versions",
+  history_mismatch:
+    "The saved note differs from the history baseline. History is disconnected to avoid mixing files with the same name.",
+  history_loadError:
+    "Could not load the version. It may be damaged or expired.",
+  history_restored: "Restored in the editor. You can undo this change.",
+  history_conflict:
+    "The note or file changed. Review the latest content and reopen version history.",
+  history_restoreError:
+    "Could not safely save the current version or read the selected one. The note is unchanged.",
+  history_loading: "Loading…",
+  history_current: "Current note",
+  history_full: "Full version",
+  history_legend: "− Current content　+ Restored content",
+  history_same: "This version matches the current note.",
+  history_confirm:
+    "Save a local plain-text copy of the current note, then replace the editor content using your usual save settings?",
+  history_confirmRestore: "Confirm restore",
+  history_restore: "Restore version",
+  history_empty: "No versions yet. Edit and save this note to record one.",
+  history_disabled:
+    "No versions yet. Enable local version history in Settings → Editor.",
+  history_reason_auto: "Auto save",
+  history_reason_manual: "Manual save",
+  history_reason_baseline: "Original",
+  history_reason_format: "Before formatting",
+  history_reason_ai: "Before AI edit",
+  history_reason_restore: "Before restore",
+  settings_inlineSmartTab: "Tab out of inline formatting",
+  settings_inlineSmartTabDesc:
+    "In a paragraph, press Tab at the end of bold, italic, strikethrough, inline code or link text to move past the formatting. Press Shift+Tab at the start to move before it.",
   settings_autoPairMarkdown: "Auto pair Markdown syntax",
   settings_convertHtmlOnPaste: "Convert HTML to Markdown on paste",
   settings_convertHtmlOnPasteDesc:

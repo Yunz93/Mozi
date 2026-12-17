@@ -1,3 +1,4 @@
+import { remapHistory } from "../services/documents/localHistory";
 import { openDocumentSession } from "../services/documents/documentSession";
 import { useShallow } from "zustand/react/shallow";
 import { useCallback } from "react";
@@ -77,6 +78,11 @@ function getParentPath(path: string): string {
   const idx = normalized.lastIndexOf("/");
   if (idx <= 0) return "";
   return normalized.slice(0, idx);
+}
+
+function detachHistory(file: FileNode) {
+  const paths = Object.keys(buildMovedPathMap(file, file.path));
+  remapHistory(Object.fromEntries(paths.map((path) => [path, null])));
 }
 
 function buildMovedPathMap(
@@ -324,6 +330,7 @@ export function useFileOperations() {
 
       const movedPath = await moveToTrash(file);
       if (!movedPath) return;
+      detachHistory(file);
 
       affectedTabIds.forEach((tabId) => closeTab(tabId));
     },
@@ -342,6 +349,7 @@ export function useFileOperations() {
       try {
         const affectedTabIds = collectAffectedOpenTabIds(files, openTabs, file);
         await deleteFile(file);
+        detachHistory(file);
         affectedTabIds.forEach((tabId) => closeTab(tabId));
         showNotification(
           t(settings.language, "notifications_permanentlyDeleted"),
@@ -402,6 +410,7 @@ export function useFileOperations() {
 
   const remapPathReferencesAfterMove = useCallback(
     (pathMap: Record<string, string>) => {
+      remapHistory(pathMap);
       remapEditorDocumentPaths(pathMap);
       useAppStore.setState((state) => buildTabPathRemapState(state, pathMap));
       migrateDraftBackupKeys(pathMap);
@@ -947,6 +956,7 @@ export function useFileOperations() {
       try {
         const affectedTabIds = collectAffectedOpenTabIds(files, openTabs, file);
         await deleteFile(file);
+        detachHistory(file);
         affectedTabIds.forEach((tabId) => closeTab(tabId));
         showNotification(
           t(settings.language, "notifications_deleted"),

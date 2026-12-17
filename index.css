@@ -30,22 +30,35 @@
 }
 
 /* 只隐藏滑块颜色，保留滚动条宽度和拖动区域。 */
-:is(.editor-pane-layout .cm-scroller, .preview-scroll-container)::-webkit-scrollbar {
+:is(
+  .editor-pane-layout .cm-scroller,
+  .preview-scroll-container
+)::-webkit-scrollbar {
   width: 9px;
   height: 0;
 }
 
-:is(.editor-pane-layout .cm-scroller, .preview-scroll-container)::-webkit-scrollbar-thumb {
+:is(
+  .editor-pane-layout .cm-scroller,
+  .preview-scroll-container
+)::-webkit-scrollbar-thumb {
   background-color: transparent;
   background-clip: padding-box;
   border-inline: 2px solid transparent;
 }
 
-:is(.editor-pane-layout .cm-scroller, .preview-scroll-container)[data-scrollbar-visible]::-webkit-scrollbar-thumb {
+:is(
+    .editor-pane-layout .cm-scroller,
+    .preview-scroll-container
+  )[data-scrollbar-visible]::-webkit-scrollbar-thumb {
   background-color: rgba(0, 0, 0, 0.5);
 }
 
-.dark :is(.editor-pane-layout .cm-scroller, .preview-scroll-container)[data-scrollbar-visible]::-webkit-scrollbar-thumb {
+.dark
+  :is(
+    .editor-pane-layout .cm-scroller,
+    .preview-scroll-container
+  )[data-scrollbar-visible]::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.48);
 }
 
@@ -330,6 +343,18 @@ html:not(.dark) .markdown-body:not(.preview-pane-document) {
 .excalidraw-pane .excalidraw {
   height: 100%;
   width: 100%;
+  background: var(--workspace-canvas);
+}
+
+/* 只合成默认画布底色，不改写场景或导出背景。深色模式下画布已由 Excalidraw 反色。 */
+.excalidraw-pane[data-workspace-background="true"] .excalidraw__canvas.static {
+  mix-blend-mode: darken;
+}
+
+.excalidraw-pane[data-workspace-background="true"]
+  .theme--dark
+  .excalidraw__canvas.static {
+  mix-blend-mode: lighten;
 }
 
 /*

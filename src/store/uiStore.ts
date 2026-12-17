@@ -53,6 +53,7 @@ export interface PendingDraftRestore {
 }
 
 export interface PendingAiResult {
+  insertion?: import("../services/documents/textDiff").TextEdit;
   source?: DocumentSessionToken;
   fileId: string;
   previousContent: string;
@@ -175,6 +176,8 @@ export const defaultSettings: AppSettings = {
   enableFolding: false,
   spellcheck: false,
   focusMode: false,
+  localHistoryEnabled: false,
+  inlineSmartTab: false,
   smartPunctuation: false,
   showIndentationGuides: false,
   convertHtmlOnPaste: true,
