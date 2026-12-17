@@ -1,11 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   applySimpleBlogPublishInput,
+  buildSimpleBlogPostUrl,
   extractSimpleBlogPublishDefaults,
   prepareSimpleBlogPublish,
   ensureSimpleBlogPublishBinding,
   validateSimpleBlogPublishSource,
 } from "./simpleBlogPublish";
+
+describe("Simple Blog 发布链接", () => {
+  it.each([
+    ["---\nslug: AI/Hello-World\n---\n# Note", "ai/hello-world"],
+    ["# Note", "note"],
+  ])("回写链接只将文章路径转为小写（%s）", (markdown, expected) => {
+    expect(
+      buildSimpleBlogPostUrl(
+        "https://example.com/MyBlog/",
+        markdown,
+        "Note.md",
+      ),
+    ).toBe(`https://example.com/MyBlog/posts/${expected}/`);
+  });
+});
 
 describe("Simple Blog 发布归属", () => {
   it.each([

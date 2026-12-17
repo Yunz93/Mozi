@@ -1,3 +1,4 @@
+import { recordSuccessfulSave } from "../services/documents/localHistory";
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useCallback, useRef } from "react";
 import { useAppStore, selectContent } from "../store/appStore";
@@ -232,6 +233,7 @@ export function useAutoSave(options: UseAutoSaveOptions = {}) {
 
       try {
         await writeDocumentFile(savePath, tabContent);
+        recordSuccessfulSave(savePath, tabContent, state, tabId);
         state.markAsSaved(tabId, tabContent);
         clearDraftBackup(tabId);
         void import("../services/vault/linkIndexEvents").then(
@@ -445,6 +447,14 @@ export function useAutoSave(options: UseAutoSaveOptions = {}) {
         await withErrorHandling(async () => {
           await fs.writeFile(savePath, contentToSave);
         }, "Auto-save failed");
+        recordSuccessfulSave(
+          savePath,
+          contentToSave,
+          stateAtStart,
+          tabId,
+          options?.trigger === "manual",
+          preparedContent !== currentContent ? currentContent : undefined,
+        );
 
         if (isSaveContextStale(generation, tabId, savePath)) {
           const latestState = useAppStore.getState();

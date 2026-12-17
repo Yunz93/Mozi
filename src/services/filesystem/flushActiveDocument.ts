@@ -1,3 +1,4 @@
+import { recordSuccessfulSave } from "../documents/localHistory";
 import { useAppStore } from "../../store/appStore";
 import { getFileSystem } from "../../types/filesystem";
 import { flushActiveEditorPendingChanges } from "../../utils/editorSelectionBridge";
@@ -26,6 +27,7 @@ export async function flushDocumentIfDirty(tabId: string): Promise<boolean> {
       }
       const fs = await getFileSystem();
       await fs.writeFile(savePath, content);
+      recordSuccessfulSave(savePath, content, state, tabId);
       state.markAsSaved(tabId, content);
       clearDraftBackup(tabId);
       void import("../vault/linkIndexEvents").then(

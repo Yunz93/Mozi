@@ -1580,10 +1580,16 @@
   max-width: 100%;
 }
 
+.editor-pane-layout[data-live-preview="true"] .cm-live-preview-video video {
+  display: block;
+  max-width: 100%;
+}
+
 /* Block widgets are siblings of `.cm-line`; inset them to the text column. */
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-callout,
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-mermaid,
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-note-embed,
+.editor-pane-layout[data-live-preview="true"] .cm-live-preview-video,
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-hr,
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-math.is-display,
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-math-display {

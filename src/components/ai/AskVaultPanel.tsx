@@ -35,9 +35,11 @@ import {
   renderAskVaultAnswerHtml,
 } from "../../utils/askVaultAnswerCitations";
 import {
+  flushActiveEditorPendingChanges,
   getActiveEditorSelection,
   requestEditorRangeFocus,
 } from "../../utils/editorSelectionBridge";
+import { captureDocumentSession } from "../../services/documents/sessionSnapshot";
 import { requestPreviewHeadingScroll } from "../../utils/previewNavigationBridge";
 import { requestVaultLinkIndexRebuild } from "../../services/vault/linkIndexEvents";
 import type { AskVaultCitation } from "../../types/vaultIndex";
@@ -92,7 +94,6 @@ export const AskVaultPanel: React.FC<AskVaultPanelProps> = ({
   const setPendingAiResult = useAppStore((s) => s.setPendingAiResult);
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const showNotification = useAppStore((s) => s.showNotification);
-  const fileContents = useAppStore((s) => s.fileContents);
   const linkIndexProgress = useAppStore((s) => s.linkIndexProgress);
   const chunkIndex = useAppStore((s) => s.chunkIndex);
   const semanticReady = useAppStore((s) => s.semanticReady);
@@ -579,35 +580,36 @@ export const AskVaultPanel: React.FC<AskVaultPanelProps> = ({
       showNotification(t("askVault_insertNeedsNote"), "info");
       return;
     }
-    const previous = fileContents[currentFilePath] ?? "";
-    const selection = getActiveEditorSelection();
-    let next: string;
+    flushActiveEditorPendingChanges();
+    const state = useAppStore.getState();
+    const source = captureDocumentSession(state);
+    const previous = state.fileContents[currentFilePath];
     if (
-      selection &&
-      selection.tabId === currentFilePath &&
-      selection.from !== selection.to
+      !source ||
+      source.documentId !== currentFilePath ||
+      previous === undefined
     ) {
-      next =
-        previous.slice(0, selection.from) +
-        answerMarkdown.trim() +
-        previous.slice(selection.to);
-    } else if (selection && selection.tabId === currentFilePath) {
-      next =
-        previous.slice(0, selection.from) +
-        `\n\n${answerMarkdown.trim()}\n` +
-        previous.slice(selection.from);
-    } else {
-      next = `${previous.trimEnd()}\n\n${answerMarkdown.trim()}\n`;
+      showNotification(t("askVault_insertNeedsNote"), "info");
+      return;
     }
+    const selection = getActiveEditorSelection();
+    const range = selection?.tabId === currentFilePath ? selection : null;
+    const from = range?.from ?? previous.trimEnd().length;
+    const to = range?.to ?? previous.length;
+    const insert =
+      range && from !== to
+        ? answerMarkdown.trim()
+        : `\n\n${answerMarkdown.trim()}\n`;
     setPendingAiResult({
       fileId: currentFilePath,
+      source,
       previousContent: previous,
-      newContent: next,
+      newContent: previous.slice(0, from) + insert + previous.slice(to),
+      insertion: { from, to, insert },
     });
   }, [
     answerMarkdown,
     currentFilePath,
-    fileContents,
     setPendingAiResult,
     showNotification,
     t,

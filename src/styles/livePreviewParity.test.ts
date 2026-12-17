@@ -10,7 +10,7 @@ describe("live preview / reading visual parity", () => {
 
   it("gives both document panes the same fixed-width scrollbar and thumb", () => {
     const css = readFileSync(resolve(process.cwd(), "index.css"), "utf8");
-    const documentPanes = String.raw`:is\(\.editor-pane-layout \.cm-scroller, \.preview-scroll-container\)`;
+    const documentPanes = String.raw`:is\(\s*\.editor-pane-layout\s+\.cm-scroller\s*,\s*\.preview-scroll-container\s*\)`;
 
     expect(css).toMatch(
       new RegExp(

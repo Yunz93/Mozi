@@ -1,3 +1,4 @@
+import { flushActiveEditorPendingChanges } from "../utils/editorSelectionBridge";
 import { captureDocumentSession } from "../services/documents/sessionSnapshot";
 import { useShallow } from "zustand/react/shallow";
 import { useCallback, useState } from "react";
@@ -231,16 +232,13 @@ function getDefaultWikiCategory(language: AppLanguage): string {
  * Encapsulates AI-powered content analysis and selection-based wiki generation.
  */
 export function useAIAnalyze() {
-  const { activeTabId, setAnalyzing, showNotification, setSettingsOpen } =
-    useAppStore(
-      useShallow((state) => ({
-        activeTabId: state.activeTabId,
-        setAnalyzing: state.setAnalyzing,
-        showNotification: state.showNotification,
-        setSettingsOpen: state.setSettingsOpen,
-      })),
-    );
-  const content = useAppStore(selectContent);
+  const { setAnalyzing, showNotification, setSettingsOpen } = useAppStore(
+    useShallow((state) => ({
+      setAnalyzing: state.setAnalyzing,
+      showNotification: state.showNotification,
+      setSettingsOpen: state.setSettingsOpen,
+    })),
+  );
   const [isAiEnhanceConfirmOpen, setAiEnhanceConfirmOpen] = useState(false);
   const [aiEnhanceStage, setAiEnhanceStage] = useState<AiEnhanceStage | null>(
     null,
@@ -266,10 +264,13 @@ export function useAIAnalyze() {
   }, []);
 
   const handleAIAnalyze = useCallback(async () => {
-    if (useAppStore.getState().isAnalyzing) return;
-    if (!content || !activeTabId) return;
+    flushActiveEditorPendingChanges();
+    const origin = useAppStore.getState();
+    const { activeTabId } = origin;
+    const content = selectContent(origin);
+    if (origin.isAnalyzing || !content || !activeTabId) return;
     // 准备配置期间也占用任务状态，避免重复点击发起多个增强请求。
-    const source = captureDocumentSession(useAppStore.getState());
+    const source = captureDocumentSession(origin);
     setAnalyzing(true);
     setAiEnhanceStage("preparing");
     let taskLanguage = useAppStore.getState().settings.language;
@@ -329,7 +330,7 @@ export function useAIAnalyze() {
       setAiEnhanceStage(null);
       setAnalyzing(false);
     }
-  }, [activeTabId, content, setAnalyzing, showNotification, setSettingsOpen]);
+  }, [setAnalyzing, showNotification, setSettingsOpen]);
 
   const handleGenerateWikiFromSelection = useCallback(
     async (selection: {

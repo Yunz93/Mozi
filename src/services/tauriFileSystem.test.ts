@@ -80,6 +80,17 @@ describe("TauriFileSystem encoding guard", () => {
     fs = new TauriFileSystem();
   });
 
+  it("为本地 MP4 预览生成 video/mp4 类型的对象 URL", async () => {
+    readBinaryFileMock.mockResolvedValueOnce(new Uint8Array([0, 1, 2]));
+    const url = await fs.getFileObjectUrl("/notes/clip.MP4");
+    try {
+      const response = await fetch(url);
+      expect(response.headers.get("content-type")).toBe("video/mp4");
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  });
+
   it("preserves the original file when atomic save fails instead of truncating it", async () => {
     const error = new Error("No space left on device");
     invokeMock.mockRejectedValueOnce(error);

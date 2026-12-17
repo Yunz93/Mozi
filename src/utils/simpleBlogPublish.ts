@@ -549,7 +549,10 @@ export function resolveSimpleBlogLinkSlug(
   markdownContent: string,
   postRelativePath: string,
 ): string {
-  return resolveSimpleBlogPublishSlug(markdownContent, postRelativePath);
+  return resolveSimpleBlogPublishSlug(
+    markdownContent,
+    postRelativePath,
+  ).toLowerCase();
 }
 
 export function buildSimpleBlogPostUrl(

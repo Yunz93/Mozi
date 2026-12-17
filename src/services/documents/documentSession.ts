@@ -8,7 +8,13 @@ import {
   isHtmlFile,
 } from "../../utils/fileTypes";
 import { getFileSystem } from "../../types/filesystem";
-import { flushActiveEditorPendingChanges } from "../../utils/editorSelectionBridge";
+import { isolateHistory } from "@codemirror/commands";
+import type { TextEdit } from "./textDiff";
+import {
+  flushActiveEditorPendingChanges,
+  getActiveEditorSelection,
+  getActiveEditorView,
+} from "../../utils/editorSelectionBridge";
 import { readDraftBackup, clearDraftBackup } from "../../utils/draftBackup";
 import { flushActiveDocumentIfDirty } from "../filesystem/flushActiveDocument";
 import {
@@ -215,6 +221,7 @@ export async function openDocumentSession(
 
 /** Apply a reviewed external edit only to its original, still-open document. */
 export function applyDocumentSessionEdit(input: {
+  edits?: readonly TextEdit[];
   fileId: string;
   content: string;
   previousContent?: string;
@@ -236,6 +243,26 @@ export function applyDocumentSessionEdit(input: {
     session.content !== input.previousContent
   )
     return false;
+  // 仅审阅提交走编辑器事务，草稿恢复等原有调用仍沿用原路径。
+  const view = input.edits && getActiveEditorView();
+  if (view) {
+    if (
+      getActiveEditorSelection()?.tabId !== input.fileId ||
+      view.state.readOnly ||
+      view.composing ||
+      view.state.doc.toString() !== session.content
+    )
+      return false;
+    const transaction = view.state.update({
+      changes: input.edits,
+      annotations: isolateHistory.of("full"),
+      scrollIntoView: false,
+    });
+    if (transaction.newDoc.toString() !== input.content) return false;
+    view.dispatch(transaction);
+    flushActiveEditorPendingChanges();
+    return true;
+  }
   state.setContentForFile(input.fileId, input.content);
   return true;
 }

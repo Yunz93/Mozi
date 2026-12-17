@@ -11,11 +11,13 @@ import { Prec } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import { hasSkipAncestor } from "../livePreview/shared";
 import { livePreviewCaretAnchoringEnabled } from "../livePreview/caretAnchor";
+import { inlineSmartTabEnabled } from "../behavior/inlineTab";
 import { isEditorImeComposing } from "../behavior/imeGuard";
 import { useAppStore } from "../../../store/appStore";
 
 export interface WritingPreferences {
   focusMode?: boolean;
+  inlineSmartTab?: boolean;
   smartPunctuation?: boolean;
 }
 
@@ -152,6 +154,7 @@ export function createWritingExperience(
   preferences: WritingPreferences,
 ): Extension {
   return [
+    inlineSmartTabEnabled.of(preferences.inlineSmartTab === true),
     writingPreferences.of(preferences),
     EditorView.editorAttributes.of((view) => ({
       "data-writing-focus": view.state.facet(writingPreferences).focusMode

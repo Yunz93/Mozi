@@ -1,3 +1,4 @@
+import { remapHistory } from "../services/documents/localHistory";
 import { useEffect } from "react";
 import { useAppStore } from "../store/appStore";
 import {
@@ -80,6 +81,7 @@ export function useKnowledgeBaseWatch(
           state.openTabs,
         );
         if (Object.keys(pathRemaps).length > 0) {
+          remapHistory(pathRemaps, rootFolderPath);
           remapEditorDocumentPaths(pathRemaps);
           useAppStore.setState((current) =>
             buildTabPathRemapState(current, pathRemaps),

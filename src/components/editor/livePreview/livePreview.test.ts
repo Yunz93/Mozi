@@ -636,6 +636,41 @@ describe("live preview hide formatting", () => {
     expect(widgetCount).toBe(1);
   });
 
+  it("MP4 嵌入使用视频控件，光标移入时显示原文", () => {
+    const embed = "![[media/clip.MP4|320]]";
+    const doc = `${embed}\n\n正文`;
+    const path = "/vault/media/clip.MP4";
+    const getFileContent = vi.fn().mockResolvedValue("ftypisom");
+    const context = livePreviewContextFacet.of({
+      sourceFilePath: "/vault/note.md",
+      rootFolderPath: "/vault",
+      files: [{ id: path, path, name: "clip.MP4", type: "file" }],
+      getFileContent,
+    });
+    const initial = mount(doc, doc.length, [context]);
+    expect(collectWikiAsyncJobs(initial.state)).toMatchObject([
+      { kind: "video", pathHint: path },
+    ]);
+
+    rememberCachedPreviewImageSrc(path, "/vault/note.md", "blob:clip");
+    try {
+      const view = mount(doc, doc.length, [context, livePreviewWiki]);
+      const video = view.dom.querySelector("video");
+      expect(video?.getAttribute("src")).toBe("blob:clip");
+      expect(video?.controls).toBe(true);
+      expect(video?.style.width).toBe("320px");
+      expect(view.dom.querySelector(".cm-live-preview-note-embed")).toBeNull();
+      expect(view.state.selection.main.anchor).toBe(doc.length);
+      view.dispatch({ selection: { anchor: 3 } });
+      expect(view.dom.querySelector("video")).toBeNull();
+      expect(view.contentDOM.textContent).toContain(embed);
+      expect(getFileContent).not.toHaveBeenCalled();
+    } finally {
+      invalidateCachedPreviewImageSrc(path);
+      clearLivePreviewWikiCaches();
+    }
+  });
+
   it.each(["board.excalidraw", "board.excalidraw.md"])(
     "画板引用 %s 不进入笔记转译，光标移回时仍可编辑原文",
     async (name) => {

@@ -21,6 +21,7 @@ import {
   getLeadingIndent,
   removeIndentUnit,
 } from "./core";
+import { moveAcrossInlineFormat } from "./inlineTab";
 import { buildQuotePrefix, buildQuoteRaw } from "./quotes";
 import {
   parseListItem,
@@ -354,6 +355,8 @@ export function createHandleSmartTab(
       return cmd({ state, dispatch }) ?? false;
     }
 
+    if (moveAcrossInlineFormat(state, dispatch, 1)) return true;
+
     // 普通文本：有选区时按行首缩进，避免整段替换为一段空格
     if (hasExpandedSelection) {
       return updateSelectedLines(
@@ -429,6 +432,8 @@ export function createHandleSmartShiftTab(
       });
       return cmd({ state, dispatch }) ?? false;
     }
+
+    if (moveAcrossInlineFormat(state, dispatch, -1)) return true;
 
     // 普通文本
     const handled = updateSelectedLines(state, dispatch, (lineText) => {
