@@ -989,6 +989,7 @@ export function isLivePreviewRevealCurrent(generation: number): boolean {
 export function scheduleLivePreviewReveal(
   view: EditorView,
   apply: (generation: number) => void,
+  delay = 0,
 ): number {
   const generation = ++livePreviewRevealGeneration;
   const sourceDoc = view.state.doc;
@@ -1005,7 +1006,7 @@ export function scheduleLivePreviewReveal(
     )
       return;
     apply(generation);
-  }, 0);
+  }, delay);
   return generation;
 }
 
@@ -1265,6 +1266,9 @@ export function bindLivePreviewClickToReveal(
     (event) => {
       event.preventDefault();
       event.stopPropagation();
+      // 第二次按下已取消首次展开，保留图片节点供双击菜单使用。
+      if (event.detail > 1) return;
+      const sourceSelection = view.state.selection;
       const sourceDoc = view.state.doc;
       const applyIfCurrent = (generation: number) => {
         if (
@@ -1275,21 +1279,26 @@ export function bindLivePreviewClickToReveal(
           return;
         apply(generation);
       };
-      scheduleLivePreviewReveal(view, (generation) => {
-        if (view.dom.isConnected) view.focus();
-        invokeLivePreviewRevealApply(view, generation, applyIfCurrent);
-        const reassert = () => {
+      scheduleLivePreviewReveal(
+        view,
+        (generation) => {
+          if (!view.state.selection.eq(sourceSelection)) return;
+          if (view.dom.isConnected) view.focus();
           invokeLivePreviewRevealApply(view, generation, applyIfCurrent);
-        };
-        // Wait for the replace widget to drop (layout) and for CM to finish
-        // its own frame/selection flush. Dispatching from rAF itself can nest
-        // inside an in-progress EditorView.update.
-        requestAnimationFrame(() => {
+          const reassert = () => {
+            invokeLivePreviewRevealApply(view, generation, applyIfCurrent);
+          };
+          // Wait for the replace widget to drop (layout) and for CM to finish
+          // its own frame/selection flush. Dispatching from rAF itself can nest
+          // inside an in-progress EditorView.update.
           requestAnimationFrame(() => {
-            window.setTimeout(reassert, 0);
+            requestAnimationFrame(() => {
+              window.setTimeout(reassert, 0);
+            });
           });
-        });
-      });
+        },
+        event.detail === 1 ? 320 : 0,
+      );
     },
     true,
   );

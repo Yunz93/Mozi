@@ -36,6 +36,7 @@ import {
   parseWikiLinkReference,
   resolveWikiLinkFile,
 } from "../../../utils/wikiLinks";
+import { isLocalAttachment } from "./attachments";
 import { livePreviewWikiQueue } from "./asyncQueue";
 import { livePreviewContextFacet } from "./context";
 import { bindLivePreviewWidgetModClick } from "./clickableLinks";
@@ -145,6 +146,7 @@ class WikiImageWidget extends WidgetType {
   toDOM(view: EditorView) {
     const wrap = document.createElement("span");
     wrap.className = "cm-live-preview-image-wrap cm-live-preview-wiki-embed";
+    wrap.dataset.attachmentTarget = parseWikiLinkReference(this.rawSrc).path;
     wrap.dataset.mpImageLength = String(this.to - this.from);
     wrap.setAttribute("contenteditable", "false");
     wrap.title = `![[${this.rawSrc}]]`;
@@ -195,6 +197,7 @@ class WikiVideoWidget extends WidgetType {
   constructor(
     readonly label: string,
     readonly src: string | null,
+    readonly target: string,
     readonly width?: number,
     readonly height?: number,
   ) {
@@ -205,6 +208,7 @@ class WikiVideoWidget extends WidgetType {
     return (
       this.label === other.label &&
       this.src === other.src &&
+      this.target === other.target &&
       this.width === other.width &&
       this.height === other.height
     );
@@ -213,6 +217,7 @@ class WikiVideoWidget extends WidgetType {
   toDOM(view: EditorView) {
     const wrap = document.createElement("div");
     wrap.className = "cm-live-preview-video";
+    wrap.dataset.attachmentTarget = this.target;
     wrap.contentEditable = "false";
     const fallback = () => {
       wrap.textContent = this.label;
@@ -498,6 +503,7 @@ export function collectWikiAsyncJobs(
       continue;
     }
 
+    if (isLocalAttachment(matched?.name ?? parsed.path)) continue;
     const noteKey = noteEmbedCacheKey(
       ctx.sourceFilePath,
       matched?.path ?? null,
@@ -611,6 +617,7 @@ export function buildWikiDecorations(
               widget: new WikiVideoWidget(
                 parsed.displayText,
                 resolvedSrc,
+                parsed.path,
                 parsed.embedSize?.width,
                 parsed.embedSize?.height,
               ),
@@ -634,6 +641,24 @@ export function buildWikiDecorations(
               parsed.embedSize?.width,
               parsed.embedSize?.height,
               failed,
+            ),
+          }),
+        );
+        lastTo = range.to;
+        continue;
+      }
+
+      // 普通附件只显示文件链接，避免把二进制内容当成笔记读取。
+      if (isLocalAttachment(matched?.name ?? parsed.path)) {
+        builder.add(
+          range.from,
+          range.to,
+          Decoration.replace({
+            widget: new WikiLinkWidget(
+              parsed.displayText,
+              parsed.target,
+              Boolean(matched),
+              range.from,
             ),
           }),
         );

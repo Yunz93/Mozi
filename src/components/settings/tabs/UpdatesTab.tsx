@@ -17,6 +17,7 @@ import {
   type UpdateDownloadEvent,
 } from "../../../services/updaterService";
 import { UsageStatisticsPreference } from "../UsageStatisticsPreference";
+import { ReleaseNotes } from "../../ReleaseNotes";
 import { UpdateProgressPanel } from "../UpdateProgressPanel";
 import {
   INITIAL_UPDATE_DOWNLOAD_PROGRESS,
@@ -436,9 +437,10 @@ export const UpdatesTab: React.FC<SettingsTabProps> = ({
                     <p className="text-[11px] uppercase tracking-[0.2em] text-gray-400">
                       {t("settings_updatesReleaseNotes")}
                     </p>
-                    <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap rounded-2xl bg-white px-4 py-4 text-xs leading-6 text-gray-700 dark:bg-black/20 dark:text-gray-200">
-                      {updateBody}
-                    </pre>
+                    <ReleaseNotes
+                      body={updateBody}
+                      className="mt-3 max-h-48 overflow-auto rounded-2xl bg-white p-4 dark:bg-black/20"
+                    />
                   </div>
                 )}
               </div>
