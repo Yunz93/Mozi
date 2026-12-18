@@ -107,6 +107,7 @@ class MarkdownImageWidget extends WidgetType {
     wrap.className = "cm-live-preview-image-wrap";
     wrap.setAttribute("contenteditable", "false");
     wrap.title = this.rawSrc;
+    wrap.dataset.attachmentTarget = this.rawSrc;
     wrap.dataset.mpImageLength = String(this.to - this.from);
 
     const img = document.createElement("img");

@@ -68,6 +68,11 @@ import {
 } from "../../utils/attachmentResolver";
 import { buildWikiPreviewMarkup } from "../../utils/wikiPreviewMarkup";
 import { posAtClientPoint } from "./livePreview/shared";
+import { LiveCopyMenu } from "./LiveCopyMenu";
+import {
+  isLocalAttachment,
+  openLocalAttachment,
+} from "./livePreview/attachments";
 import { LiveSourceToggle } from "./LiveSourceToggle";
 import { ImagePropertiesDialog } from "./ImagePropertiesDialog";
 import { isPreviewVisibleMode } from "../../utils/viewMode";
@@ -373,6 +378,28 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
       [closeSelectionMenu, onGenerateWikiFromSelection],
     );
 
+    const openAttachment = useCallback(
+      (target: string) => {
+        const path = target.split(/[?#]/, 1)[0];
+        if (!liveWidgetsOn || !isLocalAttachment(path)) return false;
+        void openLocalAttachment(
+          { files, rootFolderPath, sourceFilePath: currentFilePath },
+          path,
+        ).catch(() =>
+          showNotification(t("editor_openAttachmentFailed"), "error"),
+        );
+        return true;
+      },
+      [
+        currentFilePath,
+        files,
+        liveWidgetsOn,
+        rootFolderPath,
+        showNotification,
+        t,
+      ],
+    );
+
     // CodeMirror hook
     const livePreviewContext = useMemo(
       () => ({
@@ -385,11 +412,13 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
         markdownStylePreset: settings.markdownStylePreset,
         highlighter: highlighter ?? null,
         onOpenWiki: (wikiTarget: string) => {
+          if (openAttachment(wikiTarget)) return;
           void wikiNavigationRef.current.navigateToWikilink(wikiTarget);
         },
         onOpenLink: async (href: string) => {
           const trimmed = href.trim();
           if (!trimmed) return;
+          if (openAttachment(trimmed)) return;
           if (hasUriScheme(trimmed) || trimmed.startsWith("//")) {
             await openExternalUrl(trimmed);
             return;
@@ -420,6 +449,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
         currentFilePath,
         rootFolderPath,
         files,
+        openAttachment,
         drawingEmbedRevision,
         settings.themeMode,
         language,
@@ -1064,6 +1094,10 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
               );
             })()}
           </div>
+        )}
+
+        {liveWidgetsOn && codeMirror.view && (
+          <LiveCopyMenu key={activeTabId} view={codeMirror.view} />
         )}
 
         {selectionMenu &&

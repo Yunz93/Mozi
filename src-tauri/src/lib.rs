@@ -934,6 +934,7 @@ pub fn run() {
             sidebar::sidebar_start_file_drag,
             delete_path_recursively,
             reveal_in_explorer,
+            open_local_attachment,
             copy_sample_notes,
             publishing::publish_simple_blog,
             publishing::check_simple_blog_connection,
@@ -1468,6 +1469,37 @@ fn delete_path_recursively_at(path: &str, security_state: &SecurityState) -> Res
         fs::remove_file(&entry_path)
     };
     result.map_err(|e| format!("Failed to delete entry {}: {}", path, e))
+}
+
+#[tauri::command]
+async fn open_local_attachment(path: String, app: tauri::AppHandle) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let canonical = canonicalize_existing_path(&path)?;
+        ensure_path_allowed(app.state::<SecurityState>().inner(), &canonical)?;
+        // 只向系统交付授权目录内的普通附件，避免通过笔记链接启动程序或脚本。
+        let extension = canonical
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let allowed = concat!(
+            "png jpg jpeg gif webp svg bmp ico avif heic heif tiff tif ",
+            "pdf txt log text csv tsv rtf doc docx odt pages xls xlsx ods numbers ",
+            "ppt pptx odp key epub html htm zip rar 7z tar gz tgz bz2 xz lz4 zst ",
+            "mp3 wav flac aac ogg m4a wma opus aiff alac mp4 webm mkv mov avi m4v wmv mpeg mpg ogv"
+        );
+        if !canonical.is_file() || !allowed.split_ascii_whitespace().any(|ext| ext == extension) {
+            return Err("Unsupported attachment".into());
+        }
+
+        use tauri_plugin_shell::ShellExt;
+        #[allow(deprecated)]
+        app.shell()
+            .open(canonical.to_string_lossy(), None)
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| format!("Failed to join attachment task: {e}"))?
 }
 
 /// Must stay `async`: this waits for a child process (`open` / `explorer` /

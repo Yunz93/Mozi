@@ -114,6 +114,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { KnowledgeBaseOnboarding } from "./components/KnowledgeBaseOnboarding";
 import { KnowledgeBaseLoadingScreen } from "./components/KnowledgeBaseLoadingScreen";
+import { WhatsNewDialog } from "./components/WhatsNewDialog";
 import { AppDialogs } from "./components/AppDialogs";
 import {
   getCurrentAppWindowLabel,
@@ -364,10 +365,17 @@ const App: React.FC = () => {
                 await openPathInNewAppWindow(path);
                 continue;
               } catch (error) {
-                console.warn("Failed to create a separate document window; opening in current window:", error);
-                showNotification(t("notifications_openInNewWindowFailed", {
-                  error: error instanceof Error ? error.message : String(error),
-                }), "warning");
+                console.warn(
+                  "Failed to create a separate document window; opening in current window:",
+                  error,
+                );
+                showNotification(
+                  t("notifications_openInNewWindowFailed", {
+                    error:
+                      error instanceof Error ? error.message : String(error),
+                  }),
+                  "warning",
+                );
               }
             }
           }
@@ -757,7 +765,13 @@ const App: React.FC = () => {
         onWarning: (directory, error) => {
           if (controller.signal.aborted || warningShown) return;
           warningShown = true;
-          showNotification(t("notifications_knowledgeBaseScanWarning", { path: directory, error }), "warning");
+          showNotification(
+            t("notifications_knowledgeBaseScanWarning", {
+              path: directory,
+              error,
+            }),
+            "warning",
+          );
         },
       });
     } finally {
@@ -766,13 +780,7 @@ const App: React.FC = () => {
         setScanningDirectory("");
       }
     }
-  }, [
-    forceSave,
-    openKnowledgeBase,
-    rootFolderPath,
-    showNotification,
-    t,
-  ]);
+  }, [forceSave, openKnowledgeBase, rootFolderPath, showNotification, t]);
 
   const handleOpenPublishDialog = useCallback(() => {
     if (isNonMarkdownWorkspaceFile) {
@@ -1207,14 +1215,24 @@ const App: React.FC = () => {
     ) : null;
 
   const directoryScanOverlay = scanningDirectory ? (
-    <div role="status" aria-live="polite" className="fixed inset-0 z-[260] flex items-center justify-center bg-black/40 p-6">
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-[260] flex items-center justify-center bg-black/40 p-6"
+    >
       <div className="w-full max-w-lg rounded-xl bg-[var(--workspace-menu)] p-6 shadow-xl">
         <p className="font-semibold">{t("app_scanningKnowledgeBase")}</p>
         <p className="mt-2 break-all text-xs opacity-70">{scanningDirectory}</p>
-        <button type="button" className="mt-4 rounded-lg border border-current/20 px-4 py-2" onClick={() => {
-          activeDirectoryScanRef.current?.abort();
-          setScanningDirectory("");
-        }}>{t("common_cancel")}</button>
+        <button
+          type="button"
+          className="mt-4 rounded-lg border border-current/20 px-4 py-2"
+          onClick={() => {
+            activeDirectoryScanRef.current?.abort();
+            setScanningDirectory("");
+          }}
+        >
+          {t("common_cancel")}
+        </button>
       </div>
     </div>
   ) : null;
@@ -1229,7 +1247,10 @@ const App: React.FC = () => {
     );
   }
 
-  if (shouldShowKnowledgeBaseOnboarding && !settings.skipKnowledgeBaseOnboarding) {
+  if (
+    shouldShowKnowledgeBaseOnboarding &&
+    !settings.skipKnowledgeBaseOnboarding
+  ) {
     return (
       <div
         className="workspace-root"
@@ -1239,13 +1260,18 @@ const App: React.FC = () => {
           uiScaleStyle={uiScaleStyle}
           uiFontFamily={uiFontFamily}
           onOpen={handleSwitchKnowledgeBase}
-          onOpenFile={() => { void openFile(); }}
+          onOpenFile={() => {
+            void openFile();
+          }}
           onSkip={() => updateSettings({ skipKnowledgeBaseOnboarding: true })}
         />
         {taskPanel}
         {directoryScanOverlay}
         {notification ? (
-          <div role="status" className="fixed bottom-6 right-6 z-[250] max-w-md rounded-lg border border-current/20 bg-[var(--workspace-menu)] p-4 shadow-lg">
+          <div
+            role="status"
+            className="fixed bottom-6 right-6 z-[250] max-w-md rounded-lg border border-current/20 bg-[var(--workspace-menu)] p-4 shadow-lg"
+          >
             {notification.msg}
           </div>
         ) : null}
@@ -1268,6 +1294,17 @@ const App: React.FC = () => {
         className={`workspace-root flex h-screen flex-col overflow-hidden text-sm${isFocusModeActive ? " is-focus-mode" : ""}`}
         style={{ ...uiScaleStyle, fontFamily: uiFontFamily }}
       >
+        <WhatsNewDialog
+          ready={
+            settingsHydrated &&
+            hasResolvedStartupKnowledgeBase &&
+            !scanningDirectory &&
+            !taskPopoverBlocked &&
+            !isTaskCalendarOpen &&
+            !isSearchBarOpen &&
+            !isFocusModeActive
+          }
+        />
         {directoryScanOverlay}
         {(() => {
           const isMac =

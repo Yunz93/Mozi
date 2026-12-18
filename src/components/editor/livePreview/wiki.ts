@@ -23,7 +23,7 @@ import {
   createAttachmentResolverContext,
   resolveAttachmentTarget,
 } from "../../../utils/attachmentResolver";
-import { isImageAttachment } from "../preview/previewMedia";
+import { isImageAttachment, isVideoAttachment } from "../preview/previewMedia";
 import { isExcalidrawFileName } from "../../../utils/excalidrawDocument";
 import {
   isUsablePreviewDisplaySrc,
@@ -36,6 +36,7 @@ import {
   parseWikiLinkReference,
   resolveWikiLinkFile,
 } from "../../../utils/wikiLinks";
+import { isLocalAttachment } from "./attachments";
 import { livePreviewWikiQueue } from "./asyncQueue";
 import { livePreviewContextFacet } from "./context";
 import { bindLivePreviewWidgetModClick } from "./clickableLinks";
@@ -145,6 +146,7 @@ class WikiImageWidget extends WidgetType {
   toDOM(view: EditorView) {
     const wrap = document.createElement("span");
     wrap.className = "cm-live-preview-image-wrap cm-live-preview-wiki-embed";
+    wrap.dataset.attachmentTarget = parseWikiLinkReference(this.rawSrc).path;
     wrap.dataset.mpImageLength = String(this.to - this.from);
     wrap.setAttribute("contenteditable", "false");
     wrap.title = `![[${this.rawSrc}]]`;
@@ -183,6 +185,59 @@ class WikiImageWidget extends WidgetType {
 
     bindLivePreviewClickToRevealRange(view, wrap, this.from, this.to);
 
+    return wrap;
+  }
+
+  ignoreEvent() {
+    return true;
+  }
+}
+
+class WikiVideoWidget extends WidgetType {
+  constructor(
+    readonly label: string,
+    readonly src: string | null,
+    readonly target: string,
+    readonly width?: number,
+    readonly height?: number,
+  ) {
+    super();
+  }
+
+  eq(other: WikiVideoWidget) {
+    return (
+      this.label === other.label &&
+      this.src === other.src &&
+      this.target === other.target &&
+      this.width === other.width &&
+      this.height === other.height
+    );
+  }
+
+  toDOM(view: EditorView) {
+    const wrap = document.createElement("div");
+    wrap.className = "cm-live-preview-video";
+    wrap.dataset.attachmentTarget = this.target;
+    wrap.contentEditable = "false";
+    const fallback = () => {
+      wrap.textContent = this.label;
+      bindLivePreviewWidgetCaretAtDom(view, wrap);
+    };
+    if (this.src) {
+      const video = document.createElement("video");
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.setAttribute("aria-label", this.label);
+      if (this.width) video.style.width = `${this.width}px`;
+      if (this.height) video.style.height = `${this.height}px`;
+      video.addEventListener("error", fallback, { once: true });
+      video.src = this.src;
+      wrap.appendChild(video);
+    } else {
+      fallback();
+    }
+    bindLivePreviewWidgetResizeMeasure(view, wrap);
     return wrap;
   }
 
@@ -372,10 +427,20 @@ export function livePreviewWikiCacheStatsForTest(): {
 }
 
 export interface WikiAsyncJob {
-  kind: "image" | "note";
+  kind: "image" | "video" | "note";
   cacheKey: string;
   pathHint: string | null;
   raw: string;
+}
+
+function wikiMediaKind(
+  parsed: ReturnType<typeof parseWikiLinkReference>,
+  name?: string,
+) {
+  const candidates = [parsed.path, parsed.target, name ?? ""];
+  if (candidates.some(isVideoAttachment)) return "video";
+  if (candidates.some(isImageAttachment)) return "image";
+  return null;
 }
 
 /** Collect wiki async jobs without building decorations (single-scan helper). */
@@ -414,12 +479,8 @@ export function collectWikiAsyncJobs(
       ctx.sourceFilePath,
     );
     if (isExcalidrawFileName(matched?.name ?? parsed.path)) continue;
-    const looksLikeImage =
-      isImageAttachment(parsed.path) ||
-      isImageAttachment(parsed.target) ||
-      (matched ? isImageAttachment(matched.name) : false);
-
-    if (looksLikeImage) {
+    const kind = wikiMediaKind(parsed, matched?.name);
+    if (kind) {
       const key = cacheKeyFor(ctx.sourceFilePath, range.raw);
       const pathHint = matched?.path ?? (parsed.path || parsed.target);
       if (
@@ -434,7 +495,7 @@ export function collectWikiAsyncJobs(
         continue;
       }
       jobs.push({
-        kind: "image",
+        kind,
         cacheKey: key,
         pathHint: matched?.path ?? (parsed.path || parsed.target),
         raw: range.raw,
@@ -442,6 +503,7 @@ export function collectWikiAsyncJobs(
       continue;
     }
 
+    if (isLocalAttachment(matched?.name ?? parsed.path)) continue;
     const noteKey = noteEmbedCacheKey(
       ctx.sourceFilePath,
       matched?.path ?? null,
@@ -535,12 +597,8 @@ export function buildWikiDecorations(
         continue;
       }
 
-      const looksLikeImage =
-        isImageAttachment(parsed.path) ||
-        isImageAttachment(parsed.target) ||
-        (matched ? isImageAttachment(matched.name) : false);
-
-      if (looksLikeImage) {
+      const kind = wikiMediaKind(parsed, matched?.name);
+      if (kind) {
         const key = cacheKeyFor(ctx.sourceFilePath, range.raw);
         const pathHint = matched?.path ?? (parsed.path || parsed.target);
         const resolvedSrc = resolveLivePreviewCachedImageSrc(
@@ -550,6 +608,25 @@ export function buildWikiDecorations(
           ctx.sourceFilePath,
         );
         const failed = !resolvedSrc && wikiImageFailedCache.has(key);
+
+        if (kind === "video") {
+          builder.add(
+            range.from,
+            range.to,
+            Decoration.replace({
+              widget: new WikiVideoWidget(
+                parsed.displayText,
+                resolvedSrc,
+                parsed.path,
+                parsed.embedSize?.width,
+                parsed.embedSize?.height,
+              ),
+              block: true,
+            }),
+          );
+          lastTo = range.to;
+          continue;
+        }
 
         builder.add(
           range.from,
@@ -564,6 +641,24 @@ export function buildWikiDecorations(
               parsed.embedSize?.width,
               parsed.embedSize?.height,
               failed,
+            ),
+          }),
+        );
+        lastTo = range.to;
+        continue;
+      }
+
+      // 普通附件只显示文件链接，避免把二进制内容当成笔记读取。
+      if (isLocalAttachment(matched?.name ?? parsed.path)) {
+        builder.add(
+          range.from,
+          range.to,
+          Decoration.replace({
+            widget: new WikiLinkWidget(
+              parsed.displayText,
+              parsed.target,
+              Boolean(matched),
+              range.from,
             ),
           }),
         );
@@ -727,7 +822,7 @@ const wikiAsyncPlugin = ViewPlugin.fromClass(
     }
 
     private enqueueJob(view: EditorView, job: WikiAsyncJob) {
-      if (job.kind === "image") {
+      if (job.kind !== "note") {
         const pathHint = job.pathHint ?? job.raw;
         livePreviewWikiQueue.enqueue(job.cacheKey, async () => {
           const ctx = view.state.facet(livePreviewContextFacet);

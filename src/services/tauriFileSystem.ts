@@ -96,6 +96,7 @@ export class TauriFileSystem implements IFileSystem {
     if (normalized.endsWith(".svg")) return "image/svg+xml";
     if (normalized.endsWith(".bmp")) return "image/bmp";
     if (normalized.endsWith(".avif")) return "image/avif";
+    if (/\.(mp4|m4v)$/.test(normalized)) return "video/mp4";
     if (normalized.endsWith(".pdf")) return "application/pdf";
     return "application/octet-stream";
   }
