@@ -17,6 +17,7 @@ import type { MarkdownStylePreset, OrderedListMode, ThemeMode } from "../types";
 import { LRUCache, hashContent } from "./performance";
 import {
   FENCE_OPEN_RE,
+  isClosingFenceLine,
   normalizeMarkdownTablesForRender,
 } from "./markdownTableNormalize";
 import {
@@ -628,12 +629,7 @@ function mapOutsideFencedBlocks(
 
     if (fenceMarker) {
       out.push(line);
-      const match = line.match(FENCE_OPEN_RE);
-      if (
-        match &&
-        match[2][0] === fenceMarker[0] &&
-        match[2].length >= fenceMarker.length
-      ) {
+      if (isClosingFenceLine(line, fenceMarker)) {
         fenceMarker = "";
       }
       i += 1;

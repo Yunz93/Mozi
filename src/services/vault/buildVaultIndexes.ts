@@ -1,3 +1,7 @@
+import type {
+  LinkIndexSnapshot,
+  ChunkIndexSnapshot,
+} from "../../types/vaultIndex";
 import type { FileNode } from "../../types";
 import { pathMatchesAnyGlob } from "../../utils/pathGlob";
 import { toForwardSlashes } from "../../utils/pathHelpers";
@@ -10,6 +14,8 @@ import { chunkMarkdownFile } from "./chunkService";
  * semantic exclude globs apply only to the chunk consumer, as before.
  */
 export async function buildVaultIndexes(options: {
+  previousLinks?: LinkIndexSnapshot | null;
+  previousChunks?: ChunkIndexSnapshot | null;
   files: FileNode[];
   vaultRoot: string;
   readFile: (path: string) => Promise<string>;
@@ -18,6 +24,11 @@ export async function buildVaultIndexes(options: {
   excludeGlobs?: string[];
 }) {
   const chunkIndex = createEmptyChunkIndex(options.vaultRoot);
+  const failures: Record<string, string> = {};
+  const previous =
+    options.previousChunks?.vaultRoot === chunkIndex.vaultRoot
+      ? options.previousChunks.byPath
+      : undefined;
   const linkIndex = await buildFullLinkIndex({
     ...options,
     readFile: async (rawPath) => {
@@ -34,7 +45,7 @@ export async function buildVaultIndexes(options: {
       try {
         content = await options.readFile(rawPath);
       } catch (error) {
-        if (includeChunks) chunkIndex.byPath[path] = [];
+        if (includeChunks) chunkIndex.byPath[path] = previous?.[path] ?? [];
         throw error; // The link consumer retains its existing per-file error behavior.
       }
       if (includeChunks) {
@@ -44,13 +55,16 @@ export async function buildVaultIndexes(options: {
             vaultRoot: options.vaultRoot,
             content,
           });
-        } catch {
-          chunkIndex.byPath[path] = [];
+        } catch (error) {
+          failures[path] = String(error);
+          chunkIndex.byPath[path] = previous?.[path] ?? [];
         }
       }
       return content;
     },
   });
+  if (Object.keys(failures).length)
+    linkIndex.failures = { ...linkIndex.failures, ...failures };
   chunkIndex.builtAt = Date.now();
   return { linkIndex, chunkIndex };
 }

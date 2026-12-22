@@ -65,12 +65,14 @@ export async function buildFullLinkIndex(options: {
   vaultRoot: string;
   readFile: (path: string) => Promise<string>;
   onProgress?: (done: number, total: number, currentPath: string) => void;
+  previousLinks?: LinkIndexSnapshot | null;
   shouldCancel?: () => boolean;
 }): Promise<LinkIndexSnapshot> {
   const { files, vaultRoot, readFile, onProgress, shouldCancel } = options;
   const paths = listMarkdownPaths(files);
   const outbounds: Record<string, WikiOutboundLink[]> = {};
 
+  const failures: Record<string, string> = {};
   let cursor = 0;
   let done = 0;
   const worker = async () => {
@@ -87,8 +89,10 @@ export async function buildFullLinkIndex(options: {
           files,
           vaultRoot,
         );
-      } catch {
-        // One unreadable note must not abort the rest of the vault.
+      } catch (error) {
+        failures[path] = String(error);
+        if (options.previousLinks?.vaultRoot === vaultRoot)
+          outbounds[path] = options.previousLinks.outbounds[path] ?? [];
       }
       done += 1;
     }
@@ -103,6 +107,7 @@ export async function buildFullLinkIndex(options: {
     vaultRoot: normalizePath(vaultRoot),
     builtAt: Date.now(),
     outbounds,
+    ...(Object.keys(failures).length ? { failures } : {}),
     ...derived,
   };
 }
@@ -133,6 +138,7 @@ export async function updateFilesInIndex(options: {
     ),
   );
 
+  const failures = { ...snapshot.failures };
   for (const rawPath of paths) {
     const path = normalizePath(rawPath);
     if (!indexablePaths.has(path)) continue;
@@ -147,8 +153,9 @@ export async function updateFilesInIndex(options: {
         files,
         vaultRoot,
       );
-    } catch {
-      outbounds[path] = [];
+    } catch (error) {
+      failures[path] = String(error);
+      outbounds[path] ??= [];
     }
   }
 
@@ -167,6 +174,7 @@ export async function updateFilesInIndex(options: {
   const derived = rebuildDerivedMaps(outbounds);
   return {
     ...snapshot,
+    failures,
     vaultRoot: normalizePath(vaultRoot),
     builtAt: Date.now(),
     outbounds,
@@ -218,13 +226,16 @@ export function removeFilesFromIndex(
   paths: string[],
 ): LinkIndexSnapshot {
   const removeSet = new Set(paths.map(normalizePath));
+  const failures = { ...snapshot.failures };
   const outbounds = { ...snapshot.outbounds };
   for (const path of removeSet) {
     delete outbounds[path];
+    delete failures[path];
   }
   const derived = rebuildDerivedMaps(outbounds);
   return {
     ...snapshot,
+    failures,
     builtAt: Date.now(),
     outbounds,
     ...derived,
@@ -258,6 +269,12 @@ export function remapPathsInIndex(
   const derived = rebuildDerivedMaps(outbounds);
   return {
     ...snapshot,
+    failures: Object.fromEntries(
+      Object.entries(snapshot.failures ?? {}).map(([path, error]) => [
+        normalizedMapping[path] ?? path,
+        error,
+      ]),
+    ),
     builtAt: Date.now(),
     outbounds,
     ...derived,

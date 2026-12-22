@@ -47,6 +47,7 @@ export const IndexTab: React.FC<IndexTabProps> = ({
     return subscribeBuiltinEmbeddingStatus(setBuiltinStatus);
   }, []);
 
+  const failures = Object.entries(linkIndex?.failures ?? {});
   const noteCount = linkIndex ? Object.keys(linkIndex.outbounds).length : 0;
   const chunkCount = useMemo(
     () =>
@@ -61,7 +62,7 @@ export const IndexTab: React.FC<IndexTabProps> = ({
   const isWorking =
     busy || progress.phase === "building" || progress.phase === "updating";
 
-  const handleRebuild = async () => {
+  const handleRebuild = async (failedOnly = false) => {
     if (!rootFolderPath) {
       setMessage(t("index_noVault"));
       return;
@@ -69,8 +70,12 @@ export const IndexTab: React.FC<IndexTabProps> = ({
     setBusy(true);
     setMessage(null);
     try {
-      await requestVaultLinkIndexRebuild();
-      setMessage(t("index_rebuildDone"));
+      await requestVaultLinkIndexRebuild(failedOnly);
+      const result = useAppStore.getState();
+      if (result.linkIndexProgress.phase === "error")
+        setMessage(t("index_rebuildFailed"));
+      else if (!Object.keys(result.linkIndex?.failures ?? {}).length)
+        setMessage(t("index_rebuildDone"));
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : t("index_rebuildFailed"),
@@ -108,13 +113,15 @@ export const IndexTab: React.FC<IndexTabProps> = ({
                 ? t("index_statusUpdating")
                 : progress.phase === "error"
                   ? t("index_statusError")
-                  : t("index_statusReady")}
+                  : failures.length
+                    ? t("index_partial", { count: failures.length })
+                    : t("index_statusReady")}
           </span>
         </div>
         <div className="flex justify-between gap-3">
           <span>{t("index_notesIndexed")}</span>
           <span className="font-medium text-gray-900 dark:text-white">
-            {noteCount}
+            {noteCount - failures.length} / {noteCount}
           </span>
         </div>
         <div className="flex justify-between gap-3">
@@ -137,6 +144,33 @@ export const IndexTab: React.FC<IndexTabProps> = ({
             {builtAtLabel}
           </span>
         </div>
+        {failures.length > 0 && (
+          <div
+            role="status"
+            className="space-y-2 text-amber-700 dark:text-amber-300"
+          >
+            <details>
+              <summary className="cursor-pointer">
+                {t("index_partial", { count: failures.length })}
+              </summary>
+              <ul className="max-h-40 overflow-auto break-all text-xs">
+                {failures.map(([path, reason]) => (
+                  <li key={path}>
+                    {path} — {reason}
+                  </li>
+                ))}
+              </ul>
+            </details>
+            <button
+              type="button"
+              className="underline"
+              disabled={isWorking}
+              onClick={() => void handleRebuild(true)}
+            >
+              {t("index_retryFailed")}
+            </button>
+          </div>
+        )}
         {progress.error ? (
           <p className="text-rose-500 text-xs pt-1">{progress.error}</p>
         ) : null}

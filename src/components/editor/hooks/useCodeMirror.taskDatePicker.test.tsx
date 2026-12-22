@@ -37,7 +37,8 @@ function Harness({
 }
 
 beforeEach(() => {
-  vi.setSystemTime(new Date(2026, 10, 12, 12));
+  // 不完整的日期会打开当前月份，因此固定测试所用的今天。
+  vi.setSystemTime(new Date(2026, 10, 15, 12));
 });
 
 afterEach(() => {
@@ -213,11 +214,11 @@ describe("task date picker in the editor", () => {
 
   it("chooses a date after changing month", async () => {
     const { view } = await mount();
-    type(view, "@2026-12-");
+    type(view, "@2026-12");
     const dialog = await screen.findByRole("dialog", { name: "选择到期日期" });
     fireEvent.click(screen.getByRole("button", { name: "下个月" }));
-    fireEvent.click(dialog.querySelector('[data-date="2027-01-01"]')!);
-    expect(view.state.doc.toString()).toBe("- [ ] 整理笔记 @2027-01-01");
+    fireEvent.click(dialog.querySelector('[data-date="2027-01-20"]')!);
+    expect(view.state.doc.toString()).toBe("- [ ] 整理笔记 @2027-01-20");
   });
 
   it.each([

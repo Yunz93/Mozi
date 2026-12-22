@@ -160,7 +160,11 @@ export function parseFrontmatter(content: string): ParsedMarkdown {
   try {
     const parsed = normalizeFrontmatterValue(yaml.load(match[1]));
     const frontmatter = (parsed ?? null) as Frontmatter | null;
-    const body = content.substring(match[0].length).trim();
+    // 仅移除分隔空行。正文首行的缩进可能是 Markdown 代码块的一部分。
+    const body = content
+      .slice(match[0].length)
+      .replace(/^(?:[ \t]*\r?\n)+/, "")
+      .trimEnd();
     return { frontmatter, body };
   } catch (error) {
     console.error("Frontmatter parsing error:", error);

@@ -5,7 +5,6 @@ import { flattenFiles, isMarkdownFile } from "../../utils/markdownLinkUtils";
 import { chunkMarkdownFile } from "./chunkService";
 import { pathMatchesAnyGlob } from "../../utils/pathGlob";
 
-
 export function createEmptyChunkIndex(vaultRoot: string): ChunkIndexSnapshot {
   return {
     version: 1,
@@ -67,6 +66,7 @@ export async function buildFullChunkIndex(options: {
 export async function upsertChunkPaths(options: {
   snapshot: ChunkIndexSnapshot;
   paths: string[];
+  onFailure?: (path: string, error: unknown) => void;
   vaultRoot: string;
   readFile: (path: string) => Promise<string>;
   contentsByPath?: Record<string, string>;
@@ -96,8 +96,9 @@ export async function upsertChunkPaths(options: {
         vaultRoot: options.vaultRoot,
         content,
       });
-    } catch {
-      byPath[path] = [];
+    } catch (error) {
+      options.onFailure?.(path, error);
+      byPath[path] ??= [];
     }
   }
   return {

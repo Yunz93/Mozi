@@ -11,6 +11,7 @@ import {
 import {
   indentUnit as indentUnitFacet,
   ensureSyntaxTree,
+  syntaxTree,
 } from "@codemirror/language";
 import type { OrderedListMode } from "../../../types";
 
@@ -198,6 +199,18 @@ export function removeIndentUnit(
 
 // ==================== 代码块检测 ====================
 
+// 在首个非空白字符处查找语法节点，避免行首和行尾解析到相邻节点。
+export function isIndentedCodeLine(
+  state: EditorState,
+  line: { text: string; from: number },
+): boolean {
+  if (!/^(?: {4}| {0,3}\t)/.test(line.text)) return false;
+  const start = line.text.search(/\S/);
+  if (start < 0) return false;
+  const node = syntaxTree(state).resolveInner(line.from + start, 1);
+  return node.name === "CodeBlock" || node.parent?.name === "CodeBlock";
+}
+
 function isInsideParsedFencedCode(
   state: EditorState,
   position: number,
@@ -311,7 +324,7 @@ export function getFrontmatterRange(
 
   for (let lineNumber = 2; lineNumber <= doc.lines; lineNumber += 1) {
     const line = doc.line(lineNumber);
-    if (line.text.trim() === "---") {
+    if (line.text.trimEnd() === "---") {
       return {
         from: doc.line(1).from,
         to: line.to,

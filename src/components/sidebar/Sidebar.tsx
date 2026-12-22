@@ -767,6 +767,9 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                 nodes={filteredFiles}
                 scrollElementRef={treeScrollRef}
                 onSelect={handleTreeSelect}
+                onRenameNode={(node) =>
+                  openRenameDialog(node, getRenameDialogDefaultValue(node.name))
+                }
                 activeId={activeFileId}
                 onContextMenu={openContextMenu}
                 onMoveNode={onMoveNode}

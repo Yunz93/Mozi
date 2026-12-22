@@ -220,3 +220,40 @@ it("filters trash and preserves root order, child sorting, and force expansion",
     ),
   ).toEqual(["folder", "A", "B", "Z"]);
 });
+
+it("moves keyboard focus across virtual pages and opens the focused file", () => {
+  const view = render(<Harness />);
+  const entry = () =>
+    view.container.querySelector<HTMLElement>(
+      '[role="treeitem"][tabindex="0"]',
+    )!;
+  fireEvent.keyDown(entry(), { key: "End" });
+  expect(document.activeElement).toBe(view.getByTitle("note-09999"));
+  fireEvent.keyDown(entry(), { key: "ArrowUp" });
+  fireEvent.keyDown(entry(), { key: "Enter" });
+  expect(onSelect).toHaveBeenCalledWith(many[9998]);
+  fireEvent.keyDown(entry(), { key: "Home" });
+  expect(document.activeElement).toBe(view.getByTitle("note-00000"));
+});
+it("navigates into folders, returns to the parent, collapses and renames", () => {
+  const folder: FileNode = {
+    id: "/vault/a",
+    path: "/vault/a",
+    name: "a",
+    type: "folder",
+    children: [file("child")],
+  };
+  const rename = vi.fn();
+  const view = render(<Harness nodes={[folder]} onRenameNode={rename} />);
+  const root = view.getByRole("treeitem");
+  fireEvent.keyDown(root, { key: "ArrowRight" });
+  expect(root.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.keyDown(root, { key: "ArrowRight" });
+  expect(document.activeElement?.getAttribute("aria-level")).toBe("2");
+  fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" });
+  expect(document.activeElement).toBe(root);
+  fireEvent.keyDown(root, { key: "ArrowLeft" });
+  expect(root.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.keyDown(root, { key: "F2" });
+  expect(rename).toHaveBeenCalledWith(folder);
+});

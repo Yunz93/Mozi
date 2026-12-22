@@ -302,9 +302,6 @@ export function useVaultIndexLifecycle(): {
         }
 
         if (!isCurrent()) return;
-        useAppStore.getState().setLinkIndex(next);
-        await writeIndexJson(vaultRoot, LINK_INDEX_FILE, next);
-        if (!isCurrent()) return;
 
         let chunkIndex =
           state.chunkIndex ??
@@ -318,11 +315,17 @@ export function useVaultIndexLifecycle(): {
           chunkIndex = await upsertChunkPaths({
             snapshot: chunkIndex,
             paths: toAdd,
+            onFailure: (path, error) => {
+              (next.failures ??= {})[path] = String(error);
+            },
             vaultRoot,
             readFile: (path) => readBackgroundFile(fs, path),
             excludeGlobs: useAppStore.getState().settings.indexExcludeGlobs,
           });
         }
+        if (!isCurrent()) return;
+        state.setLinkIndex(next);
+        await writeIndexJson(vaultRoot, LINK_INDEX_FILE, next);
         if (!isCurrent()) return;
         await refreshSemanticForChunkIndex(chunkIndex, {
           previousByPath,
@@ -331,7 +334,7 @@ export function useVaultIndexLifecycle(): {
         if (!isCurrent()) return;
       } catch (error) {
         if (!isCurrent()) return;
-        console.warn("Failed to reconcile link index:", error);
+        state.setLinkIndexProgress({ phase: "error", error: String(error) });
       }
     });
   }, [isCurrentIndexContext, queueIndexTask, refreshSemanticForChunkIndex]);
@@ -373,6 +376,8 @@ export function useVaultIndexLifecycle(): {
         const previousChunks = getActiveChunkIndex()?.byPath;
         let lastProgressAt = -Infinity;
         const { linkIndex: snapshot, chunkIndex } = await buildVaultIndexes({
+          previousLinks: state.linkIndex,
+          previousChunks: state.chunkIndex,
           files: state.files,
           vaultRoot,
           readFile: (path) => readBackgroundFile(fs, path),
@@ -479,6 +484,15 @@ export function useVaultIndexLifecycle(): {
           // 监听只能看到启动后的变化，路径相同不能证明关闭期间正文未被修改。
           // 每份正文只读一次供两个索引使用；未变化的缓存和向量继续复用。
           const fresh = await buildVaultIndexes({
+            previousLinks: cached,
+            previousChunks: isValidChunkSnapshot(
+              cachedChunks,
+              vaultRoot,
+              state.files,
+              state.settings.indexExcludeGlobs,
+            )
+              ? cachedChunks
+              : null,
             files: state.files,
             vaultRoot,
             readFile: (path) => readBackgroundFile(fs, path),
@@ -487,8 +501,10 @@ export function useVaultIndexLifecycle(): {
           });
           if (!isCurrent()) return false;
           const linksUnchanged =
+            JSON.stringify(cached.failures ?? {}) ===
+              JSON.stringify(fresh.linkIndex.failures ?? {}) &&
             JSON.stringify(cached.outbounds) ===
-            JSON.stringify(fresh.linkIndex.outbounds);
+              JSON.stringify(fresh.linkIndex.outbounds);
           const chunksValid = isValidChunkSnapshot(
             cachedChunks,
             vaultRoot,
@@ -589,9 +605,8 @@ export function useVaultIndexLifecycle(): {
             vaultRoot,
           });
           if (!isCurrent()) return;
-          state.setLinkIndex(next);
-          await writeIndexJson(vaultRoot, LINK_INDEX_FILE, next);
-          if (!isCurrent()) return;
+          next.failures = { ...snapshot.failures };
+          delete next.failures[normalizePath(path)];
 
           const previousChunks = state.chunkIndex;
           const baseChunks =
@@ -600,11 +615,17 @@ export function useVaultIndexLifecycle(): {
           const nextChunks = await upsertChunkPaths({
             snapshot: baseChunks,
             paths: [path],
+            onFailure: (failed, error) => {
+              next.failures![failed] = String(error);
+            },
             vaultRoot,
             readFile: async () => fileContent,
             contentsByPath: { [path]: fileContent },
             excludeGlobs: state.settings.indexExcludeGlobs,
           });
+          if (!isCurrent()) return;
+          state.setLinkIndex(next);
+          await writeIndexJson(vaultRoot, LINK_INDEX_FILE, next);
           if (!isCurrent()) return;
           await refreshSemanticForChunkIndex(nextChunks, {
             previousByPath: previousChunks?.byPath,
@@ -614,7 +635,15 @@ export function useVaultIndexLifecycle(): {
           invalidateLivePreviewWikiCachesForPath(path);
         } catch (error) {
           if (!isCurrent()) return;
-          console.warn("Failed to update link index for file:", path, error);
+          const current = useAppStore.getState().linkIndex;
+          if (current)
+            state.setLinkIndex({
+              ...current,
+              failures: {
+                ...current.failures,
+                [normalizePath(path)]: String(error),
+              },
+            });
         }
       });
     },
@@ -629,9 +658,19 @@ export function useVaultIndexLifecycle(): {
   }, [invalidateFile]);
 
   useEffect(() => {
-    setVaultRebuildHandler(rebuildLinkIndex);
+    setVaultRebuildHandler(async (failedOnly) => {
+      if (!failedOnly) return rebuildLinkIndex();
+      const generation = generationRef.current;
+      const failed = Object.keys(
+        useAppStore.getState().linkIndex?.failures ?? {},
+      );
+      for (const path of failed) {
+        if (generationRef.current !== generation) return;
+        await invalidateFile(path, undefined, { readFromDisk: true });
+      }
+    });
     return () => setVaultRebuildHandler(null);
-  }, [rebuildLinkIndex]);
+  }, [rebuildLinkIndex, invalidateFile]);
 
   useEffect(() => {
     // Bump embed generation so in-flight jobs cannot write status for the old vault.

@@ -23,6 +23,7 @@ import {
   UNORDERED_LIST_REGEX,
   getIndentColumnWidth,
   isInsideFencedCode,
+  isIndentedCodeLine,
   isWithinFrontmatterBlock,
 } from "../behavior/core";
 import {
@@ -472,6 +473,7 @@ export function buildLivePreviewListMarkerDecorations(
       !decoratedLines.has(line.from) &&
       !selectionTouchesRange(state, line.from, line.to) &&
       !isWithinFrontmatterBlock(state, line.from) &&
+      !isIndentedCodeLine(state, line) &&
       !isInsideFencedCode(state, line.from)
     ) {
       const parts = livePreviewListLineParts(line.text);

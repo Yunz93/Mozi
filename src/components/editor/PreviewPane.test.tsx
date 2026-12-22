@@ -386,6 +386,45 @@ describe("PreviewPane", () => {
     ).toBeTruthy();
   });
 
+  it("renders nested properties and lists of objects without stringifying them", async () => {
+    seedMarkdownStore({
+      fileContents: {
+        "/vault/notes/a.md": `---
+book:
+  authors:
+    - name: Ada
+      link: https://example.com/ada
+    - name: Grace
+  tags: [one, two]
+  published: false
+  count: 0
+  extra: {}
+---
+# Hello`,
+      },
+    });
+    render(<PreviewPane previewRenderActive previewLayoutActive />);
+
+    const authors = (await screen.findByText("authors")).nextElementSibling!;
+    expect(authors.querySelectorAll("li")).toHaveLength(2);
+    expect(authors.textContent).toContain("Ada");
+    expect(authors.textContent).toContain("Grace");
+    expect(
+      authors.querySelector('a[href="https://example.com/ada"]'),
+    ).toBeTruthy();
+    for (const [key, expected] of [
+      ["tags", "onetwo"],
+      ["published", "false"],
+      ["count", "0"],
+      ["extra", "—"],
+    ]) {
+      expect(screen.getByText(key).nextElementSibling?.textContent).toBe(
+        expected,
+      );
+    }
+    expect(document.body.textContent).not.toContain("[object Object]");
+  });
+
   it.each([
     [true, "comfortable"],
     [false, "comfortable"],

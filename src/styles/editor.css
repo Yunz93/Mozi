@@ -79,7 +79,8 @@
   overflow: auto;
   overflow-anchor: none;
   line-height: var(--editor-line-height);
-  scrollbar-gutter: stable both-edges;
+  /* CodeMirror 以滚动容器左边界为原点，左侧预留槽会让选区重复偏移。 */
+  scrollbar-gutter: stable;
 }
 
 .editor-pane-layout .cm-content {

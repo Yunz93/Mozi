@@ -24,7 +24,10 @@ export function isValidExternalUrl(href: string): boolean {
   }
 }
 
-export type FrontmatterValue = Frontmatter[keyof Frontmatter];
+export type FrontmatterValue =
+  | Frontmatter[keyof Frontmatter]
+  | FrontmatterValue[]
+  | { [key: string]: FrontmatterValue };
 
 export function getFrontmatterDisplayItems(value: FrontmatterValue): string[] {
   if (Array.isArray(value)) {
