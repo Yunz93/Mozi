@@ -56,7 +56,7 @@ describe.each(["glm", "kimi", "mimo"] as const)("%s settings", (provider) => {
       `${COMPATIBLE_PROVIDERS[provider].label} API Key`,
     ) as HTMLInputElement;
     expect(key.type).toBe("password");
-    expect(screen.getByText("密钥保存在本机安全存储中。")).toBeTruthy();
+    expect(screen.queryByText("密钥保存在本机安全存储中。")).toBeNull();
     expect(screen.queryByText(/使用 DeepSeek Platform API 密钥/)).toBeNull();
     fireEvent.change(key, { target: { value: "test-secret" } });
     expect(save).toHaveBeenCalledWith(`${provider}ApiKey`, "test-secret");

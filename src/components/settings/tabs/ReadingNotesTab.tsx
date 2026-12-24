@@ -8,8 +8,6 @@ import { requestWeReadImportDialog } from "../../../utils/weread/wereadImportEve
 import { updateWereadSkill } from "../../../utils/weread/wereadApi";
 import { AppSelect } from "../../ui/AppSelect";
 
-type ReadingNotesSourceTab = "weread";
-
 export const ReadingNotesTab: React.FC<SettingsTabProps> = ({
   settings,
   onUpdateSettings,
@@ -17,7 +15,6 @@ export const ReadingNotesTab: React.FC<SettingsTabProps> = ({
   const { t } = useI18n();
   const { handleSecureSettingChange, renderSecureSaveState } =
     useSecureSettings(onUpdateSettings);
-  const [activeTab, setActiveTab] = useState<ReadingNotesSourceTab>("weread");
   const [showWereadApiKey, setShowWereadApiKey] = useState(false);
   const [updatingSkill, setUpdatingSkill] = useState(false);
   const [skillUpdateResult, setSkillUpdateResult] = useState("");
@@ -43,14 +40,7 @@ export const ReadingNotesTab: React.FC<SettingsTabProps> = ({
   };
 
   const renderWereadPanel = () => (
-    <div className="rounded-2xl border border-gray-200/70 bg-white/70 px-4 py-4 dark:border-white/10 dark:bg-white/[0.03]">
-      <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
-        {t("settings_wereadSectionTitle")}
-      </h4>
-      <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
-        {t("settings_wereadSectionDesc")}
-      </p>
-
+    <div>
       <div className="mt-4 space-y-4">
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -108,12 +98,7 @@ export const ReadingNotesTab: React.FC<SettingsTabProps> = ({
               )}
             </button>
           </div>
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            {t("settings_wereadApiKeyDesc")}
-          </p>
-          <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-            {t("settings_wereadApiKeyHint")}
-          </p>
+
           {renderSecureSaveState("wereadApiKey")}
         </div>
 
@@ -139,9 +124,7 @@ export const ReadingNotesTab: React.FC<SettingsTabProps> = ({
               )}
             </button>
           </div>
-          <p className="mt-2 text-xs leading-5 text-gray-500 dark:text-gray-400">
-            {t("settings_wereadSkillUpdateDesc")}
-          </p>
+
           {skillUpdateResult && (
             <p
               role="status"
@@ -165,9 +148,6 @@ export const ReadingNotesTab: React.FC<SettingsTabProps> = ({
             placeholder={t("settings_wereadImportFolderPlaceholder")}
             className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm transition-all focus:border-accent-DEFAULT focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 dark:border-white/10 dark:bg-white/5"
           />
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            {t("settings_wereadImportFolderDesc")}
-          </p>
         </div>
 
         <div>
@@ -212,12 +192,7 @@ export const ReadingNotesTab: React.FC<SettingsTabProps> = ({
               onUpdateSettings({ wereadImportSaveCover: e.target.checked })
             }
           />
-          <span>
-            {t("settings_wereadSaveCover")}
-            <span className="mt-1 block text-xs text-gray-500 dark:text-gray-400">
-              {t("settings_wereadSaveCoverDesc")}
-            </span>
-          </span>
+          <span>{t("settings_wereadSaveCover")}</span>
         </label>
 
         <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
@@ -231,64 +206,20 @@ export const ReadingNotesTab: React.FC<SettingsTabProps> = ({
               })
             }
           />
-          <span>
-            {t("settings_wereadIncludeHot")}
-            <span className="mt-1 block text-xs text-gray-500 dark:text-gray-400">
-              {t("settings_wereadIncludeHotDesc")}
-            </span>
-          </span>
+          <span>{t("settings_wereadIncludeHot")}</span>
         </label>
-
-        <div className="rounded-2xl border border-gray-200/70 bg-gray-50/80 px-4 py-3 text-xs leading-6 text-gray-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-300">
-          <p>{t("settings_wereadGuide1")}</p>
-          <p className="mt-2">{t("settings_wereadGuide2")}</p>
-          <p className="mt-2">{t("settings_wereadGuide3")}</p>
-        </div>
       </div>
     </div>
   );
-
-  const tabs: Array<{ id: ReadingNotesSourceTab; label: string }> = [
-    { id: "weread", label: t("settings_readingNotesTabWeread") },
-  ];
 
   return (
     <div className="space-y-4 animate-fade-in-02s">
       <div>
         <h3 className="mb-4 text-base font-semibold text-gray-900 dark:text-white">
-          {t("settings_readingNotesTitle")}
+          {t("settings_readingNotesTabWeread")}
         </h3>
 
-        <div
-          className="mb-4 flex gap-2 overflow-x-auto pb-1"
-          role="tablist"
-          aria-label={t("settings_readingNotesTitle")}
-        >
-          {tabs.map((tab) => {
-            const isActive = activeTab === tab.id;
-
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveTab(tab.id)}
-                className={`shrink-0 rounded-xl px-3 py-2 text-sm font-medium transition-all ${
-                  isActive
-                    ? "bg-gray-900 text-white shadow-sm dark:bg-white dark:text-black"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10"
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div role="tabpanel">
-          {activeTab === "weread" ? renderWereadPanel() : null}
-        </div>
+        {renderWereadPanel()}
 
         {!isTauriEnvironment() && (
           <p className="mt-4 rounded-xl border border-yellow-200/70 bg-yellow-50 px-3 py-2 text-xs text-yellow-800 dark:border-yellow-500/20 dark:bg-yellow-500/10 dark:text-yellow-200">

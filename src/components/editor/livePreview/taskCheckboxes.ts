@@ -3,6 +3,8 @@
  * Replaces `[ ]` / `[x]` TaskMarker nodes when the cursor is not on that line.
  */
 
+import { useAppStore } from "../../../store/appStore";
+import { t } from "../../../utils/i18n";
 import { RangeSetBuilder, type EditorState } from "@codemirror/state";
 import {
   Decoration,
@@ -45,7 +47,11 @@ class TaskCheckboxWidget extends WidgetType {
     button.setAttribute("aria-checked", this.checked ? "true" : "false");
     button.setAttribute("role", "checkbox");
     button.tabIndex = -1;
-    button.title = this.checked ? "Mark as incomplete" : "Mark as complete";
+    button.title = t(
+      useAppStore.getState().settings.language,
+      this.checked ? "task_uncheck" : "task_check",
+    );
+    button.setAttribute("aria-label", button.title);
 
     button.addEventListener("mousedown", (event) => {
       event.preventDefault();

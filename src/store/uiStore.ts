@@ -64,7 +64,15 @@ export interface UIState {
   isSidebarOpen: boolean;
   isSettingsOpen: boolean;
   /** When opening settings, jump to this tab once (then cleared). */
-  settingsFocusTab: "ai" | "index" | "editor" | "readingNotes" | "tasks" | null;
+  settingsFocusTab:
+    | "wechat"
+    | "general"
+    | "ai"
+    | "index"
+    | "editor"
+    | "readingNotes"
+    | "tasks"
+    | null;
   isSaving: boolean;
   isAnalyzing: boolean;
   isPublishing: boolean;

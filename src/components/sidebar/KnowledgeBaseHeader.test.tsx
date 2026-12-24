@@ -39,6 +39,24 @@ describe("KnowledgeBaseHeader", () => {
     expect(onSwitch).not.toHaveBeenCalled();
   });
 
+  it("只有用户选择导入才写入示例笔记", async () => {
+    const onImportSamples = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <KnowledgeBaseHeader
+        name="文章"
+        path="/vault"
+        onSwitch={vi.fn()}
+        onOpenSettings={vi.fn()}
+        onImportSamples={onImportSamples}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "文章" }));
+    expect(onImportSamples).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("menuitem", { name: "导入示例笔记" }));
+    expect(onImportSamples).toHaveBeenCalledOnce();
+  });
+
   it("switches the knowledge base through the name menu", async () => {
     const onSwitch = vi.fn();
     const onOpenSettings = vi.fn();

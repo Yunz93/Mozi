@@ -137,6 +137,7 @@ export function useAutoSave(options: UseAutoSaveOptions = {}) {
     retryCount: 0,
   });
   const lastSavedContentRef = useRef<string>("");
+  const checkpoint = useRef<{ id: string; text: string } | null>(null);
   const isSavingRef = useRef(false);
   const saveGenerationRef = useRef(0);
   const pendingSaveRef = useRef<ForceSaveOptions | null>(null);
@@ -438,7 +439,16 @@ export function useAutoSave(options: UseAutoSaveOptions = {}) {
 
         markAsSaved(tabId, contentToSave);
         lastSavedContentRef.current = contentToSave;
-        clearDraftBackup(tabId);
+        if (!userEditedDuringSave) {
+          const savedDraft = readDraftBackup(tabId);
+          const own = checkpoint.current;
+          if (
+            savedDraft === contentToSave ||
+            savedDraft === currentContent ||
+            (own?.id === tabId && savedDraft === own.text)
+          )
+            clearDraftBackup(tabId);
+        }
         void import("../services/vault/linkIndexEvents").then(
           ({ notifyVaultFileSaved }) => {
             notifyVaultFileSaved(savePath, contentToSave);
@@ -525,6 +535,7 @@ export function useAutoSave(options: UseAutoSaveOptions = {}) {
 
         // Save to local storage as backup
         if (writeDraftBackup(tabId, contentToSave)) {
+          checkpoint.current = { id: tabId, text: contentToSave };
           showNotification(
             t(settings.language, "notifications_saveBackupCreated"),
             "error",
@@ -564,6 +575,67 @@ export function useAutoSave(options: UseAutoSaveOptions = {}) {
   );
 
   executeSaveRef.current = executeSave;
+
+  // 版本保护开启后，在两次自动保存之间也保留临时草稿。持续输入不会重置计时。
+  const dirty = useAppStore(
+    (state) =>
+      !!state.activeTabId && state.hasUnsavedChanges(state.activeTabId),
+  );
+  useEffect(() => {
+    if (
+      !activeTabId ||
+      !currentFilePath ||
+      !isMarkdownDocumentPath(currentFilePath)
+    )
+      return;
+    if (!dirty || !enabled) {
+      const own = checkpoint.current;
+      if (
+        !dirty &&
+        own?.id === activeTabId &&
+        readDraftBackup(activeTabId) === own.text
+      ) {
+        clearDraftBackup(activeTabId);
+      }
+      checkpoint.current = null;
+      return;
+    }
+    // 从恢复副本进入编辑状态时，继续维护该副本直到成功写盘。
+    const restored = useAppStore.getState().fileContents[activeTabId];
+    if (restored !== undefined && readDraftBackup(activeTabId) === restored)
+      checkpoint.current = { id: activeTabId, text: restored };
+    if (!settings.localHistoryEnabled) return;
+    const timer = window.setInterval(() => {
+      const state = useAppStore.getState();
+      if (
+        state.activeTabId !== activeTabId ||
+        state.currentFilePath !== currentFilePath ||
+        state.pendingDraftRestore ||
+        !state.hasUnsavedChanges(activeTabId)
+      )
+        return;
+      const text = state.fileContents[activeTabId];
+      if (text === undefined || text.length > 5 * 1024 * 1024) return;
+      const own = checkpoint.current;
+      if (own?.id === activeTabId && own.text === text) return;
+      // 不覆盖其他窗口留下的备份或写盘失败时保存的内容。
+      const existing = readDraftBackup(activeTabId);
+      if (
+        existing !== null &&
+        (own?.id !== activeTabId || own.text !== existing)
+      )
+        return;
+      if (writeDraftBackup(activeTabId, text))
+        checkpoint.current = { id: activeTabId, text };
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [
+    activeTabId,
+    currentFilePath,
+    dirty,
+    enabled,
+    settings.localHistoryEnabled,
+  ]);
 
   // Debounced auto-save effect
   useEffect(() => {

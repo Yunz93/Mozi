@@ -28,7 +28,6 @@ it("saves the old workspace before loading a different task vault", async () => 
   expect(calls).toEqual(["save", "/vault-A"]);
   expect(open).toHaveBeenCalledWith("/vault-A", {
     silentSuccess: true,
-    skipSampleNotes: true,
     restoreLastOpenedFile: false,
   });
 });

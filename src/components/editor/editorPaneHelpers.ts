@@ -57,7 +57,7 @@ export interface LocalImageMatch {
 }
 
 const OBSIDIAN_IMAGE_RE = /!\[\[([^\]|]+?)(?:\|([^\]]*?))?\]\]/g;
-const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
+const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|avif|ico)$/i;
 
 export function isRemoteUrl(src: string): boolean {
   return /^(https?:|data:|blob:)/i.test(src) || src.startsWith("//");

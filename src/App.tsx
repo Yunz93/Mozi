@@ -1,3 +1,5 @@
+import { deliveryDraft, type Delivery } from "./services/delivery";
+import { parseHeadings } from "./utils/outline";
 import { selectDocumentSession } from "./services/documents/sessionSnapshot";
 import { useShallow } from "zustand/react/shallow";
 import React, {
@@ -49,6 +51,8 @@ import { Toolbar } from "./components/toolbar/Toolbar";
 import { DocumentWorkspace } from "./components/editor/DocumentWorkspace";
 import type { CodeMirrorContentChangeMeta } from "./components/editor/hooks/useCodeMirror";
 import { RightRail } from "./components/rightRail/RightRail";
+import { VaultSelection } from "./components/ai/VaultSelection";
+import { VaultWorkspace } from "./components/ai/VaultWorkspace";
 import { AskVaultPanel } from "./components/ai/AskVaultPanel";
 import { ContentSearch } from "./components/search/ContentSearch";
 import { CommandPalette } from "./components/commandPalette/CommandPalette";
@@ -112,6 +116,10 @@ import { isTauriEnvironment, getFileSystem } from "./types/filesystem";
 import { joinFsPath } from "./utils/pathHelpers";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import {
+  newLocalDraft,
+  draftDirectory,
+} from "./services/documents/localDrafts";
 import { KnowledgeBaseOnboarding } from "./components/KnowledgeBaseOnboarding";
 import { KnowledgeBaseLoadingScreen } from "./components/KnowledgeBaseLoadingScreen";
 import { WhatsNewDialog } from "./components/WhatsNewDialog";
@@ -211,7 +219,9 @@ const App: React.FC = () => {
 
   const {
     openFile,
+    createFile,
     openKnowledgeBase,
+    initializeSampleNotes,
     openFilePath,
     readFile,
     moveToTrash,
@@ -230,8 +240,8 @@ const App: React.FC = () => {
   const {
     handleAIAnalyze,
     requestAIAnalyze,
-    closeAiEnhanceConfirm,
-    isAiEnhanceConfirmOpen,
+    consumeFullWritingRequest,
+    fullWritingRequested,
     aiEnhanceStage,
     handleGenerateWikiFromSelection,
   } = useAIAnalyze();
@@ -297,11 +307,8 @@ const App: React.FC = () => {
   }, [closeTab, forceSave, showNotification, t]);
   const { handleExportToPdf, handleExportToHtml, buildLongImageSharePayload } =
     useExportActions(highlighter);
-  const {
-    handlePublishSimpleBlog,
-    handlePublishWechatDraft,
-    persistWechatDraftForm,
-  } = usePublishActions(forceSave);
+  const { handlePublishSimpleBlog, handlePublishWechatDraft } =
+    usePublishActions(forceSave);
   const weReadImport = useWeReadImportActions();
   const openWeReadImportDialog = weReadImport.openDialog;
   const [wereadNotebooks, setWereadNotebooks] = useState<
@@ -321,6 +328,13 @@ const App: React.FC = () => {
   const [isShareLongImageDialogOpen, setIsShareLongImageDialogOpen] =
     useState(false);
   const [isAskVaultOpen, setIsAskVaultOpen] = useState(false);
+  useEffect(() => {
+    if (fullWritingRequested) {
+      if (useAppStore.getState().settings.focusMode)
+        useAppStore.getState().updateSettings({ focusMode: false });
+      setIsAskVaultOpen(true);
+    }
+  }, [fullWritingRequested]);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isRestoringStartupKnowledgeBase, setIsRestoringStartupKnowledgeBase] =
     useState(false);
@@ -664,6 +678,77 @@ const App: React.FC = () => {
     [setSidebarWidth],
   );
 
+  const creatingDraft = useRef(false);
+  const [draftDir, setDraftDir] = useState("");
+  useEffect(() => {
+    if (isTauriEnvironment())
+      void draftDirectory()
+        .then(setDraftDir)
+        .catch(() => {});
+  }, []);
+  const isLocalDraft = !!(
+    !rootFolderPath &&
+    draftDir &&
+    currentFilePath
+      ?.replace(/\\/g, "/")
+      .startsWith(draftDir.replace(/\\/g, "/") + "/")
+  );
+  const localDraftTitle = isLocalDraft
+    ? parseHeadings(content.slice(0, 2048)).find((h) => h.level === 1)?.text
+    : undefined;
+  const startWriting = async () => {
+    if (rootFolderPath || !isTauriEnvironment()) {
+      setIsNewNoteDialogOpen(true);
+      return;
+    }
+    if (creatingDraft.current) return;
+    creatingDraft.current = true;
+    try {
+      const path = await newLocalDraft();
+      if (await openFilePath(path, { silentSuccess: true })) {
+        setViewMode(ViewMode.LIVE, "direct");
+        const state = useAppStore.getState();
+        if (state.currentFilePath === path)
+          requestEditorRangeFocus(state.activeTabId, 0);
+      }
+    } catch {
+      showNotification(t("start_failure"), "error");
+    } finally {
+      creatingDraft.current = false;
+    }
+  };
+  const saveDraftCopy = async () => {
+    if (creatingDraft.current || !activeTabId || rootFolderPath) return;
+    creatingDraft.current = true;
+    try {
+      flushActiveEditorPendingChanges();
+      const initial = useAppStore.getState().fileContents[activeTabId];
+      if (initial === undefined) return;
+      const title = parseHeadings(initial)
+        .find((h) => h.level === 1)
+        ?.text.trim()
+        .replace(/[\\/:*?"<>|]/g, "-")
+        .slice(0, 90);
+      const file = await createFile(
+        (title || t("start_draftName")) + ".md",
+        initial,
+      );
+      if (file && (await openFilePath(file.path, { silentSuccess: true })))
+        showNotification(t("start_copyHint"), "success");
+    } catch {
+      showNotification(t("start_failure"), "error");
+    } finally {
+      creatingDraft.current = false;
+    }
+  };
+  const startActions = {
+    onStart: startWriting,
+    onOpen: () => void handleSwitchKnowledgeBase(),
+    onOpenFile: () => void openFile(),
+    onResume: rootFolderPath
+      ? undefined
+      : (path: string) => void openFilePath(path, { silentSuccess: true }),
+  };
   const handleSubmitNewNote = useCallback(
     (value: string) => {
       const fileName = value.trim();
@@ -780,11 +865,19 @@ const App: React.FC = () => {
         setScanningDirectory("");
       }
     }
-  }, [forceSave, openKnowledgeBase, rootFolderPath, showNotification, t]);
+  }, [forceSave, openKnowledgeBase, showNotification, t]);
 
+  const [delivery, setDelivery] = useState<Delivery | null>(null);
   const handleOpenPublishDialog = useCallback(() => {
+    flushActiveEditorPendingChanges();
+    setDelivery(null);
     if (isNonMarkdownWorkspaceFile) {
       showNotification(t("notifications_exportMarkdownOnly"), "error");
+      return;
+    }
+    const session = selectDocumentSession(useAppStore.getState());
+    if (!session?.content?.trim()) {
+      showNotification(t("notifications_noContentToPublish"), "error");
       return;
     }
     setIsPublishTargetDialogOpen(true);
@@ -899,7 +992,6 @@ const App: React.FC = () => {
         publish: handleOpenPublishDialog,
         askVault: () => {
           setIsAskVaultOpen(true);
-          setIsOutlineOpen(false);
         },
         importWeread: (query, bookIds) => {
           openWeReadImportDialog({
@@ -939,36 +1031,40 @@ const App: React.FC = () => {
     ],
   );
 
-  const handleSelectSimpleBlogPublish = useCallback(() => {
-    setIsPublishTargetDialogOpen(false);
-    void (async () => {
-      await hydrateSensitiveSettingsSafely();
-      const hydratedSettings = useAppStore.getState().settings;
+  const handleSelectSimpleBlogPublish = useCallback(
+    (choice: Delivery) => {
+      setDelivery(choice);
+      setIsPublishTargetDialogOpen(false);
+      void (async () => {
+        await hydrateSensitiveSettingsSafely();
+        const hydratedSettings = useAppStore.getState().settings;
 
-      if (!hydratedSettings.blogRepoUrl.trim()) {
-        showNotification(t("notifications_setBlogRepoFirst"), "error");
-        return;
-      }
-      if (!isValidBlogRepoUrl(hydratedSettings.blogRepoUrl)) {
-        showNotification(t("notifications_setValidBlogRepoFirst"), "error");
-        return;
-      }
-      if (!hydratedSettings.blogSiteUrl.trim()) {
-        showNotification(t("notifications_setBlogSiteFirst"), "error");
-        return;
-      }
-      if (!isValidBlogSiteUrl(hydratedSettings.blogSiteUrl)) {
-        showNotification(t("notifications_setValidBlogSiteFirst"), "error");
-        return;
-      }
-      if (!hydratedSettings.blogGithubToken?.trim()) {
-        showNotification(t("notifications_setGithubTokenFirst"), "error");
-        return;
-      }
+        if (!hydratedSettings.blogRepoUrl.trim()) {
+          showNotification(t("notifications_setBlogRepoFirst"), "error");
+          return;
+        }
+        if (!isValidBlogRepoUrl(hydratedSettings.blogRepoUrl)) {
+          showNotification(t("notifications_setValidBlogRepoFirst"), "error");
+          return;
+        }
+        if (!hydratedSettings.blogSiteUrl.trim()) {
+          showNotification(t("notifications_setBlogSiteFirst"), "error");
+          return;
+        }
+        if (!isValidBlogSiteUrl(hydratedSettings.blogSiteUrl)) {
+          showNotification(t("notifications_setValidBlogSiteFirst"), "error");
+          return;
+        }
+        if (!hydratedSettings.blogGithubToken?.trim()) {
+          showNotification(t("notifications_setGithubTokenFirst"), "error");
+          return;
+        }
 
-      setIsSimpleBlogDialogOpen(true);
-    })();
-  }, [showNotification, t]);
+        setIsSimpleBlogDialogOpen(true);
+      })();
+    },
+    [showNotification, t],
+  );
 
   const handleSubmitSimpleBlog = useCallback(
     async (input: SimpleBlogPublishInput) => {
@@ -980,7 +1076,8 @@ const App: React.FC = () => {
     [handlePublishSimpleBlog],
   );
 
-  const handleSelectWechatDraftPublish = useCallback(() => {
+  const handleSelectWechatDraftPublish = useCallback((choice: Delivery) => {
+    setDelivery(choice);
     setIsPublishTargetDialogOpen(false);
     setIsWechatDraftDialogOpen(true);
   }, []);
@@ -996,20 +1093,41 @@ const App: React.FC = () => {
   );
 
   const wechatDraftDefaults = useMemo(() => {
-    if (!activeFile || !content) {
+    if (!isWechatDraftDialogOpen || !activeFile || !content) {
       return null;
     }
 
-    return extractWechatDraftDefaults(content, activeFile.path);
-  }, [activeFile, content]);
+    const base = extractWechatDraftDefaults(content, activeFile.path);
+    if (!delivery || activeFile.path !== delivery.path) return base;
+    const previous = deliveryDraft(delivery.path, delivery.account);
+    return {
+      ...base,
+      ...previous,
+      ...delivery,
+      existingDraftMediaId:
+        previous?.existingDraftMediaId ||
+        (delivery.account === settings.wechatAppId.trim()
+          ? base.existingDraftMediaId
+          : ""),
+    };
+  }, [
+    activeFile,
+    content,
+    delivery,
+    settings.wechatAppId,
+    isWechatDraftDialogOpen,
+  ]);
 
   const simpleBlogPublishDefaults = useMemo(() => {
-    if (!activeFile || !content) {
+    if (!isSimpleBlogDialogOpen || !activeFile || !content) {
       return null;
     }
 
-    return extractSimpleBlogPublishDefaults(content, activeFile.path);
-  }, [activeFile, content]);
+    const base = extractSimpleBlogPublishDefaults(content, activeFile.path);
+    return delivery?.path === activeFile.path
+      ? { ...base, title: delivery.title }
+      : base;
+  }, [activeFile, content, delivery, isSimpleBlogDialogOpen]);
   const notification = useAppStore((state) => state.notification);
   const currentKnowledgeBaseName = useMemo(
     () => getPathBasename(rootFolderPath),
@@ -1082,7 +1200,6 @@ const App: React.FC = () => {
         setIsRestoringStartupKnowledgeBase(true);
         const restoredPath = await openKnowledgeBase(lastKnowledgeBasePath, {
           silentSuccess: true,
-          skipSampleNotes: true,
           suppressErrors: true,
           // Prefer the boot openFile target over the previous session file.
           restoreLastOpenedFile: pendingCount === 0,
@@ -1168,7 +1285,6 @@ const App: React.FC = () => {
     wechatDraft: isWechatDraftDialogOpen,
     weReadImport: weReadImport.isOpen,
     shareLongImage: isShareLongImageDialogOpen,
-    aiEnhance: isAiEnhanceConfirmOpen,
     attachmentCleanup: Boolean(pendingCleanupAttachments?.length),
     tasks: isTaskCalendarOpen,
   });
@@ -1182,7 +1298,6 @@ const App: React.FC = () => {
     isWechatDraftDialogOpen ||
     weReadImport.isOpen ||
     isShareLongImageDialogOpen ||
-    isAiEnhanceConfirmOpen ||
     Boolean(pendingCleanupAttachments?.length);
   useEffect(() => {
     if (otherModalOpen || isSearchBarOpen) setIsTrashOpen(false);
@@ -1259,10 +1374,7 @@ const App: React.FC = () => {
         <KnowledgeBaseOnboarding
           uiScaleStyle={uiScaleStyle}
           uiFontFamily={uiFontFamily}
-          onOpen={handleSwitchKnowledgeBase}
-          onOpenFile={() => {
-            void openFile();
-          }}
+          {...startActions}
           onSkip={() => updateSettings({ skipKnowledgeBaseOnboarding: true })}
         />
         {taskPanel}
@@ -1327,157 +1439,188 @@ const App: React.FC = () => {
         })()}
 
         <div className="flex min-h-0 flex-1 overflow-hidden">
-          <Sidebar
-            files={files}
-            activeFileId={activeTabId}
-            onFileSelect={(file) => {
-              closeTaskCalendar();
-              return fileOps.handleFileSelect(file);
+          <VaultWorkspace
+            onOpenFile={fileOps.handleFileSelect}
+            readFile={readFile}
+            panelOpen={isAskVaultOpen && !isFocusModeActive}
+            reveal={() => {
+              if (window.innerWidth < 768) setSidebarOpen(false);
+              setIsAskVaultOpen(true);
             }}
-            onCreateFile={(folder, fileName) => {
-              closeTaskCalendar();
-              return fileOps.handleCreateFile(folder, fileName);
-            }}
-            onCreateDrawing={(folder, fileName) => {
-              closeTaskCalendar();
-              void fileOps.handleCreateDrawing(folder, fileName);
-            }}
-            onNewFolder={(folder, name) =>
-              fileOps.handleNewFolder(folder, name)
-            }
-            onRename={fileOps.handleRename}
-            onDelete={fileOps.handleDelete}
-            onReveal={fileOps.handleRevealInExplorer}
-            onOpenInNewWindow={(path) => {
-              void openPathInNewWindowFromUi(path);
-            }}
-            onMoveToTrash={fileOps.handleMoveToTrash}
-            onRestoreFromTrash={fileOps.handleRestoreFromTrash}
-            onDeleteForever={fileOps.handleDeleteForever}
-            onMoveNode={fileOps.handleMoveNode}
-            onMoveToRoot={fileOps.handleMoveToRoot}
-            onImportDroppedFiles={fileOps.handleImportDroppedFiles}
-            currentKnowledgeBaseName={currentKnowledgeBaseName}
-            currentKnowledgeBasePath={rootFolderPath ?? undefined}
-            onSwitchKnowledgeBase={handleSwitchKnowledgeBase}
-            onOpenSettings={() => setSettingsOpen(true)}
-            isOpen={isSidebarOpen && !isFocusModeActive}
-            searchFocusRequestKey={sidebarSearchRequestKey}
-            locateCurrentFileRequestKey={sidebarLocateRequestKey}
-            width={responsiveSidebarWidth}
-            onWidthChange={handleSidebarWidthChange}
-            onClose={() => setSidebarOpen(false)}
-          />
-
-          <main
-            ref={mainContentRef}
-            className="workspace-surface flex-1 flex flex-col h-full min-w-0"
           >
-            <div className="flex-1 min-h-0 flex flex-col">
-              {!isFocusModeActive && (
-                <Toolbar
-                  onOpenTrash={
-                    rootFolderPath
-                      ? () => {
-                          setIsTrashOpen(true);
-                        }
-                      : undefined
-                  }
-                  onOpenTaskCalendar={() =>
-                    isTaskCalendarOpen
-                      ? returnFromTaskCalendar()
-                      : openTaskCalendar()
-                  }
-                  taskCalendarOpen={isTaskCalendarOpen}
-                  fileName={activeFile?.name || ""}
-                  folderName={activeFile?.path?.split(/[/\\]/).at(-2)}
-                  viewMode={viewMode}
-                  onViewModeChange={handleToolbarViewModeChange}
-                  onAIAnalyze={requestAIAnalyze}
-                  onAskVault={() => {
-                    setIsAskVaultOpen((prev) => {
-                      const next = !prev;
-                      if (next) setIsOutlineOpen(false);
-                      return next;
-                    });
-                  }}
-                  isAskVaultOpen={isAskVaultOpen}
-                  isAnalyzing={isAnalyzing}
-                  aiEnhanceStage={aiEnhanceStage}
-                  isSaving={isSaving}
-                  isPublishing={isPublishing}
-                  isSidebarOpen={isSidebarOpen}
-                  onMenuClick={() => setSidebarOpen(!isSidebarOpen)}
-                  onToggleTheme={toggleTheme}
-                  themeMode={settings.themeMode}
-                  onPublish={handleOpenPublishDialog}
-                  onExportPdf={handleExportToPdf}
-                  onExportHtml={handleExportToHtml}
-                  onShareLongImage={() => {
-                    setIsShareLongImageDialogOpen(true);
-                  }}
-                  isPreviewOnlyFile={isNonMarkdownWorkspaceFile}
-                />
-              )}
+            <VaultSelection />
+            <Sidebar
+              files={files}
+              activeFileId={activeTabId}
+              onFileSelect={(file) => {
+                closeTaskCalendar();
+                return fileOps.handleFileSelect(file);
+              }}
+              onCreateFile={(folder, fileName) => {
+                closeTaskCalendar();
+                return fileOps.handleCreateFile(folder, fileName);
+              }}
+              onCreateDrawing={(folder, fileName) => {
+                closeTaskCalendar();
+                void fileOps.handleCreateDrawing(folder, fileName);
+              }}
+              onNewFolder={(folder, name) =>
+                fileOps.handleNewFolder(folder, name)
+              }
+              onRename={fileOps.handleRename}
+              onDelete={fileOps.handleDelete}
+              onReveal={fileOps.handleRevealInExplorer}
+              onOpenInNewWindow={(path) => {
+                void openPathInNewWindowFromUi(path);
+              }}
+              onMoveToTrash={fileOps.handleMoveToTrash}
+              onRestoreFromTrash={fileOps.handleRestoreFromTrash}
+              onDeleteForever={fileOps.handleDeleteForever}
+              onMoveNode={fileOps.handleMoveNode}
+              onMoveToRoot={fileOps.handleMoveToRoot}
+              onImportDroppedFiles={fileOps.handleImportDroppedFiles}
+              currentKnowledgeBaseName={currentKnowledgeBaseName}
+              currentKnowledgeBasePath={rootFolderPath ?? undefined}
+              onSwitchKnowledgeBase={handleSwitchKnowledgeBase}
+              onImportSamples={
+                rootFolderPath && isTauriEnvironment()
+                  ? () => void initializeSampleNotes(rootFolderPath)
+                  : undefined
+              }
+              onOpenSettings={() => setSettingsOpen(true)}
+              isOpen={isSidebarOpen && !isFocusModeActive}
+              searchFocusRequestKey={sidebarSearchRequestKey}
+              locateCurrentFileRequestKey={sidebarLocateRequestKey}
+              width={responsiveSidebarWidth}
+              onWidthChange={handleSidebarWidthChange}
+              onClose={() => setSidebarOpen(false)}
+            />
 
-              <div className="flex-1 min-w-0 flex overflow-hidden relative">
-                <DocumentWorkspace
-                  highlighter={highlighter}
-                  onContentChange={handleContentChange}
-                  onGenerateWikiFromSelection={handleGenerateWikiFromSelection}
-                  isOutlineOpen={isOutlineOpen}
-                  canShowOutlineToggle={canShowOutlineToggle}
-                  contentDensity={contentDensity}
-                  onToggleOutline={() => {
-                    if (isAskVaultOpen) {
-                      setIsAskVaultOpen(false);
-                      setIsOutlineOpen(true);
-                      return;
+            <main
+              ref={mainContentRef}
+              className="workspace-surface flex-1 flex flex-col h-full min-w-0"
+            >
+              <div className="flex-1 min-h-0 flex flex-col">
+                {!isFocusModeActive && (
+                  <Toolbar
+                    onOpenTrash={
+                      rootFolderPath
+                        ? () => {
+                            setIsTrashOpen(true);
+                          }
+                        : undefined
                     }
-                    setIsOutlineOpen(!isOutlineOpen);
-                  }}
-                />
-                {activeTabId ? (
-                  <RightRail
-                    isOpen={
-                      isOutlineVisible && !isAskVaultOpen && !isFocusModeActive
+                    onOpenTaskCalendar={() =>
+                      isTaskCalendarOpen
+                        ? returnFromTaskCalendar()
+                        : openTaskCalendar()
                     }
-                    headings={outlineHeadings}
-                    activeHeadingId={activeHeadingId}
-                    onHeadingClick={handleHeadingClick}
-                    width={responsiveOutlineWidth}
-                    onWidthChange={handleOutlineWidthChange}
-                    onOpenPath={(path) => {
-                      void fileOps.handleFileSelect({
-                        id: path,
-                        name: path.split(/[/\\]/).pop() || path,
-                        type: "file",
-                        path,
-                      });
+                    taskCalendarOpen={isTaskCalendarOpen}
+                    fileName={activeFile?.name || ""}
+                    draftTitle={
+                      isLocalDraft
+                        ? localDraftTitle || t("start_draftName")
+                        : undefined
+                    }
+                    folderName={activeFile?.path?.split(/[/\\]/).at(-2)}
+                    viewMode={viewMode}
+                    onViewModeChange={handleToolbarViewModeChange}
+                    onAskVault={() => setIsAskVaultOpen((prev) => !prev)}
+                    isAskVaultOpen={isAskVaultOpen}
+                    isAnalyzing={isAnalyzing}
+                    aiEnhanceStage={aiEnhanceStage}
+                    isSaving={isSaving}
+                    isPublishing={isPublishing}
+                    isSidebarOpen={isSidebarOpen}
+                    onMenuClick={() => setSidebarOpen(!isSidebarOpen)}
+                    onToggleTheme={toggleTheme}
+                    themeMode={settings.themeMode}
+                    onSaveDraftCopy={isLocalDraft ? saveDraftCopy : undefined}
+                    onPublish={handleOpenPublishDialog}
+                    onExportPdf={handleExportToPdf}
+                    onExportHtml={handleExportToHtml}
+                    onShareLongImage={() => {
+                      setIsShareLongImageDialogOpen(true);
                     }}
-                    onCreateMissingNote={handleCreateMissingWikiNote}
+                    isPreviewOnlyFile={isNonMarkdownWorkspaceFile}
                   />
-                ) : null}
-                {isAskVaultOpen && !isFocusModeActive ? (
+                )}
+
+                <div className="flex-1 min-w-0 flex overflow-hidden relative">
+                  {!activeTabId ? (
+                    <KnowledgeBaseOnboarding
+                      {...startActions}
+                      vault={!!rootFolderPath}
+                      embedded
+                      uiScaleStyle={{}}
+                      uiFontFamily={uiFontFamily}
+                    />
+                  ) : (
+                    <DocumentWorkspace
+                      highlighter={highlighter}
+                      onContentChange={handleContentChange}
+                      onGenerateWikiFromSelection={
+                        handleGenerateWikiFromSelection
+                      }
+                      isOutlineOpen={isOutlineOpen && !isAskVaultOpen}
+                      canShowOutlineToggle={canShowOutlineToggle}
+                      contentDensity={contentDensity}
+                      onToggleOutline={() => {
+                        if (isAskVaultOpen) {
+                          setIsAskVaultOpen(false);
+                          setIsOutlineOpen(true);
+                          return;
+                        }
+                        setIsOutlineOpen(!isOutlineOpen);
+                      }}
+                    />
+                  )}
+                  {activeTabId ? (
+                    <RightRail
+                      isOpen={
+                        isOutlineVisible &&
+                        !isAskVaultOpen &&
+                        !isFocusModeActive
+                      }
+                      headings={outlineHeadings}
+                      activeHeadingId={activeHeadingId}
+                      onHeadingClick={handleHeadingClick}
+                      width={responsiveOutlineWidth}
+                      onWidthChange={handleOutlineWidthChange}
+                      onOpenPath={(path) => {
+                        void fileOps.handleFileSelect({
+                          id: path,
+                          name: path.split(/[/\\]/).pop() || path,
+                          type: "file",
+                          path,
+                        });
+                      }}
+                      onCreateMissingNote={handleCreateMissingWikiNote}
+                    />
+                  ) : null}
                   <AskVaultPanel
-                    open
+                    analyze={handleAIAnalyze}
+                    requestFull={fullWritingRequested}
+                    consumeFull={consumeFullWritingRequest}
+                    key={rootFolderPath ?? ""}
+                    open={isAskVaultOpen && !isFocusModeActive}
                     onClose={() => setIsAskVaultOpen(false)}
                     onOpenFile={fileOps.handleFileSelect}
                     readFile={readFile}
                   />
-                ) : null}
-                {isSearchBarOpen && !isFocusModeActive && (
-                  <ContentSearch onClose={() => setIsSearchBarOpen(false)} />
-                )}
+                  {isSearchBarOpen && !isFocusModeActive && (
+                    <ContentSearch onClose={() => setIsSearchBarOpen(false)} />
+                  )}
+                </div>
               </div>
-            </div>
-            {isCommandPaletteOpen && !isFocusModeActive ? (
-              <CommandPalette
-                commands={commandPaletteItems}
-                onClose={() => setIsCommandPaletteOpen(false)}
-              />
-            ) : null}
-          </main>
+              {isCommandPaletteOpen && !isFocusModeActive ? (
+                <CommandPalette
+                  commands={commandPaletteItems}
+                  onClose={() => setIsCommandPaletteOpen(false)}
+                />
+              ) : null}
+            </main>
+          </VaultWorkspace>
         </div>
 
         {taskPanel}
@@ -1532,7 +1675,8 @@ const App: React.FC = () => {
             onCloseWechatDraft={() => {
               if (!isPublishing) setIsWechatDraftDialogOpen(false);
             }}
-            onPersistWechatDraft={(input) => persistWechatDraftForm(input)}
+            onExportPdf={handleExportToPdf}
+            onShareLongImage={() => setIsShareLongImageDialogOpen(true)}
             onSubmitWechatDraft={(input) => {
               void handleSubmitWechatDraft(input).catch((error) => {
                 console.error("Failed to submit WeChat draft:", error);
@@ -1543,12 +1687,6 @@ const App: React.FC = () => {
             onSearchWeReadStore={weReadImport.searchBooks}
             onImportWeRead={weReadImport.importSelected}
             onCloseShareLongImage={() => setIsShareLongImageDialogOpen(false)}
-            isAiEnhanceConfirmOpen={isAiEnhanceConfirmOpen}
-            onConfirmAiEnhance={() => {
-              closeAiEnhanceConfirm();
-              void handleAIAnalyze();
-            }}
-            onCancelAiEnhance={closeAiEnhanceConfirm}
             cleanupPendingCount={pendingCleanupAttachments?.length ?? 0}
             onConfirmCleanupAttachments={() => {
               void confirmCleanupUnusedAttachments();

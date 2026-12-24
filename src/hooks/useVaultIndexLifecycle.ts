@@ -49,12 +49,7 @@ import {
 } from "../services/vault/vectorStore";
 import { invalidateLivePreviewWikiCachesForPath } from "../components/editor/livePreview/wiki";
 import { isBuiltinEmbeddingModelCached } from "../services/vault/builtinEmbedding";
-import {
-  consumeBuiltinEmbeddingSkipNotice,
-  requestBuiltinEmbeddingDownloadConsent,
-  resolveBuiltinEmbeddingDownloadAction,
-} from "../services/vault/builtinEmbeddingConsent";
-import { t } from "../utils/i18n";
+import { resolveBuiltinEmbeddingDownloadAction } from "../services/vault/builtinEmbeddingConsent";
 
 function isValidLinkSnapshot(
   value: LinkIndexSnapshot | null,
@@ -188,41 +183,15 @@ export function useVaultIndexLifecycle(): {
         const modelCached = await isBuiltinEmbeddingModelCached();
         if (!isCurrent()) return;
         const latestSettings = useAppStore.getState().settings;
-        let consent =
-          latestSettings.builtinEmbeddingDownloadConsent ?? "unknown";
-        const privacyMode = latestSettings.privacyMode === true;
-        let action = resolveBuiltinEmbeddingDownloadAction({
-          consent,
-          privacyMode,
+        // 首次打开只建立关键词索引，不弹出模型下载请求。
+        const action = resolveBuiltinEmbeddingDownloadAction({
+          consent: latestSettings.builtinEmbeddingDownloadConsent ?? "unknown",
+          privacyMode: latestSettings.privacyMode === true,
           modelCached,
         });
-
-        if (action === "prompt") {
-          const granted = await requestBuiltinEmbeddingDownloadConsent();
-          if (!isCurrent()) return;
-          consent = granted ? "granted" : "denied";
-          useAppStore.getState().updateSettings({
-            builtinEmbeddingDownloadConsent: consent,
-          });
-          action = granted ? "allow" : "skip";
-        }
-
-        if (action === "skip") {
+        if (action !== "allow") {
           store.load(null);
-          if (isCurrent()) {
-            syncSemanticStatus(0);
-            if (consumeBuiltinEmbeddingSkipNotice()) {
-              useAppStore
-                .getState()
-                .showNotification(
-                  t(
-                    latestSettings.language,
-                    "notifications_builtinEmbeddingSkipped",
-                  ),
-                  "info",
-                );
-            }
-          }
+          syncSemanticStatus(0);
           return;
         }
       }
@@ -704,9 +673,16 @@ export function useVaultIndexLifecycle(): {
   }, [rootFolderPath, ensureIndex]);
 
   // Re-embed when provider / model changes after an index already exists.
-  const prevEmbeddingKeyRef = useRef(`${embeddingProvider}::${embeddingModel}`);
+  const allowDownload = useAppStore(
+    (s) =>
+      s.settings.builtinEmbeddingDownloadConsent === "granted" &&
+      !s.settings.privacyMode,
+  );
+  const prevEmbeddingKeyRef = useRef(
+    `${embeddingProvider}::${embeddingModel}::${allowDownload}`,
+  );
   useEffect(() => {
-    const key = `${embeddingProvider}::${embeddingModel}`;
+    const key = `${embeddingProvider}::${embeddingModel}::${allowDownload}`;
     if (prevEmbeddingKeyRef.current === key) return;
     prevEmbeddingKeyRef.current = key;
     const state = useAppStore.getState();
@@ -726,6 +702,7 @@ export function useVaultIndexLifecycle(): {
   }, [
     embeddingProvider,
     embeddingModel,
+    allowDownload,
     isCurrentIndexContext,
     queueIndexTask,
     refreshSemanticForChunkIndex,

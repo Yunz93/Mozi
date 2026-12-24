@@ -1,3 +1,5 @@
+import { deliveryDraft, saveDelivery } from "../services/delivery";
+import { flushDocumentIfDirty } from "../services/filesystem/flushActiveDocument";
 import { useShallow } from "zustand/react/shallow";
 import { useCallback, useRef } from "react";
 import { useAppStore } from "../store/appStore";
@@ -103,7 +105,7 @@ export function usePublishActions(
     async <T>(
       command: string,
       payload: Record<string, unknown>,
-      timeoutTranslationKey: TranslationKey = "notifications_publishTimeout",
+      onSuccess?: (result: T) => void,
     ): Promise<T> => {
       if (publishInFlightRef.current) {
         const lang = useAppStore.getState().settings.language;
@@ -113,7 +115,11 @@ export function usePublishActions(
       const { invoke } = await import("@tauri-apps/api/core");
 
       let timeoutId: number | null = null;
-      const publishPromise = invoke<T>(command, payload);
+      // 超时后仍跟踪远端结果，避免重试时重复创建草稿。
+      const publishPromise = invoke<T>(command, payload).then((result) => {
+        onSuccess?.(result);
+        return result;
+      });
       publishInFlightRef.current = publishPromise;
       const clearInFlight = () => {
         if (publishInFlightRef.current === publishPromise) {
@@ -126,7 +132,9 @@ export function usePublishActions(
       const timeoutPromise = new Promise<never>((_, reject) => {
         timeoutId = window.setTimeout(() => {
           const lang = useAppStore.getState().settings.language;
-          reject(new PublishTimeoutError(t(lang, timeoutTranslationKey)));
+          reject(
+            new PublishTimeoutError(t(lang, "notifications_publishTimeout")),
+          );
         }, PUBLISH_TIMEOUT_MS);
       });
 
@@ -547,6 +555,14 @@ export function usePublishActions(
               legacySlug: prepared.legacySlug,
             },
           },
+          () => {
+            saveDelivery(activeFile.path, undefined, {
+              at: Date.now(),
+              target: normalizedBlogSiteUrl,
+              title: input.title,
+              channel: "blog",
+            });
+          },
         );
 
         const publishedUrl = buildSimpleBlogPostUrl(
@@ -690,7 +706,10 @@ export function usePublishActions(
         return false;
       }
 
-      if (!hydratedSettings.wechatAppId.trim()) {
+      const account =
+        input.account?.trim() || hydratedSettings.wechatAppId.trim();
+      const defaultAccount = account === hydratedSettings.wechatAppId.trim();
+      if (!account) {
         showNotification(
           t(hydratedSettings.language, "notifications_setWechatAppIdFirst"),
           "error",
@@ -698,7 +717,7 @@ export function usePublishActions(
         return false;
       }
 
-      if (!hydratedSettings.wechatAppSecret?.trim()) {
+      if (defaultAccount && !hydratedSettings.wechatAppSecret?.trim()) {
         showNotification(
           t(hydratedSettings.language, "notifications_setWechatAppSecretFirst"),
           "error",
@@ -742,16 +761,13 @@ export function usePublishActions(
 
       setPublishing(true);
       try {
-        const contentWithMeta = applyWechatDraftPublishInput(
-          currentContent,
-          input,
-        );
-        if (contentWithMeta !== currentContent) {
-          setContentForFile(targetTabId, contentWithMeta);
-        }
-
-        const saved = await forceSave(contentWithMeta, { trigger: "system" });
-        if (!saved) {
+        const saved = await flushDocumentIfDirty(targetTabId);
+        const storeState = useAppStore.getState();
+        if (
+          !saved ||
+          storeState.activeTabId !== targetTabId ||
+          storeState.fileContents[targetTabId] !== currentContent
+        ) {
           showNotification(
             t(
               hydratedSettings.language,
@@ -761,15 +777,12 @@ export function usePublishActions(
           );
           return false;
         }
-
-        const storeState = useAppStore.getState();
-        const latestContent =
-          storeState.fileContents[targetTabId] ?? contentWithMeta;
         const prepared = await prepareWechatDraftPublish({
           files: storeState.files,
           rootFolderPath: storeState.rootFolderPath,
           currentFilePath: activeFile.path,
-          markdownContent: latestContent,
+          markdownContent: currentContent,
+          palette: input.palette,
           title: input.title.trim(),
           settings: storeState.settings,
         });
@@ -799,13 +812,19 @@ export function usePublishActions(
           ),
         );
 
-        const result = await invokePublishWithTimeout<{ mediaId: string }>(
+        let recorded = false;
+        await invokePublishWithTimeout<{ mediaId: string }>(
           "publish_wechat_draft",
           {
             request: {
-              wechatAppId: hydratedSettings.wechatAppId.trim(),
-              wechatAppSecret: hydratedSettings.wechatAppSecret?.trim() || null,
-              draftMediaId: input.existingDraftMediaId?.trim() || null,
+              wechatAppId: account,
+              wechatAppSecret: defaultAccount
+                ? hydratedSettings.wechatAppSecret?.trim() || null
+                : null,
+              draftMediaId:
+                deliveryDraft(activeFile.path, account)?.existingDraftMediaId ||
+                input.existingDraftMediaId?.trim() ||
+                null,
               title: input.title.trim(),
               author: input.author.trim() || null,
               digest: input.digest.trim() || null,
@@ -816,21 +835,27 @@ export function usePublishActions(
               imageAssets: prepared.imageAssets,
             },
           },
-        );
-
-        const backfilled = await backfillFrontmatter(
-          targetTabId,
-          activeFile.path,
-          {
-            wechat_draft_media_id: result.mediaId,
-            wechat_draft_updated_at: new Date().toISOString(),
+          (result) => {
+            recorded = saveDelivery(
+              activeFile.path,
+              { ...input, account },
+              {
+                at: Date.now(),
+                title: input.title,
+                target: account,
+                channel: "wechat",
+                mediaId: result.mediaId,
+              },
+            );
           },
-          "notifications_wechatDraftBackfillFailed",
         );
-        if (!backfilled) {
-          return false;
+        if (!recorded) {
+          showNotification(
+            t(hydratedSettings.language, "delivery_remote"),
+            "warning",
+          );
+          return true;
         }
-
         showNotification(
           t(hydratedSettings.language, "notifications_wechatDraftSuccess"),
           "success",
@@ -861,11 +886,8 @@ export function usePublishActions(
     },
     [
       activeTabId,
-      backfillFrontmatter,
       files,
-      forceSave,
       invokePublishWithTimeout,
-      setContentForFile,
       setPublishing,
       showNotification,
     ],

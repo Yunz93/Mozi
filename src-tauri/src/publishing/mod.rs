@@ -348,10 +348,15 @@ pub(crate) async fn publish_simple_blog(
 
 #[tauri::command]
 pub(crate) async fn publish_wechat_draft(
-    request: PublishWechatDraftRequest,
+    app: tauri::AppHandle,
+    mut request: PublishWechatDraftRequest,
     security_state: tauri::State<'_, SecurityState>,
 ) -> Result<PublishWechatDraftResult, String> {
     validate_wechat_publish_request_access(security_state.inner(), &request)?;
+    if request.wechat_app_secret.is_none() {
+        request.wechat_app_secret =
+            Some(crate::secure_settings::wechat_secret(app, request.wechat_app_id.clone()).await?);
+    }
     wechat::publish_remote_wechat_draft(&request).await
 }
 

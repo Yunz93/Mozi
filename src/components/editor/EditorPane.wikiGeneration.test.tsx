@@ -15,6 +15,8 @@ import { defaultSettings, useAppStore } from "../../store/appStore";
 import { ViewMode } from "../../types";
 import type { UseCodeMirrorOptions } from "./hooks/useCodeMirror";
 import { EditorPane } from "./EditorPane";
+import { livePreviewImages } from "./livePreview/images";
+import { livePreviewWiki } from "./livePreview/wiki";
 
 const mocks = vi.hoisted(() => ({
   useCodeMirror: vi.fn(),
@@ -129,7 +131,9 @@ function beginGeneration(beforeClick?: () => void) {
     options.onContextMenu!(new MouseEvent("contextmenu"), view);
   });
   if (beforeClick) act(beforeClick);
-  fireEvent.click(screen.getByRole("button", { name: "用 AI 生成词条解读 Wiki" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "用 AI 生成词条解读 Wiki" }),
+  );
   if (!beforeClick) {
     expect(generate).toHaveBeenCalledWith({ text: "alpha", from: 0, to: 5 });
   }
@@ -224,6 +228,70 @@ describe("EditorPane asynchronous Wiki replacement", () => {
     });
     if (generation.generate.mock.calls.length > 0) await generation.finish();
     expect(view.state.doc.toString()).toBe("new input " + sourceText);
+  });
+});
+
+describe("EditorPane Live 图片菜单", () => {
+  it.each([
+    ["![图片](https://example.com/a.png)", livePreviewImages],
+    ["![[resources/a.png|100]]", livePreviewWiki],
+    ["![[resources/a.ico]]", livePreviewWiki],
+  ] as const)(
+    "只在右键菜单提供复制原图，选区保持不变 %s",
+    (source, extension) => {
+      const doc = "正文\n\n" + source;
+      view.setState(EditorState.create({ doc, extensions: [extension] }));
+      useAppStore.setState({
+        fileContents: { [a.id]: doc },
+        viewMode: ViewMode.LIVE,
+        liveSourceMarkdown: false,
+      });
+      render(<EditorPane />);
+      const image = view.contentDOM.querySelector(".cm-live-preview-image")!;
+      const selection = view.state.selection;
+      fireEvent.doubleClick(image);
+      expect(screen.queryByText("复制原图")).toBeNull();
+      expect(fireEvent.contextMenu(image, { button: 2 })).toBe(false);
+      const menu = screen.getByText("复制原图").parentElement;
+      expect(menu?.textContent).toContain("图片属性");
+      expect(menu?.textContent).toContain("上传到图床");
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(screen.queryByText("复制原图")).toBeNull();
+      expect(view.state.selection.eq(selection)).toBe(true);
+    },
+  );
+
+  it("复制相邻图片中的第二张，内嵌 PNG 不经过 fetch", async () => {
+    const src = "data:image/png;base64,iVBORw0KGgo=";
+    const doc = "正文\n\n![a](a.png)![b](" + src + ")";
+    view.setState(EditorState.create({ doc, extensions: [livePreviewImages] }));
+    useAppStore.setState({
+      fileContents: { [a.id]: doc },
+      viewMode: ViewMode.LIVE,
+      liveSourceMarkdown: false,
+    });
+    render(<EditorPane />);
+    const images = view.contentDOM.querySelectorAll(".cm-live-preview-image");
+    fireEvent.contextMenu(images[1]!, { button: 2 });
+    expect(screen.getByText(src)).toBeTruthy();
+    const write = vi.spyOn(navigator.clipboard, "write").mockResolvedValue();
+    const fetchSpy = vi.spyOn(window, "fetch");
+    try {
+      await act(async () => {
+        fireEvent.click(screen.getByText("复制原图"));
+      });
+      expect(screen.queryByText("复制原图")).toBeNull();
+      expect(write).toHaveBeenCalledOnce();
+      expect(fetchSpy).not.toHaveBeenCalled();
+      const item = write.mock.calls[0]![0][0]!;
+      const png = await item.getType("image/png");
+      expect(Array.from(new Uint8Array(await png.arrayBuffer()))).toEqual([
+        137, 80, 78, 71, 13, 10, 26, 10,
+      ]);
+    } finally {
+      write.mockRestore();
+      fetchSpy.mockRestore();
+    }
   });
 });
 

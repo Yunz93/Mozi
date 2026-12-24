@@ -1,3 +1,4 @@
+import { GuideButton } from "../FeatureGuide";
 import React, {
   useCallback,
   useEffect,
@@ -9,6 +10,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import { Dialog } from "../ui/Dialog";
 import { useI18n } from "../../hooks/useI18n";
+import { saveDelivery } from "../../services/delivery";
 import { useAppStore, selectContent } from "../../store/appStore";
 import { isTauriEnvironment } from "../../types/filesystem";
 import {
@@ -69,6 +71,10 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
   const markdownContent = useAppStore(selectContent);
   const settings = useAppStore((state) => state.settings);
 
+  const previewTitle =
+    hydratedNoteKeyRef.current === currentFilePath
+      ? title.trim()
+      : (defaults?.title.trim() ?? "");
   const buildInput = (): WechatDraftPublishInput => ({
     title: title.trim(),
     author: author.trim(),
@@ -76,6 +82,8 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
     contentSourceUrl: contentSourceUrl.trim(),
     showCoverPic,
     coverImagePath: coverImagePath.trim(),
+    account: defaults?.account,
+    palette: defaults?.palette,
     existingDraftMediaId: defaults?.existingDraftMediaId || "",
   });
 
@@ -153,6 +161,8 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
           rootFolderPath,
           currentFilePath,
           markdownContent,
+          title: previewTitle,
+          palette: defaults?.palette,
           settings,
         });
         if (previewRequestId.current !== requestId) return;
@@ -188,6 +198,8 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
     rootFolderPath,
     currentFilePath,
     markdownContent,
+    previewTitle,
+    defaults?.palette,
     settings,
   ]);
 
@@ -287,16 +299,12 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
     }
   };
 
-  const persistInputRef = useRef(buildInput());
-  persistInputRef.current = buildInput();
-
   const handleClose = useCallback(() => {
     if (isSubmitting) {
       return;
     }
-    onPersist?.(persistInputRef.current);
     onClose();
-  }, [isSubmitting, onClose, onPersist]);
+  }, [isSubmitting, onClose]);
 
   const handleSubmit = () => {
     const input = buildInput();
@@ -320,6 +328,7 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
 
   return (
     <Dialog
+      headerAction={<GuideButton compact topic="general" />}
       isOpen={isOpen}
       onClose={handleClose}
       title={t("wechatDraftDialog_title")}
@@ -334,9 +343,14 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
       >
         <div className="wechat-draft-layout">
           <div className="wechat-draft-form min-h-0 min-w-0 space-y-3">
+            {defaults?.account && (
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {t("delivery_account")} · {defaults.account}
+              </p>
+            )}
             {defaults?.existingDraftMediaId && (
               <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/80 px-3 py-2 text-xs leading-5 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200">
-                {t("wechatDraftDialog_updateHint")}
+                {t("guide_draftUpdate")}
               </div>
             )}
 
@@ -407,9 +421,6 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
                   <div className="text-sm font-semibold text-gray-900 dark:text-white">
                     {t("wechatDraftDialog_coverLabel")}
                   </div>
-                  <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
-                    {t("wechatDraftDialog_coverDesc")}
-                  </p>
                 </div>
                 <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
                   <input
@@ -454,9 +465,6 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
               <div className="text-sm font-semibold text-gray-900 dark:text-white">
                 {t("wechatDraftDialog_previewTitle")}
               </div>
-              <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
-                {t("wechatDraftDialog_previewHint")}
-              </p>
             </div>
             <div className="wechat-phone-frame" aria-busy={previewLoading}>
               {previewLoading && !previewHtml ? (
@@ -490,22 +498,37 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
         </div>
 
         <div className="wechat-draft-footer mt-2 flex shrink-0 flex-col items-end gap-1.5 border-t border-gray-200/50 pt-2 dark:border-white/10">
-          <div className="wechat-draft-tips w-full text-left">
-            <p className="text-[11px] leading-4 text-gray-500 dark:text-gray-400">
-              {t("wechatDraftDialog_desc")} {t("wechatDraftDialog_ipHint")}
-            </p>
-            {unresolvedImages.length > 0 ? (
+          {unresolvedImages.length > 0 ? (
+            <div className="wechat-draft-tips w-full text-left">
               <p className="mt-1 text-[11px] leading-4 text-amber-700 dark:text-amber-200">
                 {t("wechatDraftDialog_unresolvedImages")}
               </p>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
           {!coverImagePath.trim() ? (
             <p className="w-full text-right text-xs leading-5 text-amber-700 dark:text-amber-200">
               {t("wechatDraftDialog_coverRequired")}
             </p>
           ) : null}
           <div className="flex justify-end gap-3">
+            {currentFilePath && defaults?.account && (
+              <button
+                type="button"
+                disabled={isSubmitting || !title.trim()}
+                className="text-sm px-3"
+                onClick={() => {
+                  const saved = saveDelivery(currentFilePath, buildInput());
+                  useAppStore
+                    .getState()
+                    .showNotification(
+                      t(saved ? "delivery_saved" : "delivery_error"),
+                      saved ? "success" : "error",
+                    );
+                }}
+              >
+                {t("delivery_save")}
+              </button>
+            )}
             <button
               type="button"
               onClick={handleClose}

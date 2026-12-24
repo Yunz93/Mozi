@@ -1,3 +1,4 @@
+import { FeatureGuide } from "../FeatureGuide";
 import { LocalHistoryDialog } from "../editor/LocalHistoryDialog";
 import type { HistoryTarget } from "../../services/documents/localHistory";
 import { selectDocumentSession } from "../../services/documents/sessionSnapshot";
@@ -12,6 +13,7 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import {
+  CircleHelp,
   Download,
   FileText,
   Focus,
@@ -24,7 +26,6 @@ import {
   History,
   Trash2,
   PanelLeft,
-  Sparkles,
   Sun,
   Upload,
 } from "lucide-react";
@@ -49,7 +50,6 @@ interface ToolbarProps {
   folderName?: string;
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;
-  onAIAnalyze: () => void;
   onAskVault?: () => void;
   isAskVaultOpen?: boolean;
   isAnalyzing: boolean;
@@ -60,6 +60,8 @@ interface ToolbarProps {
   onMenuClick: () => void;
   onToggleTheme: () => void;
   themeMode: ThemeMode;
+  draftTitle?: string;
+  onSaveDraftCopy?: () => void;
   onPublish?: () => void;
   onExportPdf?: () => void;
   onExportHtml?: () => void;
@@ -76,7 +78,6 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
     folderName,
     viewMode,
     onViewModeChange,
-    onAIAnalyze,
     onAskVault,
     isAskVaultOpen = false,
     isAnalyzing,
@@ -88,6 +89,8 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
     onToggleTheme,
     themeMode,
     onPublish,
+    draftTitle,
+    onSaveDraftCopy,
     onExportPdf,
     onExportHtml,
     onShareLongImage,
@@ -97,7 +100,6 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
     onOpenTrash,
   }) => {
     const { t } = useI18n();
-    const focusMode = useAppStore((state) => state.settings.focusMode);
     const updateSettings = useAppStore((state) => state.updateSettings);
     const toggleWritingMode = (mode: "focusMode") => {
       updateSettings({ [mode]: !useAppStore.getState().settings[mode] });
@@ -127,6 +129,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
         savedContent: session.savedContent,
       });
     };
+    const [guideOpen, setGuideOpen] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
     const menuTriggerRef = useRef<HTMLButtonElement>(null);
@@ -245,15 +248,26 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
           </button>
           {folderName && fileName && (
             <span className="app-toolbar-folder" title={folderName}>
-              <span className="app-toolbar-folder-name">{folderName}</span>
+              <span className="app-toolbar-folder-name">
+                {draftTitle ? t("start_drafts") : folderName}
+              </span>
               <span className="app-toolbar-folder-divider" aria-hidden>
                 /
               </span>
             </span>
           )}
           <span className="app-toolbar-title" title={displayFileName}>
-            {displayFileName || t("toolbar_noFileSelected")}
+            {draftTitle || displayFileName || t("toolbar_noFileSelected")}
           </span>
+          {onSaveDraftCopy && (
+            <button
+              type="button"
+              className="draft-copy"
+              onClick={onSaveDraftCopy}
+            >
+              {t("start_copy")}
+            </button>
+          )}
           {isSaving && (
             <span className="app-toolbar-saving" role="status">
               <LoaderCircle size={12} className="animate-spin" aria-hidden />
@@ -262,51 +276,6 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
           )}
         </div>
         <div className="app-toolbar-actions" data-tauri-drag-region="false">
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            className="app-toolbar-icon"
-            title={themeActionLabel}
-            aria-label={themeActionLabel}
-          >
-            {themeMode === "dark" ? (
-              <Sun size={14} aria-hidden />
-            ) : (
-              <Moon size={14} aria-hidden />
-            )}
-          </button>
-          <div
-            className="app-toolbar-group app-toolbar-writing"
-            role="group"
-            aria-label={t("settings_editorBehavior")}
-          >
-            <button
-              type="button"
-              className="app-toolbar-icon app-toolbar-writing-mode"
-              title={`${t("settings_focusMode")} · F8`}
-              aria-label={t("settings_focusMode")}
-              aria-pressed={focusMode === true}
-              disabled={writingDisabled}
-              onClick={() => toggleWritingMode("focusMode")}
-            >
-              <Focus size={14} aria-hidden />
-            </button>
-            {onOpenTaskCalendar ? (
-              <button
-                type="button"
-                className="app-toolbar-icon"
-                title={t("tasks_button")}
-                aria-label={t("tasks_button")}
-                aria-pressed={taskCalendarOpen}
-                aria-expanded={taskCalendarOpen}
-                aria-haspopup="dialog"
-                data-task-calendar-trigger
-                onClick={onOpenTaskCalendar}
-              >
-                <CalendarDays size={14} aria-hidden />
-              </button>
-            ) : null}
-          </div>
           <ViewModeToggle
             viewMode={viewMode}
             onViewModeChange={onViewModeChange}
@@ -320,26 +289,9 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
                 disabled={isPreviewOnlyFile}
                 aria-label={t("askVault_title")}
                 aria-pressed={isAskVaultOpen}
+                aria-busy={isAnalyzing}
                 title={t("askVault_title")}
                 className={`app-toolbar-assistant ${isAskVaultOpen ? "is-active" : ""}`}
-              >
-                <Lightbulb size={14} aria-hidden />
-              </button>
-            )}
-            <div className="app-toolbar-ai">
-              <button
-                type="button"
-                className="app-toolbar-icon"
-                title={t(isAnalyzing ? "ai_buttonLoading" : "ai_button")}
-                aria-label={t(isAnalyzing ? "ai_buttonLoading" : "ai_button")}
-                aria-busy={isAnalyzing}
-                aria-describedby={
-                  isAnalyzing && aiEnhanceStage
-                    ? "ai-enhance-progress"
-                    : undefined
-                }
-                disabled={documentDisabled || isAnalyzing}
-                onClick={onAIAnalyze}
               >
                 {isAnalyzing ? (
                   <LoaderCircle
@@ -348,31 +300,22 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
                     aria-hidden
                   />
                 ) : (
-                  <Sparkles size={14} aria-hidden />
+                  <Lightbulb size={14} aria-hidden />
                 )}
+                <span>{t("askVault_short")}</span>
               </button>
-              {isAnalyzing && aiEnhanceStage && (
-                <div
-                  id="ai-enhance-progress"
-                  role="status"
-                  aria-live="polite"
-                  aria-atomic="true"
-                  className="app-toolbar-ai-progress"
-                >
-                  <strong>{t("ai_buttonLoading")}</strong>
-                  <span>
-                    {t(
-                      aiEnhanceStage === "preparing"
-                        ? "ai_progressPreparing"
-                        : aiEnhanceStage === "analyzing"
-                          ? "ai_progressAnalyzing"
-                          : "ai_progressReviewing",
-                    )}
-                  </span>
-                  <small>{t("ai_progressHint")}</small>
-                </div>
-              )}
-            </div>
+            )}
+            {isAnalyzing && aiEnhanceStage && (
+              <span role="status" className="sr-only">
+                {t(
+                  aiEnhanceStage === "preparing"
+                    ? "ai_progressPreparing"
+                    : aiEnhanceStage === "analyzing"
+                      ? "ai_progressAnalyzing"
+                      : "ai_progressReviewing",
+                )}
+              </span>
+            )}
           </div>
           <div className="app-toolbar-group app-toolbar-document-actions">
             {onPublish && (
@@ -395,7 +338,10 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
                     aria-hidden
                   />
                 ) : (
-                  <Upload size={14} aria-hidden />
+                  <>
+                    <Upload size={14} aria-hidden />
+                    <span>{t("toolbar_publish")}</span>
+                  </>
                 )}
               </button>
             )}
@@ -470,6 +416,47 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
                         <span>{t("history_title")}</span>
                       </button>
                     )}
+                  <div className="toolbar-separator" role="separator" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => runMenuAction(onToggleTheme)}
+                    title={themeActionLabel}
+                  >
+                    {themeMode === "dark" ? (
+                      <Sun size={14} />
+                    ) : (
+                      <Moon size={14} />
+                    )}
+                    {themeActionLabel}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    aria-label={t("settings_focusMode")}
+                    disabled={writingDisabled}
+                    onClick={() =>
+                      runMenuAction(() => toggleWritingMode("focusMode"))
+                    }
+                    title={t("settings_focusMode")}
+                  >
+                    <Focus size={14} />
+                    {t("settings_focusMode")}
+                    <small className="ml-auto">F8</small>
+                  </button>
+                  {onOpenTaskCalendar && (
+                    <button
+                      type="button"
+                      data-task-calendar-trigger
+                      role="menuitem"
+                      aria-expanded={taskCalendarOpen}
+                      onClick={() => runMenuAction(onOpenTaskCalendar)}
+                      title={t("tasks_button")}
+                    >
+                      <CalendarDays size={14} />
+                      {t("tasks_button")}
+                    </button>
+                  )}
                   {onOpenTrash && (
                     <button
                       type="button"
@@ -482,11 +469,28 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
                       <span>{t("toolbar_trash")}</span>
                     </button>
                   )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => runMenuAction(() => setGuideOpen(true))}
+                  >
+                    <CircleHelp size={14} aria-hidden />
+                    {t("writing_help")}
+                  </button>
                 </div>
               )}
             </div>
           </div>
         </div>
+        {guideOpen && (
+          <FeatureGuide
+            initial="start"
+            onClose={() => {
+              setGuideOpen(false);
+              menuTriggerRef.current?.focus();
+            }}
+          />
+        )}
         {historyTarget && (
           <LocalHistoryDialog
             origin={historyTarget}

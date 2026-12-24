@@ -45,6 +45,31 @@ async function notifyIfNonUtf8File(
   }
 }
 
+// 从侧栏、外部文件或上次工作区打开时统一检查备份，不自动覆盖原稿。
+export function offerDraftRestore(file: FileNode) {
+  const state = useAppStore.getState();
+  const text = state.fileContents[file.id];
+  if (
+    state.activeTabId !== file.id ||
+    state.currentFilePath !== file.path ||
+    text === undefined ||
+    state.hasUnsavedChanges(file.id)
+  )
+    return;
+  const draft = readDraftBackup(file.id);
+  if (draft === null) return;
+  if (draft === text) {
+    clearDraftBackup(file.id);
+    return;
+  }
+  state.setPendingDraftRestore({
+    fileId: file.id,
+    fileName: file.name,
+    source: captureDocumentSession(state),
+    draftContent: draft,
+  });
+}
+
 // Shared by every hook caller within this application window.
 let fileOpenGeneration = 0;
 export async function openDocumentSession(
@@ -183,21 +208,7 @@ export async function openDocumentSession(
 
       if (!isCurrentDocument()) return;
 
-      // A draft backup exists when a previous save failed. Offer to
-      // restore it instead of silently keeping the (older) disk content.
-      const draft = readDraftBackup(file.id);
-      if (draft !== null) {
-        if (draft === text) {
-          clearDraftBackup(file.id);
-        } else {
-          useAppStore.getState().setPendingDraftRestore({
-            fileId: file.id,
-            fileName: file.name,
-            source: captureDocumentSession(useAppStore.getState()),
-            draftContent: draft,
-          });
-        }
-      }
+      offerDraftRestore(file);
     }
   } catch (e) {
     if (!isCurrentDocument()) return;

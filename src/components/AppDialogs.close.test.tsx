@@ -73,6 +73,32 @@ afterEach(() => {
   useAppStore.setState({ pendingCloseDespiteSaveFailure: null });
 });
 describe("application discard confirmation", () => {
+  it.each([false, true])(
+    "只有明确放弃才清除恢复副本，主动放弃 %s",
+    (discard) => {
+      const fileId = "/vault/draft.md";
+      const key = "draft_" + fileId;
+      localStorage.setItem(key, "临时草稿");
+      useAppStore.setState({
+        pendingCloseDespiteSaveFailure: null,
+        pendingDraftRestore: {
+          fileId,
+          fileName: "draft.md",
+          draftContent: "临时草稿",
+        },
+      });
+      mount();
+      if (discard)
+        fireEvent.click(
+          screen.getByRole("button", { name: "draft_restoreDiscard" }),
+        );
+      else fireEvent.keyDown(document, { key: "Escape" });
+      expect(useAppStore.getState().pendingDraftRestore).toBeNull();
+      expect(localStorage.getItem(key)).toBe(discard ? null : "临时草稿");
+      localStorage.removeItem(key);
+    },
+  );
+
   it("allows notification text to be selected for copying an IP", () => {
     mount({ msg: "IP 203.0.113.8", type: "error" });
     expect(screen.getByRole("status").classList.contains("select-text")).toBe(

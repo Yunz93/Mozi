@@ -56,7 +56,7 @@ vi.mock("../../../hooks/useI18n", () => ({
       const templates: Record<string, string> = {
         settings_aboutTitle: "关于",
         settings_aboutAuthor: "作者",
-        settings_aboutAuthorValue: "Yunz",
+        settings_aboutAuthorValue: "夏天喝可乐",
         settings_aboutMessage: "寄语",
         settings_aboutMessageValue: "写给使用者",
         settings_updatesSectionTitle: "应用更新",

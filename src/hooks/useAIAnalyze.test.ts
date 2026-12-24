@@ -348,12 +348,12 @@ describe("useAIAnalyze confirm-before-run", () => {
     });
   });
 
-  it("opens a confirm dialog instead of calling AI immediately", () => {
+  it("opens the writing tool without calling AI immediately", () => {
     const { result } = renderHook(() => useAIAnalyze());
     act(() => {
       result.current.requestAIAnalyze();
     });
-    expect(result.current.isAiEnhanceConfirmOpen).toBe(true);
+    expect(result.current.fullWritingRequested).toBe(true);
     expect(analyzeMarkdownWithProvider).not.toHaveBeenCalled();
     expect(ensureAIConfiguration).not.toHaveBeenCalled();
   });
@@ -368,7 +368,7 @@ describe("useAIAnalyze confirm-before-run", () => {
     act(() => {
       result.current.requestAIAnalyze();
     });
-    expect(result.current.isAiEnhanceConfirmOpen).toBe(false);
+    expect(result.current.fullWritingRequested).toBe(false);
   });
 
   it("runs enhance only after confirm", async () => {
@@ -384,14 +384,14 @@ describe("useAIAnalyze confirm-before-run", () => {
     act(() => {
       result.current.requestAIAnalyze();
     });
-    expect(result.current.isAiEnhanceConfirmOpen).toBe(true);
+    expect(result.current.fullWritingRequested).toBe(true);
 
     await act(async () => {
-      result.current.closeAiEnhanceConfirm();
+      result.current.consumeFullWritingRequest();
       await result.current.handleAIAnalyze();
     });
 
-    expect(result.current.isAiEnhanceConfirmOpen).toBe(false);
+    expect(result.current.fullWritingRequested).toBe(false);
     expect(ensureAIConfiguration).toHaveBeenCalledTimes(1);
     expect(analyzeMarkdownWithProvider).toHaveBeenCalledTimes(1);
   });
@@ -408,7 +408,7 @@ describe("useAIAnalyze confirm-before-run", () => {
     ensureAIConfiguration.mockImplementation(() => undefined);
     analyzeMarkdownWithProvider.mockReturnValueOnce(analysis.promise);
     const { result } = renderHook(() => useAIAnalyze());
-    let pending!: Promise<void>;
+    let pending!: ReturnType<typeof result.current.handleAIAnalyze>;
     act(() => {
       pending = result.current.handleAIAnalyze();
       void result.current.handleAIAnalyze();
@@ -432,9 +432,7 @@ describe("useAIAnalyze confirm-before-run", () => {
     });
     expect(result.current.aiEnhanceStage).toBeNull();
     expect(useAppStore.getState().isAnalyzing).toBe(false);
-    expect(useAppStore.getState().pendingAiResult?.newContent).toContain(
-      "enhanced body",
-    );
+    expect((await pending)?.optimizedMarkdown).toContain("enhanced body");
     expect(
       useAppStore.getState().fileContents[useAppStore.getState().activeTabId!],
     ).toBe("hello world");

@@ -928,6 +928,8 @@ pub fn run() {
             open_file_in_new_window,
             open_new_window,
             get_secure_settings,
+            secure_settings::list_wechat_accounts,
+            secure_settings::save_wechat_account,
             ai_provider::ai_provider_request,
             set_secure_secret,
             list_system_fonts,

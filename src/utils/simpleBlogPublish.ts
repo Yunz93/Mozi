@@ -6,7 +6,7 @@ import {
 import { generateFrontmatter, parseFrontmatter } from "./frontmatter";
 import { normalizeMarkdownStylePreset } from "./markdownStyle";
 import { normalizeBlogRepoUrl, normalizeBlogSiteUrl } from "./blogRepo";
-import { createHeadingSlug } from "./outline";
+import { parseHeadings, createHeadingSlug } from "./outline";
 import { parseWikiLinkReference, resolveWikiLinkFile } from "./wikiLinks";
 import { getFileSystem } from "../types/filesystem";
 import { getPathBasename } from "./pathHelpers";
@@ -378,7 +378,7 @@ function resolveSimpleBlogTitle(
   markdownContent: string,
   currentFilePath: string,
 ): string {
-  const { frontmatter } = parseFrontmatter(markdownContent);
+  const { frontmatter, body } = parseFrontmatter(markdownContent);
   const title =
     typeof frontmatter?.title === "string" ? frontmatter.title.trim() : "";
 
@@ -386,7 +386,11 @@ function resolveSimpleBlogTitle(
     return title;
   }
 
-  return stripExtension(getPathBasename(currentFilePath)) || "published-post";
+  return (
+    parseHeadings(body).find((h) => h.level === 1)?.text ||
+    stripExtension(getPathBasename(currentFilePath)) ||
+    "published-post"
+  );
 }
 
 function resolveSimpleBlogAliases(
@@ -417,8 +421,10 @@ function resolveSimpleBlogPublishSlug(
   }
 
   return (
+    // 正文标题可变，默认地址继续使用元数据或文件名。
     normalizeLinkSlugCandidate(
-      resolveSimpleBlogTitle(markdownContent, currentFilePath),
+      (typeof frontmatter?.title === "string" && frontmatter.title.trim()) ||
+        stripExtension(getPathBasename(currentFilePath)),
     ) ||
     stripExtension(getPathBasename(currentFilePath)) ||
     "published-post"

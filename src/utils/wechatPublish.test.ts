@@ -370,6 +370,8 @@ describe("prepareWechatDraftPublish", () => {
     expect(prepared.defaultCoverImagePath).toBe("/notes/cover.png");
     expect(prepared.contentHtml).toContain("__WECHAT_LOCAL_IMAGE_1__");
     expect(prepared.previewHtml).toContain("/notes/cover.png");
+    expect(prepared.previewHtml).not.toContain('loading="lazy"');
+    expect(prepared.contentHtml).not.toContain('loading="lazy"');
     expect(prepared.previewHtml).not.toContain("__WECHAT_LOCAL_IMAGE_1__");
     expect(prepared.unresolvedImages).toHaveLength(0);
   });
@@ -470,4 +472,13 @@ describe("hydrateWechatPreviewImages", () => {
     expect(hydrated).toContain('src="asset://localhost/notes/cover.png"');
     expect(hydrated).toContain('src="blob:already"');
   });
+});
+
+it("交付标题跳过代码块，摘要保留双链别名和短标题", () => {
+  const data = extractWechatDraftDefaults(
+    "```sh\n# 注释\n```\n# 正文标题\n在 [[采访/江边|码头]] 读 [[笔记/晨报]]。",
+    "/note.md",
+  );
+  expect(data.title).toBe("正文标题");
+  expect(data.digest).toContain("在 码头 读 晨报");
 });

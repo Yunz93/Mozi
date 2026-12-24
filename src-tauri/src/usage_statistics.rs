@@ -13,26 +13,13 @@ use tauri::{Emitter, Manager};
 const PREFERENCES_FILE: &str = "usage-statistics.json";
 const CHANGED_EVENT: &str = "usage-statistics-changed";
 
-#[derive(Deserialize, Serialize, Clone)]
+#[derive(Default, Deserialize, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 struct Preferences {
-    #[serde(default = "default_enabled")]
+    #[serde(default)]
     enabled: bool,
     #[serde(default)]
     last_reported_day: String,
-}
-
-fn default_enabled() -> bool {
-    configuration().is_some()
-}
-
-impl Default for Preferences {
-    fn default() -> Self {
-        Self {
-            enabled: default_enabled(),
-            last_reported_day: String::new(),
-        }
-    }
 }
 
 #[derive(Clone, Serialize)]
@@ -349,6 +336,14 @@ mod tests {
         sync::atomic::{AtomicBool, AtomicUsize, Ordering},
         thread,
     };
+
+    #[test]
+    fn statistics_require_opt_in() {
+        assert!(!Preferences::default().enabled);
+        assert!(!serde_json::from_str::<Preferences>("{}").unwrap().enabled);
+        let opted_in: Preferences = serde_json::from_str(r#"{"enabled":true}"#).unwrap();
+        assert!(opted_in.enabled);
+    }
 
     struct TestEndpoint {
         url: String,

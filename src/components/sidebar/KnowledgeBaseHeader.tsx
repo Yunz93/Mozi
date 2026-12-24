@@ -1,5 +1,12 @@
 import React, { useEffect, useId, useRef, useState } from "react";
-import { Check, ChevronDown, Folder, FolderOpen, Settings } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  Folder,
+  FolderOpen,
+  Settings,
+} from "lucide-react";
 import { useI18n } from "../../hooks/useI18n";
 import type { FileSortMode } from "../../types";
 import { isImeComposingEvent } from "../../utils/imeKeyboard";
@@ -16,6 +23,7 @@ export interface KnowledgeBaseHeaderProps {
   path?: string;
   disabled?: boolean;
   onSwitch: () => void;
+  onImportSamples?: () => void;
   onOpenSettings: () => void;
   sortMode?: FileSortMode;
   onSortChange?: (mode: FileSortMode) => void;
@@ -27,6 +35,7 @@ export const KnowledgeBaseHeader: React.FC<KnowledgeBaseHeaderProps> = ({
   path,
   disabled = false,
   onSwitch,
+  onImportSamples,
   onOpenSettings,
   sortMode = "name",
   onSortChange,
@@ -134,6 +143,19 @@ export const KnowledgeBaseHeader: React.FC<KnowledgeBaseHeaderProps> = ({
             <FolderOpen size={15} aria-hidden />
             {t("sidebar_switchKnowledgeBase")}
           </button>
+          {path && onImportSamples && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                close();
+                onImportSamples();
+              }}
+            >
+              <BookOpen size={15} aria-hidden />
+              {t("sidebar_importSamples")}
+            </button>
+          )}
           {onSortChange && (
             <>
               <div className="workspace-vault-menu-divider" role="separator" />

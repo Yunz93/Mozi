@@ -10,7 +10,6 @@ import {
 interface OpenKnowledgeBaseOptions {
   path?: string;
   silentSuccess?: boolean;
-  skipSampleNotes?: boolean;
   /**
    * When true, restore `lastOpenedFilePath` if it still exists in the tree.
    * Interactive folder opens should leave this false so no tab opens until the user picks a file.
@@ -34,12 +33,17 @@ interface OpenKnowledgeBaseParams {
     fileExists?: (path: string) => Promise<boolean>;
     openDirectory: () => Promise<string | null>;
     readDirectory: (dirPath: string) => Promise<FileNode[]>;
-    readDirectoryWithProgress?: (dirPath: string, options: { signal?: AbortSignal; onProgress?: (directory: string) => void; onWarning?: (directory: string, error: string) => void }) => Promise<FileNode[]>;
+    readDirectoryWithProgress?: (
+      dirPath: string,
+      options: {
+        signal?: AbortSignal;
+        onProgress?: (directory: string) => void;
+        onWarning?: (directory: string, error: string) => void;
+      },
+    ) => Promise<FileNode[]>;
     readFile: (path: string) => Promise<string>;
   };
-  hasOpenedKnowledgeBaseBefore: (path: string) => boolean;
   handleInitialFileError: (error: unknown) => void;
-  initializeSampleNotes: (targetDir: string) => Promise<boolean>;
   /** Only restored when the path still exists in the opened tree. Never falls back to "first file". */
   lastOpenedFilePath: string | null;
   options?: OpenKnowledgeBaseOptions;
@@ -105,9 +109,7 @@ export async function openKnowledgeBaseWorkspace(
     clearAllCache,
     findPreferredFile,
     fs,
-    hasOpenedKnowledgeBaseBefore,
     handleInitialFileError,
-    initializeSampleNotes,
     lastOpenedFilePath,
     options,
     registerAllowedPath,
@@ -154,19 +156,15 @@ export async function openKnowledgeBaseWorkspace(
     console.warn("Failed to register trash path (continuing):", error);
   }
 
-  const shouldInitializeSampleNotes =
-    !options?.skipSampleNotes &&
-    !!fs.copySampleNotes &&
-    !hasOpenedKnowledgeBaseBefore(dirPath);
-
-  if (shouldInitializeSampleNotes) {
-    await initializeSampleNotes(dirPath);
-  }
-
   const fileNodes = await withErrorHandling(
-    () => fs.readDirectoryWithProgress
-      ? fs.readDirectoryWithProgress(dirPath, { signal: options?.signal, onProgress: options?.onProgress, onWarning: options?.onWarning })
-      : fs.readDirectory(dirPath),
+    () =>
+      fs.readDirectoryWithProgress
+        ? fs.readDirectoryWithProgress(dirPath, {
+            signal: options?.signal,
+            onProgress: options?.onProgress,
+            onWarning: options?.onWarning,
+          })
+        : fs.readDirectory(dirPath),
     "Failed to read knowledge base",
   );
 

@@ -1,73 +1,50 @@
-import type { AppSettings } from "../../types";
-import { ensureAIConfiguration } from "../../services/aiService";
-import React, {
+import { GuideButton } from "../FeatureGuide";
+import {
   useCallback,
   useEffect,
-  useMemo,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import {
+  ArrowLeft,
+  ArrowUp,
+  ChevronDown,
+  History,
+  Lightbulb,
+  Plus,
+  X,
+} from "lucide-react";
 import { useAppStore } from "../../store/appStore";
 import { useI18n } from "../../hooks/useI18n";
 import {
-  answerAskVaultFromHits,
-  appendAskVaultHistory,
-  citationEditorRange,
-  hitsToPreviewItems,
   loadAskVaultHistory,
-  previewItemToCitation,
-  retrieveAskVaultHits,
-  resolveAskVaultSubmitKind,
   type AskVaultHistoryItem,
-  type AskVaultPreviewSnippet,
 } from "../../services/vault/askVaultService";
 import { isFollowUpQuestion } from "../../services/vault/retrieveService";
 import { hydrateSensitiveSettingsIntoStore } from "../../services/secureSettingsService";
-import { localizeKnownError } from "../../utils/i18n";
-import {
-  formatAiServiceError,
-  isAiServiceError,
-} from "../../services/ai/errors";
 import { isImeComposingEvent } from "../../utils/imeKeyboard";
-import { renderMarkdown } from "../../utils/markdown";
-import {
-  normalizeAskVaultCitationMarkers,
-  renderAskVaultAnswerHtml,
-} from "../../utils/askVaultAnswerCitations";
-import {
-  flushActiveEditorPendingChanges,
-  getActiveEditorSelection,
-  requestEditorRangeFocus,
-} from "../../utils/editorSelectionBridge";
-import { captureDocumentSession } from "../../services/documents/sessionSnapshot";
-import { requestPreviewHeadingScroll } from "../../utils/previewNavigationBridge";
-import { requestVaultLinkIndexRebuild } from "../../services/vault/linkIndexEvents";
-import type { AskVaultCitation } from "../../types/vaultIndex";
-import type { RetrieveHit } from "../../types/vaultIndex";
-import { ViewMode, type FileNode } from "../../types";
 import { AppSelect } from "../ui/AppSelect";
 import { LAYOUT, clamp, getStoredPanelWidth } from "../../config/layout";
+import {
+  emptyTask,
+  useSourceOpener,
+  useVaultWorkspace,
+  type VaultTask,
+} from "./VaultWorkspace";
+import { captureOrigin, type VaultFiles } from "./vaultNavigation";
+import { Evidence, VaultAnswer, VaultStatus } from "./VaultResults";
+import { hostName, useVaultQuery } from "./useVaultQuery";
 
-interface AskVaultPanelProps {
+import { WritingPanel, type WritingIntent } from "./WritingPanel";
+import type { Analyze } from "./writing";
+interface AskVaultPanelProps extends VaultFiles {
+  analyze?: Analyze;
+  requestFull?: boolean;
+  consumeFull?: () => void;
   open: boolean;
   onClose: () => void;
-  onOpenFile: (file: FileNode) => Promise<void> | void;
-  readFile: (file: FileNode) => Promise<string>;
 }
-
-type AskScope = "vault" | "folder" | "files";
-type PrimaryTab = "ask" | "history";
-type SecondaryTab = "answer" | "sources";
-
-function isAiConfigured(settings: AppSettings): boolean {
-  try {
-    ensureAIConfiguration(settings);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function formatHistoryTime(at: number, language: string): string {
   try {
     return new Date(at).toLocaleString(language === "en" ? "en-US" : "zh-CN", {
@@ -84,21 +61,188 @@ function formatHistoryTime(at: number, language: string): string {
 export const AskVaultPanel: React.FC<AskVaultPanelProps> = ({
   open,
   onClose,
+  analyze,
+  requestFull,
+  consumeFull,
   onOpenFile,
   readFile,
 }) => {
   const { t, language } = useI18n();
   const settings = useAppStore((s) => s.settings);
   const rootFolderPath = useAppStore((s) => s.rootFolderPath);
-  const currentFilePath = useAppStore((s) => s.currentFilePath);
-  const setPendingAiResult = useAppStore((s) => s.setPendingAiResult);
-  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
-  const showNotification = useAppStore((s) => s.showNotification);
-  const linkIndexProgress = useAppStore((s) => s.linkIndexProgress);
-  const chunkIndex = useAppStore((s) => s.chunkIndex);
-  const semanticReady = useAppStore((s) => s.semanticReady);
+
+  const path = useAppStore((s) => s.currentFilePath);
+  const [writing, setWriting] = useState(!!analyze && !rootFolderPath);
+  const [intent, setIntent] = useState<WritingIntent>();
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const showAsk = !writing;
+  useLayoutEffect(() => {
+    if (!analyze || !open || !requestFull) return;
+    setWriting(true);
+    setHistoryOpen(false);
+    setIntent({ mode: "full" });
+    consumeFull?.();
+  }, [analyze, open, requestFull, consumeFull]);
+  const workspace = useVaultWorkspace();
+  const files = { onOpenFile, readFile };
+  const openSource = useSourceOpener(files);
+  const [history, setHistory] = useState<AskVaultHistoryItem[]>([]);
+  const [menu, setMenu] = useState(false);
+  const [task, setTask] = useState<VaultTask>(emptyTask);
+  const [saved, setSaved] = useState<VaultTask>();
+  const [pending, setPending] = useState<VaultTask>();
+  const [independent, setIndependent] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+  const launch = useRef<HTMLElement | null>(null);
+  const [overlay, setOverlay] = useState(false);
+  const { draft, turns, scope, origin } = task;
+  const last = turns.at(-1);
+  const setActiveTurn = workspace?.setActiveTurn;
+  useLayoutEffect(() => setActiveTurn?.(turns[0]?.id), [setActiveTurn, turns]);
+  const previous =
+    !independent && draft.trim() && isFollowUpQuestion(draft.trim())
+      ? last?.question
+      : undefined;
+  const start = useRef(task.origin);
+  const [nextDraft, setNextDraft] = useState("");
+  const nextDraftRef = useRef("");
+  const clearNext = () => {
+    nextDraftRef.current = "";
+    setNextDraft("");
+  };
+  const addHistory = useCallback((item: AskVaultHistoryItem) => {
+    setHistory((list) =>
+      [item, ...list.filter((i) => i.id !== item.id)].slice(0, 50),
+    );
+  }, []);
+  const q = useVaultQuery({
+    files,
+    question: draft,
+    scope,
+    previous,
+    mode: task.mode,
+    exclude: origin?.path,
+    seed: task.selection,
+    onAnswer: (item) => {
+      const next = nextDraftRef.current;
+      clearNext();
+      setTask((current) => ({
+        ...current,
+        origin: current.origin ?? start.current,
+        turns: [...current.turns, item],
+        draft: next,
+        selection: undefined,
+      }));
+      setIndependent(false);
+      addHistory(item);
+    },
+  });
+  const update = (patch: Partial<VaultTask>) =>
+    setTask((old) => ({ ...old, selection: undefined, ...patch }));
+  const generating = q.phase === "generate";
+  const displayedDraft = generating ? nextDraft : draft;
+  useLayoutEffect(() => {
+    if (!generating && nextDraftRef.current) {
+      const text = nextDraftRef.current;
+      clearNext();
+      setTask((old) => ({ ...old, draft: text, selection: undefined }));
+    }
+  }, [generating]);
+  const run = (action: "lookup" | "ask") => {
+    setMenu(false);
+    if (q.phase || q.confirm) return;
+    if (!q.hits) start.current = origin ?? workspace?.back ?? captureOrigin();
+    void q.submit(action);
+  };
+  const install = (next: VaultTask) => {
+    clearNext();
+    q.reset();
+    setTask(next);
+    setHistoryOpen(false);
+    setPending(undefined);
+    setIndependent(false);
+    setMenu(false);
+    input.current?.focus();
+  };
+  const switchTask = (next: VaultTask) => {
+    if (
+      next.turns.length &&
+      turns.some((turn) => turn.id === next.turns[0].id)
+    ) {
+      setHistoryOpen(false);
+      input.current?.focus();
+      return;
+    }
+    if (draft.trim() || q.phase) {
+      setPending(next);
+      return;
+    }
+    install(next);
+  };
+  const incoming = workspace?.incoming;
+  useLayoutEffect(() => {
+    if (!incoming || !open) return;
+    setWriting(false);
+  }, [open, incoming]);
+  useLayoutEffect(() => {
+    if (!incoming || !open) return;
+    switchTask(incoming);
+    workspace?.received();
+  });
+
+  useLayoutEffect(() => {
+    setTask(emptyTask());
+    setHistory([]);
+    setSaved(undefined);
+    setPending(undefined);
+    setHistoryOpen(false);
+    setIndependent(false);
+    setMenu(false);
+  }, [rootFolderPath]);
+  const latest = workspace?.latest;
+  useEffect(() => {
+    if (latest) addHistory(latest);
+  }, [latest, addHistory]);
+  useEffect(() => {
+    if (!open) return;
+    void hydrateSensitiveSettingsIntoStore().catch(() => {});
+    if (!rootFolderPath) return;
+    let stale = false;
+    void loadAskVaultHistory(rootFolderPath)
+      .then((items) => {
+        if (!stale)
+          setHistory((current) =>
+            [
+              ...current,
+              ...items.filter((item) => !current.some((i) => i.id === item.id)),
+            ].slice(0, 50),
+          );
+      })
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [open, rootFolderPath]);
 
   const panelRef = useRef<HTMLElement | null>(null);
+  const submitRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const outside = (event: Event) => {
+      if (
+        event.target instanceof Node &&
+        !submitRef.current?.contains(event.target)
+      )
+        setMenu(false);
+    };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("focusin", outside);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("focusin", outside);
+    };
+  }, [menu]);
   const [width, setWidth] = useState(() =>
     getStoredPanelWidth(
       LAYOUT.STORAGE_KEYS.ASK_VAULT_WIDTH,
@@ -107,149 +251,6 @@ export const AskVaultPanel: React.FC<AskVaultPanelProps> = ({
       LAYOUT.ASK_VAULT.MAX_WIDTH,
     ),
   );
-
-  const [primaryTab, setPrimaryTab] = useState<PrimaryTab>("ask");
-  const [secondaryTab, setSecondaryTab] = useState<SecondaryTab>("answer");
-  const [readinessExpanded, setReadinessExpanded] = useState(false);
-
-  const [question, setQuestion] = useState("");
-  const [scope, setScope] = useState<AskScope>("vault");
-  const [retrieving, setRetrieving] = useState(false);
-  const [generating, setGenerating] = useState(false);
-  const [pendingHits, setPendingHits] = useState<RetrieveHit[]>([]);
-  const [previewItems, setPreviewItems] = useState<AskVaultPreviewSnippet[]>(
-    [],
-  );
-  const [lastPreviewedQuestion, setLastPreviewedQuestion] = useState<
-    string | null
-  >(null);
-  const [lastAnsweredQuestion, setLastAnsweredQuestion] = useState<
-    string | null
-  >(null);
-  const [previewRequestKey, setPreviewRequestKey] = useState<string | null>(
-    null,
-  );
-  const [answerMarkdown, setAnswerMarkdown] = useState("");
-  const [citations, setCitations] = useState<AskVaultCitation[]>([]);
-  const [history, setHistory] = useState<AskVaultHistoryItem[]>([]);
-
-  const chunkCount = useMemo(
-    () =>
-      chunkIndex
-        ? Object.values(chunkIndex.byPath).reduce(
-            (sum, chunks) => sum + chunks.length,
-            0,
-          )
-        : 0,
-    [chunkIndex],
-  );
-
-  const indexBuilding =
-    linkIndexProgress.phase === "building" ||
-    linkIndexProgress.phase === "updating";
-  const keywordOnly = (settings.embeddingProvider ?? "builtin") === "none";
-  const semanticRequired =
-    !keywordOnly && settings.searchModeDefault === "semantic";
-  const aiReady = isAiConfigured(settings);
-  const blocked =
-    !rootFolderPath ||
-    indexBuilding ||
-    chunkCount === 0 ||
-    (semanticRequired && !semanticReady);
-  const canRetrieve = !blocked && !retrieving && !generating;
-  const canAsk = canRetrieve && aiReady;
-
-  const followUpQuestion = useMemo(() => {
-    const trimmed = question.trim();
-    if (
-      !lastAnsweredQuestion ||
-      !trimmed ||
-      trimmed === lastAnsweredQuestion ||
-      !isFollowUpQuestion(trimmed)
-    ) {
-      return null;
-    }
-    return lastAnsweredQuestion;
-  }, [question, lastAnsweredQuestion]);
-
-  const requestKey = JSON.stringify([
-    open,
-    rootFolderPath,
-    scope,
-    scope === "vault" ? null : currentFilePath,
-    question.trim(),
-  ]);
-  const requestKeyRef = useRef(requestKey);
-  requestKeyRef.current = requestKey;
-  const requestGenerationRef = useRef(0);
-
-  // 范围或问题改变后，旧请求和旧片段都不能用于下一次回答。
-  useEffect(() => {
-    requestGenerationRef.current += 1;
-    setPendingHits([]);
-    setPreviewItems([]);
-    setLastPreviewedQuestion(null);
-    setPreviewRequestKey(null);
-    setRetrieving(false);
-    setGenerating(false);
-  }, [requestKey]);
-
-  useEffect(() => {
-    setAnswerMarkdown("");
-    setCitations([]);
-    setLastAnsweredQuestion(null);
-    setHistory([]);
-  }, [rootFolderPath]);
-
-  useEffect(
-    () => () => {
-      requestGenerationRef.current += 1;
-    },
-    [],
-  );
-
-  const isCurrentRequest = useCallback(
-    (generation: number, key: string) =>
-      requestGenerationRef.current === generation &&
-      requestKeyRef.current === key,
-    [],
-  );
-
-  const canReuseHits =
-    previewRequestKey === requestKey &&
-    resolveAskVaultSubmitKind({
-      question,
-      lastPreviewedQuestion,
-      pendingHitCount: pendingHits.length,
-    }) === "reuseHits";
-  const scopeNeedsFile = scope === "folder" || scope === "files";
-  const scopeBlocked = scopeNeedsFile && !currentFilePath;
-  const showReadinessDetail =
-    blocked || readinessExpanded || keywordOnly || !aiReady;
-
-  const answerHtml = useMemo(() => {
-    if (!answerMarkdown.trim()) return "";
-    return renderAskVaultAnswerHtml(answerMarkdown, (markdown) =>
-      renderMarkdown(markdown, {
-        themeMode: settings.themeMode,
-        markdownStylePreset: settings.markdownStylePreset,
-      }),
-    );
-  }, [answerMarkdown, settings.themeMode, settings.markdownStylePreset]);
-
-  useEffect(() => {
-    if (!open) return;
-    void hydrateSensitiveSettingsIntoStore();
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -292,743 +293,413 @@ export const AskVaultPanel: React.FC<AskVaultPanelProps> = ({
     [],
   );
 
-  const resolveHydratedSettings = useCallback(async () => {
-    const hydrated = await hydrateSensitiveSettingsIntoStore();
-    return { ...settings, ...hydrated };
-  }, [settings]);
-
-  const buildRequest = useCallback(
-    (activeSettings: typeof settings) => {
-      const folderPath =
-        scope === "folder" && currentFilePath
-          ? currentFilePath.replace(/[/\\][^/\\]+$/, "")
-          : null;
-      return {
-        question: question.trim(),
-        settings: activeSettings,
-        scope:
-          scope === "files"
-            ? ("files" as const)
-            : scope === "folder"
-              ? ("folder" as const)
-              : ("vault" as const),
-        folderPath,
-        filePaths:
-          scope === "files" && currentFilePath ? [currentFilePath] : undefined,
-        previousQuestion: followUpQuestion ?? undefined,
-      };
-    },
-    [question, scope, currentFilePath, followUpQuestion],
-  );
-
-  const ensureAskConfig = useCallback(
-    async (activeSettings: typeof settings) => {
-      try {
-        const { ensureAIConfiguration } =
-          await import("../../services/aiService");
-        ensureAIConfiguration(activeSettings);
-        return true;
-      } catch (error) {
-        showNotification(
-          isAiServiceError(error)
-            ? formatAiServiceError(language, error)
-            : error instanceof Error
-              ? localizeKnownError(language, error.message)
-              : t("notifications_aiConfigFirst"),
-          "error",
-        );
-        setSettingsOpen(true, "ai");
-        return false;
-      }
-    },
-    [language, showNotification, setSettingsOpen, t],
-  );
-
-  const loadPreviewHits = useCallback(
-    async (
-      trimmed: string,
-      generation: number,
-    ): Promise<RetrieveHit[] | null> => {
-      const activeSettings = await resolveHydratedSettings();
-      if (!isCurrentRequest(generation, requestKey)) return null;
-      const hits = await retrieveAskVaultHits(buildRequest(activeSettings));
-      if (!isCurrentRequest(generation, requestKey)) return null;
-      setPendingHits(hits);
-      setPreviewItems(hitsToPreviewItems(hits));
-      setLastPreviewedQuestion(trimmed);
-      setPreviewRequestKey(requestKey);
-      return hits;
-    },
-    [resolveHydratedSettings, buildRequest, isCurrentRequest, requestKey],
-  );
-
-  /** Optional: preview snippets without calling the chat model. */
-  const handleRetrieve = useCallback(async () => {
-    const trimmed = question.trim();
-    if (!trimmed || !rootFolderPath || !canRetrieve || scopeBlocked) return;
-
-    const generation = ++requestGenerationRef.current;
-    setRetrieving(true);
-    setAnswerMarkdown("");
-    setCitations([]);
-    setPrimaryTab("ask");
-    try {
-      const hits = await loadPreviewHits(trimmed, generation);
-      if (hits === null) return;
-      setSecondaryTab("sources");
-      if (hits.length === 0) {
-        showNotification(t("askVault_noHits"), "info");
-      }
-    } catch (error) {
-      if (!isCurrentRequest(generation, requestKey)) return;
-      showNotification(
-        isAiServiceError(error)
-          ? formatAiServiceError(language, error)
-          : error instanceof Error
-            ? localizeKnownError(language, error.message)
-            : t("askVault_retrieveFailed"),
-        "error",
-      );
-    } finally {
-      if (isCurrentRequest(generation, requestKey)) setRetrieving(false);
-    }
-  }, [
-    question,
-    rootFolderPath,
-    canRetrieve,
-    scopeBlocked,
-    loadPreviewHits,
-    language,
-    showNotification,
-    t,
-    isCurrentRequest,
-    requestKey,
-  ]);
-
-  /** Send retrieved snippets to the model and show the answer tab. */
-  const handleGenerateFromHits = useCallback(
-    async (hits: RetrieveHit[], trimmed: string, generation: number) => {
-      if (!rootFolderPath || !isCurrentRequest(generation, requestKey)) return;
-      setGenerating(true);
-      setPrimaryTab("ask");
-      try {
-        const activeSettings = await resolveHydratedSettings();
-        if (!isCurrentRequest(generation, requestKey)) return;
-        if (!(await ensureAskConfig(activeSettings))) return;
-        if (!isCurrentRequest(generation, requestKey)) return;
-        const result = await answerAskVaultFromHits(
-          trimmed,
-          hits,
-          activeSettings,
-          followUpQuestion ?? undefined,
-        );
-        if (!isCurrentRequest(generation, requestKey)) return;
-        setAnswerMarkdown(
-          normalizeAskVaultCitationMarkers(result.answerMarkdown),
-        );
-        setCitations(result.citations);
-        setLastAnsweredQuestion(trimmed);
-        setSecondaryTab("answer");
-
-        const historyItem: AskVaultHistoryItem = {
-          id: Array.from(crypto.getRandomValues(new Uint32Array(4)), (value) =>
-            value.toString(16).padStart(8, "0"),
-          ).join(""),
-          question: trimmed,
-          answer: result,
-          at: Date.now(),
-        };
-        await appendAskVaultHistory(rootFolderPath, historyItem);
-        if (!isCurrentRequest(generation, requestKey)) return;
-        setHistory((prev) => [historyItem, ...prev].slice(0, 50));
-      } catch (error) {
-        if (!isCurrentRequest(generation, requestKey)) return;
-        showNotification(
-          isAiServiceError(error)
-            ? formatAiServiceError(language, error)
-            : error instanceof Error
-              ? localizeKnownError(language, error.message)
-              : t("askVault_failed"),
-          "error",
-        );
-        setSettingsOpen(true, "ai");
-      } finally {
-        if (isCurrentRequest(generation, requestKey)) setGenerating(false);
-      }
-    },
-    [
-      rootFolderPath,
-      resolveHydratedSettings,
-      ensureAskConfig,
-      followUpQuestion,
-      language,
-      showNotification,
-      setSettingsOpen,
-      t,
-      isCurrentRequest,
-      requestKey,
-    ],
-  );
-
-  const handleAsk = useCallback(async () => {
-    const trimmed = question.trim();
-    if (!trimmed || !rootFolderPath || !canAsk || scopeBlocked) return;
-
-    const generation = ++requestGenerationRef.current;
-    if (canReuseHits) {
-      await handleGenerateFromHits(pendingHits, trimmed, generation);
+  useLayoutEffect(() => {
+    if (!open) {
+      setMenu(false);
+      setHistoryOpen(false);
       return;
     }
-
-    setRetrieving(true);
-    setAnswerMarkdown("");
-    setCitations([]);
-    setPrimaryTab("ask");
-    setSecondaryTab("answer");
-    let hits: RetrieveHit[] | null = null;
-    try {
-      hits = await loadPreviewHits(trimmed, generation);
-      if (hits === null) return;
-      if (hits.length === 0) {
-        setSecondaryTab("sources");
-        showNotification(t("askVault_noHits"), "info");
-        return;
-      }
-    } catch (error) {
-      if (!isCurrentRequest(generation, requestKey)) return;
-      showNotification(
-        isAiServiceError(error)
-          ? formatAiServiceError(language, error)
-          : error instanceof Error
-            ? localizeKnownError(language, error.message)
-            : t("askVault_failed"),
-        "error",
-      );
-      return;
-    } finally {
-      if (isCurrentRequest(generation, requestKey)) setRetrieving(false);
-    }
-
-    if (!hits || hits.length === 0) return;
-    await handleGenerateFromHits(hits, trimmed, generation);
-  }, [
-    question,
-    rootFolderPath,
-    canAsk,
-    scopeBlocked,
-    canReuseHits,
-    pendingHits,
-    handleGenerateFromHits,
-    loadPreviewHits,
-    language,
-    showNotification,
-    t,
-    isCurrentRequest,
-    requestKey,
-  ]);
-
-  const handleOpenCitation = useCallback(
-    async (citation: AskVaultCitation) => {
-      const originRoot = useAppStore.getState().rootFolderPath;
-      const file: FileNode = {
-        id: citation.path,
-        name: citation.path.split(/[/\\]/).pop() || citation.path,
-        type: "file",
-        path: citation.path,
-      };
-      await onOpenFile(file);
-      try {
-        const openedState = useAppStore.getState();
-        if (
-          openedState.activeTabId !== file.id ||
-          openedState.rootFolderPath !== originRoot
-        )
-          return;
-        // 打开文档后读取新缓冲，避免旧闭包中的空内容算出错误选区。
-        const openedContent =
-          openedState.fileContents[citation.path] ?? (await readFile(file));
-        const state = useAppStore.getState();
-        if (
-          state.activeTabId !== file.id ||
-          state.rootFolderPath !== originRoot
-        )
-          return;
-        const content = state.fileContents[citation.path] ?? openedContent;
-        if (state.viewMode === ViewMode.PREVIEW) {
-          if (citation.headingAnchor) {
-            requestPreviewHeadingScroll(citation.path, citation.headingAnchor);
-          }
-          return;
-        }
-        const range = citationEditorRange(
-          content,
-          citation.startLine,
-          citation.endLine,
-        );
-        requestEditorRangeFocus(citation.path, range.start, range.end, {
-          alignTopRatio: 0.25,
-        });
-      } catch {
-        // Opening the file is still useful even if focus fails.
-      }
-    },
-    [onOpenFile, readFile],
-  );
-
-  const handleInsertAnswer = useCallback(() => {
-    if (!currentFilePath || !answerMarkdown.trim()) {
-      showNotification(t("askVault_insertNeedsNote"), "info");
-      return;
-    }
-    flushActiveEditorPendingChanges();
-    const state = useAppStore.getState();
-    const source = captureDocumentSession(state);
-    const previous = state.fileContents[currentFilePath];
+    launch.current = document.activeElement as HTMLElement;
+  }, [open]);
+  useLayoutEffect(() => {
+    if (open && showAsk && !historyOpen)
+      input.current?.focus({ preventScroll: true });
+  }, [open, showAsk, historyOpen]);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const parent = panelRef.current?.parentElement;
+    if (!parent || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() =>
+      setOverlay(parent.clientWidth < width + LAYOUT.WORKSPACE.SINGLE_VIEW_MIN),
+    );
+    observer.observe(parent);
+    return () => observer.disconnect();
+  }, [width, open]);
+  useLayoutEffect(() => {
+    if (!input.current || !open) return;
+    input.current.style.height = "auto";
+    input.current.style.height = input.current.scrollHeight + "px";
+  }, [displayedDraft, open, historyOpen, showAsk]);
+  useLayoutEffect(() => {
+    const el = scroll.current;
+    if (!el) return;
+    const target =
+      q.phase || q.error
+        ? null
+        : q.hits
+          ? el.querySelector<HTMLElement>(".xz-evidence")
+          : el.querySelector<HTMLElement>(".xz-answer:last-of-type");
+    if (target) el.scrollTop = Math.max(0, target.offsetTop - 12);
+    else if (q.phase || q.error) el.scrollTop = el.scrollHeight;
+  }, [turns.length, q.hits, q.confirm, q.phase, q.error]);
+  const close = () => {
     if (
-      !source ||
-      source.documentId !== currentFilePath ||
-      previous === undefined
-    ) {
-      showNotification(t("askVault_insertNeedsNote"), "info");
-      return;
-    }
-    const selection = getActiveEditorSelection();
-    const range = selection?.tabId === currentFilePath ? selection : null;
-    const from = range?.from ?? previous.trimEnd().length;
-    const to = range?.to ?? previous.length;
-    const insert =
-      range && from !== to
-        ? answerMarkdown.trim()
-        : `\n\n${answerMarkdown.trim()}\n`;
-    setPendingAiResult({
-      fileId: currentFilePath,
-      source,
-      previousContent: previous,
-      newContent: previous.slice(0, from) + insert + previous.slice(to),
-      insertion: { from, to, insert },
-    });
-  }, [
-    answerMarkdown,
-    currentFilePath,
-    setPendingAiResult,
-    showNotification,
-    t,
-  ]);
-
-  const restoreHistoryItem = useCallback((item: AskVaultHistoryItem) => {
-    setQuestion(item.question);
-    setAnswerMarkdown(
-      normalizeAskVaultCitationMarkers(item.answer.answerMarkdown),
-    );
-    setCitations(item.answer.citations);
-    setPreviewItems(
-      item.answer.citations.map((citation) => ({
-        index: citation.index,
-        path: citation.path,
-        relPath: citation.relPath,
-        titlePath: citation.titlePath,
-        headingAnchor: citation.headingAnchor,
-        startLine: citation.startLine,
-        endLine: citation.endLine,
-        snippet: citation.snippet,
-      })),
-    );
-    setLastPreviewedQuestion(item.question);
-    setLastAnsweredQuestion(item.question);
-    setPendingHits([]);
-    setPrimaryTab("ask");
-    setSecondaryTab("answer");
-  }, []);
-
-  useEffect(() => {
-    if (!open || !rootFolderPath) return;
-    let cancelled = false;
-    void loadAskVaultHistory(rootFolderPath).then((items) => {
-      if (cancelled) return;
-      setHistory(items);
-      const latest = items[0];
-      if (latest) restoreHistoryItem(latest);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, rootFolderPath, restoreHistoryItem]);
-
-  const handleAnswerClick = useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      const target = (event.target as HTMLElement | null)?.closest(
-        "[data-ask-cite]",
-      ) as HTMLElement | null;
-      if (!target) return;
-      event.preventDefault();
-      const index = Number(target.dataset.askCite);
-      if (!Number.isFinite(index)) return;
-      const citation = citations.find((item) => item.index === index);
-      if (citation) {
-        void handleOpenCitation(citation);
-      }
-    },
-    [citations, handleOpenCitation],
-  );
-
-  if (!open) return null;
-
-  const readinessBody = !rootFolderPath ? (
-    <p>{t("askVault_needVault")}</p>
-  ) : indexBuilding ? (
-    <p>
-      {t("askVault_indexBuilding", {
-        done: linkIndexProgress.done,
-        total: Math.max(linkIndexProgress.total, 1),
-      })}
-    </p>
-  ) : chunkCount === 0 ? (
-    <p>
-      {t("askVault_indexEmpty")}{" "}
-      <button
-        type="button"
-        onClick={() => {
-          void requestVaultLinkIndexRebuild().catch(() => {
-            setSettingsOpen(true, "index");
-          });
-        }}
-      >
-        {t("askVault_rebuildIndex")}
-      </button>
-    </p>
-  ) : semanticRequired && !semanticReady ? (
-    <p>
-      {t("askVault_needSemantic")}{" "}
-      <button type="button" onClick={() => setSettingsOpen(true, "index")}>
-        {t("askVault_openIndexSettings")}
-      </button>
-    </p>
-  ) : keywordOnly ? (
-    <p>
-      {t("askVault_keywordOnly")}{" "}
-      <button type="button" onClick={() => setSettingsOpen(true, "index")}>
-        {t("askVault_openIndexSettings")}
-      </button>
-    </p>
-  ) : semanticReady ? (
-    <p className="ask-vault-ready">{t("askVault_ready")}</p>
-  ) : (
-    <p>{t("askVault_readyKeyword")}</p>
-  );
-
-  const readinessSummary = blocked
-    ? t("askVault_statusBlocked")
-    : keywordOnly
-      ? t("askVault_statusKeyword")
-      : semanticReady
-        ? t("askVault_statusReady")
-        : t("askVault_statusKeyword");
-
+      panelRef.current?.contains(document.activeElement) &&
+      launch.current?.isConnected
+    )
+      launch.current.focus({ preventScroll: true });
+    onClose();
+  };
+  const disabled = !!q.blocked || !draft.trim() || !!pending || !!q.confirm;
   return (
     <aside
       ref={panelRef}
-      className="ask-vault-module ui-scaled"
-      style={{ width: `${width}px` }}
+      hidden={!open}
+      className={
+        "ask-vault-module xz ui-scaled" + (overlay ? " xz-overlay" : "")
+      }
+      style={{ width }}
       aria-label={t("askVault_title")}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || isImeComposingEvent(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (writing) close();
+        else if (menu) setMenu(false);
+        else if (pending) setPending(undefined);
+        else if (historyOpen) setHistoryOpen(false);
+        else if (q.confirm) q.cancel();
+        else if (q.hits) q.dismiss();
+        else close();
+      }}
     >
       <div
         className="ask-vault-resize-handle"
-        onMouseDown={handleResizeStart}
         role="separator"
-        aria-orientation="vertical"
         aria-label={t("askVault_resize")}
+        aria-orientation="vertical"
+        onMouseDown={handleResizeStart}
       />
-
-      <div className="ask-vault-module-header right-rail-header">
-        <p className="ask-vault-brand">{t("askVault_title")}</p>
-        <div className="right-rail-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={primaryTab === "ask"}
-            className={`right-rail-tab ${primaryTab === "ask" ? "active" : ""}`}
-            onClick={() => setPrimaryTab("ask")}
-          >
-            {t("askVault_tabAsk")}
-            {answerMarkdown || pendingHits.length > 0 ? (
-              <span className="right-rail-tab-dot" aria-hidden />
-            ) : null}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={primaryTab === "history"}
-            className={`right-rail-tab ${primaryTab === "history" ? "active" : ""}`}
-            onClick={() => setPrimaryTab("history")}
-          >
-            {t("askVault_history")}
-            {history.length > 0 ? (
-              <span className="ask-vault-tab-count" aria-hidden>
-                {Math.min(history.length, 99)}
-              </span>
-            ) : null}
-          </button>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="ask-vault-close"
-          aria-label={t("common_done")}
-        >
-          ×
-        </button>
-      </div>
-
-      {primaryTab === "ask" ? (
-        <div className="ask-vault-ask-layout">
-          <div className="ask-vault-readiness">
+      <header className="xz-row xw-header">
+        {historyOpen ? (
+          <>
             <button
-              type="button"
-              className="ask-vault-readiness-toggle"
-              aria-expanded={showReadinessDetail}
-              onClick={() => setReadinessExpanded((v) => !v)}
+              aria-label={t("xz_back")}
+              onClick={() => {
+                setHistoryOpen(false);
+              }}
             >
-              <span
-                className={`ask-vault-readiness-dot ${blocked ? "is-blocked" : keywordOnly ? "is-warn" : "is-ok"}`}
-              />
-              <span className="ask-vault-readiness-summary">
-                {readinessSummary}
-              </span>
-              <span className="ask-vault-readiness-chevron" aria-hidden>
-                {showReadinessDetail ? "▾" : "▸"}
-              </span>
+              <ArrowLeft size={16} />
             </button>
-            {showReadinessDetail ? (
-              <div className="ask-vault-readiness-detail">
-                {readinessBody}
-                <p>
-                  {aiReady
-                    ? t("askVault_generationReady")
-                    : t("askVault_retrieveWithoutAi")}{" "}
-                  {!aiReady ? (
-                    <button
-                      type="button"
-                      onClick={() => setSettingsOpen(true, "ai")}
-                    >
-                      {t("askVault_openAiSettings")}
-                    </button>
-                  ) : null}
-                </p>
+            <strong>{t("askVault_history")}</strong>
+          </>
+        ) : (
+          <>
+            <button
+              className="xw-tab"
+              aria-pressed={!writing}
+              onClick={() => setWriting(false)}
+            >
+              {t("writing_ask")}
+            </button>
+            {analyze && (
+              <button
+                className="xw-tab"
+                aria-pressed={writing}
+                onClick={() => setWriting(true)}
+              >
+                {t("writing_tab")}
+              </button>
+            )}
+            <span className="flex-1" />
+            {!writing && (
+              <>
+                <button
+                  title={t("askVault_history")}
+                  aria-label={t("askVault_history")}
+                  onClick={() => setHistoryOpen(true)}
+                >
+                  <History size={16} />
+                </button>
+                <button
+                  aria-label={t("xz_new")}
+                  title={t("xz_new")}
+                  onClick={() => switchTask(emptyTask())}
+                >
+                  <Plus size={17} />
+                </button>
+              </>
+            )}
+            <GuideButton compact topic="assistant" />
+          </>
+        )}
+        <button
+          aria-label={t("common_close")}
+          title={t("common_close")}
+          onClick={close}
+        >
+          <X size={17} />
+        </button>
+      </header>
+
+      {analyze && (
+        <WritingPanel
+          analyze={analyze}
+          visible={open && writing}
+          files={files}
+          recipient={q.recipient}
+          ready={q.aiReady}
+          intent={intent}
+          received={() => setIntent(undefined)}
+          ask={() => {
+            setWriting(false);
+            setHistoryOpen(false);
+          }}
+        />
+      )}
+      <div className="xw-ask" hidden={!showAsk}>
+        {pending ? (
+          <div className="xz-prompt">
+            {t(q.phase ? "xz_busy" : "xz_unsent")}
+            <div className="xz-row">
+              <button onClick={() => setPending(undefined)}>
+                {t("xz_keep")}
+              </button>
+              <button
+                onClick={() => {
+                  setSaved(
+                    nextDraft
+                      ? { ...task, draft: nextDraft, selection: undefined }
+                      : task,
+                  );
+                  install(pending);
+                }}
+              >
+                {t(q.phase ? "xz_stopSwitch" : "xz_switch")}
+              </button>
+            </div>
+          </div>
+        ) : saved ? (
+          <button
+            className="xz-back"
+            onClick={() => {
+              const next = saved;
+              if (!draft.trim() && !q.phase) setSaved(undefined);
+              switchTask(next);
+            }}
+          >
+            {t("xz_resume")}
+          </button>
+        ) : null}
+        {historyOpen && (
+          <div className="xz-scroll">
+            {!history.length && t("askVault_historyEmpty")}
+            {history.map((item) => (
+              <button
+                key={item.id}
+                className="xz-history"
+                onClick={() =>
+                  switchTask({
+                    ...emptyTask(),
+                    origin: workspace?.back ?? captureOrigin(),
+                    turns: [item],
+                  })
+                }
+              >
+                <strong>{item.question}</strong>
+                <span>
+                  {formatHistoryTime(item.at, language)} ·{" "}
+                  {t("askVault_historyCitations", {
+                    count: item.answer.citations.length,
+                  })}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        <div ref={scroll} hidden={historyOpen} className="xz-scroll">
+          {!turns.length &&
+            !draft.trim() &&
+            !q.hits &&
+            !q.phase &&
+            !q.error &&
+            !q.blocked && (
+              <div className="xz-empty">
+                <Lightbulb size={26} strokeWidth={1.5} />
+
+                <button
+                  onClick={() => {
+                    update({ draft: t("xz_example") });
+                    input.current?.focus();
+                  }}
+                >
+                  {t("xz_example")}
+                </button>
               </div>
-            ) : null}
-          </div>
-
-          <div className="ask-vault-ask-main">
-            <div className="ask-vault-secondary-tabs" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={secondaryTab === "answer"}
-                className={`ask-vault-secondary-tab ${secondaryTab === "answer" ? "active" : ""}`}
-                onClick={() => setSecondaryTab("answer")}
-              >
-                {t("askVault_answer")}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={secondaryTab === "sources"}
-                className={`ask-vault-secondary-tab ${secondaryTab === "sources" ? "active" : ""}`}
-                onClick={() => setSecondaryTab("sources")}
-              >
-                {t("askVault_sourcesTab")}
-                {previewItems.length > 0 ? (
-                  <span className="ask-vault-tab-count" aria-hidden>
-                    {previewItems.length}
-                  </span>
-                ) : null}
-              </button>
-            </div>
-
-            <div className="ask-vault-ask-scroll">
-              {secondaryTab === "answer" ? (
-                answerMarkdown ? (
-                  <div className="ask-vault-answer">
-                    <div
-                      className="ask-vault-answer-body markdown-body"
-                      dangerouslySetInnerHTML={{ __html: answerHtml }}
-                      onClick={handleAnswerClick}
-                    />
-                    <div className="ask-vault-actions">
-                      <button
-                        type="button"
-                        onClick={handleInsertAnswer}
-                        disabled={!currentFilePath}
-                        title={
-                          !currentFilePath
-                            ? t("askVault_insertNeedsNote")
-                            : undefined
-                        }
-                      >
-                        {t("askVault_insert")}
-                      </button>
-                    </div>
-                    {citations.length > 0 ? (
-                      <div className="ask-vault-citations">
-                        <h4 className="links-section-title">
-                          {t("askVault_citations")}
-                        </h4>
-                        {citations.map((citation) => (
-                          <button
-                            key={`${citation.index}-${citation.path}`}
-                            type="button"
-                            className="ask-vault-citation"
-                            onClick={() => void handleOpenCitation(citation)}
-                          >
-                            <strong>[{citation.index}]</strong>{" "}
-                            {citation.relPath}
-                            <span>{citation.snippet}</span>
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : retrieving || generating ? (
-                  <p className="ask-vault-empty">
-                    {retrieving
-                      ? t("askVault_retrieving")
-                      : t("askVault_asking")}
-                  </p>
-                ) : (
-                  <p className="ask-vault-empty">{t("askVault_answerEmpty")}</p>
-                )
-              ) : previewItems.length > 0 ? (
-                <div className="ask-vault-sources-preview">
-                  <p className="ask-vault-confirm-banner">
-                    {t("askVault_confirmSendHint", {
-                      count: previewItems.length,
-                    })}
-                  </p>
-                  {previewItems.map((item) => (
-                    <button
-                      key={`${item.index}-${item.path}-${item.startLine}`}
-                      type="button"
-                      className="ask-vault-source-item"
-                      onClick={() =>
-                        void handleOpenCitation(previewItemToCitation(item))
-                      }
-                    >
-                      <strong>[{item.index}]</strong> {item.relPath}
-                      {"\n"}
-                      {item.snippet}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="ask-vault-empty">{t("askVault_sourcesEmpty")}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="ask-vault-composer">
-            <AppSelect
-              value={scope}
-              aria-label={t("askVault_scope")}
-              options={[
-                { value: "vault", label: t("askVault_scopeVault") },
-                {
-                  value: "folder",
-                  label: t("askVault_scopeFolder"),
-                  disabled: !currentFilePath,
-                },
-                {
-                  value: "files",
-                  label: t("askVault_scopeCurrent"),
-                  disabled: !currentFilePath,
-                },
-              ]}
-              onChange={(next) => setScope(next as AskScope)}
+            )}
+          {turns.map((item) => (
+            <VaultAnswer
+              key={item.id}
+              item={item}
+              origin={origin}
+              open={(c) => void openSource(c, origin)}
             />
-            {scopeBlocked ? (
-              <p className="ask-vault-scope-hint">
-                {t("askVault_scopeNeedsNote")}
-              </p>
-            ) : null}
+          ))}
+          {generating && <p className="xz-question">{draft}</p>}
+          {!generating && task.selection && (
+            <p className="xz-question">{task.selection.query}</p>
+          )}
+          <VaultStatus query={q} keyword={() => update({ mode: "keyword" })} />
+          <Evidence
+            query={q}
+            cite={
+              analyze
+                ? (reference) => {
+                    setIntent({ mode: "write", reference });
+                    setWriting(true);
+                  }
+                : undefined
+            }
+            open={(c) => void openSource(c, origin ?? start.current)}
+            question={draft}
+            previous={previous}
+          />
+        </div>
+        <footer hidden={historyOpen}>
+          {previous && !generating && (
+            <button className="xz-follow" onClick={() => setIndependent(true)}>
+              {t("xz_previous", { question: previous })}
+              <X size={13} />
+            </button>
+          )}
+          <div className="xz-composer">
             <textarea
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder={t("askVault_placeholder")}
-              rows={3}
+              ref={input}
+              rows={2}
+              value={displayedDraft}
+              placeholder={t(
+                last || generating ? "xz_follow" : "xz_placeholder",
+              )}
+              aria-label={t("xz_placeholder")}
+              onChange={(event) => {
+                if (generating) {
+                  nextDraftRef.current = event.target.value;
+                  setNextDraft(event.target.value);
+                } else update({ draft: event.target.value });
+              }}
               onKeyDown={(event) => {
                 if (isImeComposingEvent(event)) return;
                 if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
                   event.preventDefault();
-                  void handleAsk();
+                  if (!disabled && !event.repeat)
+                    run(q.aiReady ? "ask" : "lookup");
                 }
               }}
             />
-            {followUpQuestion ? (
-              <p className="ask-vault-scope-hint">
-                {t("askVault_followUpHint")}
-              </p>
-            ) : null}
-            <div className="ask-vault-actions">
-              <button
-                type="button"
-                className="ask-vault-primary"
-                disabled={!canAsk || !question.trim() || scopeBlocked}
-                onClick={() => void handleAsk()}
-              >
-                {retrieving
-                  ? t("askVault_retrieving")
-                  : generating
-                    ? t("askVault_asking")
-                    : t("askVault_ask")}
-              </button>
-              <button
-                type="button"
-                disabled={!canRetrieve || !question.trim() || scopeBlocked}
-                onClick={() => void handleRetrieve()}
-                title={t("askVault_retrieveHint")}
-              >
-                {retrieving && !generating
-                  ? t("askVault_retrieving")
-                  : t("askVault_retrieve")}
-              </button>
+            <div className="xz-row">
+              <AppSelect
+                className="xz-scope"
+                value={scope}
+                aria-label={t("askVault_scope")}
+                options={[
+                  { value: "vault", label: t("askVault_scopeVault") },
+                  ...(scope === "others"
+                    ? [{ value: "others", label: t("xz_others") }]
+                    : []),
+                  {
+                    value: "folder",
+                    label: t("askVault_scopeFolder"),
+                    disabled: !path,
+                  },
+                  {
+                    value: "files",
+                    label: t("askVault_scopeCurrent"),
+                    disabled: !path,
+                  },
+                ]}
+                onChange={(value) =>
+                  update({ scope: value as VaultTask["scope"] })
+                }
+              />
+              <div ref={submitRef} className="xz-submit">
+                <button
+                  className="xz-primary"
+                  disabled={disabled || !!q.phase}
+                  aria-label={t(
+                    q.phase === "retrieve"
+                      ? "askVault_retrieving"
+                      : q.phase
+                        ? "askVault_asking"
+                        : q.aiReady
+                          ? "askVault_ask"
+                          : "askVault_retrieve",
+                  )}
+                  onClick={() => run(q.aiReady ? "ask" : "lookup")}
+                >
+                  {q.phase ? (
+                    t(
+                      q.phase === "retrieve"
+                        ? "askVault_retrieving"
+                        : "askVault_asking",
+                    )
+                  ) : !q.aiReady ? (
+                    t("xz_lookup")
+                  ) : q.hits ? (
+                    t("xz_use", { count: q.hits.length })
+                  ) : (
+                    <>
+                      <ArrowUp size={15} />
+                      {t("xz_send")}
+                    </>
+                  )}
+                </button>
+                {q.aiReady && (
+                  <button
+                    className="xz-primary"
+                    aria-expanded={menu}
+                    aria-label={t("xz_options")}
+                    disabled={!!q.phase || q.confirm}
+                    title={t("xz_sourcesOnly")}
+                    onClick={(event) => {
+                      event.currentTarget.focus({ preventScroll: true });
+                      setMenu(!menu);
+                    }}
+                  >
+                    <ChevronDown size={14} />
+                  </button>
+                )}
+                {menu && (
+                  <div className="xz-menu">
+                    <button
+                      disabled={disabled}
+                      aria-label={t("askVault_retrieve")}
+                      onClick={() => run("lookup")}
+                    >
+                      {t("xz_sourcesOnly")}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      ) : (
-        <div className="ask-vault-history-pane">
-          {history.length === 0 ? (
-            <p className="ask-vault-empty">{t("askVault_historyEmpty")}</p>
-          ) : (
-            <ul className="ask-vault-history-list">
-              {history.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className="ask-vault-history-item"
-                    onClick={() => restoreHistoryItem(item)}
-                  >
-                    <span className="ask-vault-history-question">
-                      {item.question}
-                    </span>
-                    <span className="ask-vault-history-meta">
-                      {formatHistoryTime(item.at, language)}
-                      {item.answer.citations.length > 0
-                        ? ` · ${t("askVault_historyCitations", {
-                            count: item.answer.citations.length,
-                          })}`
-                        : ""}
-                    </span>
-                    <span className="ask-vault-history-snippet">
-                      {item.answer.answerMarkdown
-                        .replace(/\s+/g, " ")
-                        .slice(0, 120)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+          <div className="xz-notice">
+            {q.remote && (
+              <div title={t("askVault_embeddingNotice")}>
+                {t("xz_remote", {
+                  host: hostName(settings.embeddingApiBaseUrl),
+                })}
+              </div>
+            )}
+            {q.aiReady ? (
+              <span
+                title={t("askVault_generationNotice", {
+                  provider: q.recipient,
+                })}
+              >
+                {t("xz_to", { provider: q.recipient })}
+              </span>
+            ) : (
+              <button
+                onClick={() =>
+                  useAppStore.getState().setSettingsOpen(true, "ai")
+                }
+              >
+                {t("askVault_openAiSettings")}
+              </button>
+            )}
+          </div>
+        </footer>
+      </div>
     </aside>
   );
 };

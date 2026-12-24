@@ -453,19 +453,6 @@
   color: var(--workspace-accent);
   font-weight: 600;
 }
-.task-source-hint {
-  display: flex;
-  align-items: start;
-  gap: 7px;
-  font-size: 0.74em;
-  color: var(--workspace-muted);
-  margin-top: 24px;
-  line-height: 1.8;
-}
-.task-source-hint svg {
-  flex-shrink: 0;
-  margin-top: 4px;
-}
 .task-list-view {
   max-width: 1000px;
   margin: 0 auto;
@@ -521,21 +508,6 @@
   font-size: 1.15em;
   font-weight: 500;
   margin: 12px 0 5px;
-}
-.task-empty-help {
-  margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid var(--workspace-divider);
-  color: var(--workspace-muted);
-  font-size: 0.78em;
-  line-height: 1.9;
-}
-.task-empty-help code {
-  display: block;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  margin-top: 5px;
-  color: var(--workspace-text);
 }
 .task-workspace-note,
 .task-error {

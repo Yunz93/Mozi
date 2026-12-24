@@ -1,3 +1,4 @@
+import { lookupSelection } from "../ai/selectionRequest";
 import type { StateCommand } from "@codemirror/state";
 import { markdownCommands } from "../editor/behavior";
 import { openTableInsertPicker } from "../editor/behavior/tableInsertPicker";
@@ -340,6 +341,13 @@ export function buildCommandPaletteItems(
       group: publish,
       keywords: "问库 ask vault rag retrieve 小知 xiaozhi",
       run: actions.askVault,
+    },
+    {
+      id: "lookupSelection",
+      title: t("xz_findSelection"),
+      group: editor,
+      keywords: "小知 查笔记 lookup selection",
+      run: () => lookupSelection(),
     },
     {
       id: "publish",

@@ -6,6 +6,7 @@ import { AiResultReviewDialog } from "./ai/AiResultReviewDialog";
 import { useAppStore } from "../store/appStore";
 import { useI18n } from "../hooks/useI18n";
 import { clearDraftBackup } from "../utils/draftBackup";
+import type { Delivery } from "../services/delivery";
 import { PublishTargetDialog } from "./publish/PublishTargetDialog";
 import { SimpleBlogPublishDialog } from "./publish/SimpleBlogPublishDialog";
 import { WechatDraftDialog } from "./publish/WechatDraftDialog";
@@ -56,8 +57,10 @@ interface AppDialogsProps {
   onCloseNewNote: () => void;
   onSubmitNewNote: (value: string) => void;
   onClosePublishTarget: () => void;
-  onSelectSimpleBlog: () => void;
-  onSelectWechatDraft: () => void;
+  onSelectSimpleBlog: (delivery: Delivery) => void;
+  onSelectWechatDraft: (delivery: Delivery) => void;
+  onExportPdf?: () => void;
+  onShareLongImage?: () => void;
   onCloseSimpleBlog: () => void;
   onSubmitSimpleBlog: (input: SimpleBlogPublishInput) => void;
   onCloseWechatDraft: () => void;
@@ -75,9 +78,6 @@ interface AppDialogsProps {
     includeHotHighlights: boolean;
   }) => Promise<WereadImportBookResult[]>;
   onCloseShareLongImage: () => void;
-  isAiEnhanceConfirmOpen?: boolean;
-  onConfirmAiEnhance?: () => void;
-  onCancelAiEnhance?: () => void;
   cleanupPendingCount?: number;
   onConfirmCleanupAttachments?: () => void;
   onCancelCleanupAttachments?: () => void;
@@ -109,6 +109,8 @@ export const AppDialogs: React.FC<AppDialogsProps> = ({
   onCloseNewNote,
   onSubmitNewNote,
   onClosePublishTarget,
+  onExportPdf,
+  onShareLongImage,
   onSelectSimpleBlog,
   onSelectWechatDraft,
   onCloseSimpleBlog,
@@ -121,9 +123,6 @@ export const AppDialogs: React.FC<AppDialogsProps> = ({
   onSearchWeReadStore,
   onImportWeRead,
   onCloseShareLongImage,
-  isAiEnhanceConfirmOpen = false,
-  onConfirmAiEnhance,
-  onCancelAiEnhance,
   cleanupPendingCount = 0,
   onConfirmCleanupAttachments,
   onCancelCleanupAttachments,
@@ -171,7 +170,7 @@ export const AppDialogs: React.FC<AppDialogsProps> = ({
       })
     )
       return;
-    clearDraftBackup(pendingDraftRestore.fileId);
+    // 恢复只更新编辑缓冲，等写盘成功后再清理副本。
     setPendingDraftRestore(null);
   };
 
@@ -204,6 +203,8 @@ export const AppDialogs: React.FC<AppDialogsProps> = ({
       <PublishTargetDialog
         isOpen={isPublishTargetDialogOpen}
         onClose={onClosePublishTarget}
+        onExportPdf={onExportPdf}
+        onShareLongImage={onShareLongImage}
         onSelectSimpleBlog={onSelectSimpleBlog}
         onSelectWechatDraft={onSelectWechatDraft}
       />
@@ -256,7 +257,8 @@ export const AppDialogs: React.FC<AppDialogsProps> = ({
 
       <ConfirmDialog
         isOpen={pendingDraftRestore !== null}
-        onClose={handleDiscardDraft}
+        onClose={() => setPendingDraftRestore(null)}
+        onCancel={handleDiscardDraft}
         onConfirm={handleRestoreDraft}
         title={tr("draft_restoreTitle")}
         message={tr("draft_restoreMessage", {
@@ -264,16 +266,6 @@ export const AppDialogs: React.FC<AppDialogsProps> = ({
         })}
         confirmText={tr("draft_restoreConfirm")}
         cancelText={tr("draft_restoreDiscard")}
-        variant="warning"
-      />
-
-      <ConfirmDialog
-        isOpen={isAiEnhanceConfirmOpen}
-        onClose={() => onCancelAiEnhance?.()}
-        onConfirm={() => onConfirmAiEnhance?.()}
-        title={tr("ai_confirmTitle")}
-        message={tr("ai_confirmMessage")}
-        confirmText={tr("ai_confirmRun")}
         variant="warning"
       />
 

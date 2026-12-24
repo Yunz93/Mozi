@@ -259,36 +259,34 @@ describe("WechatDraftDialog", () => {
     });
   });
 
-  it("persists the form when the dialog closes", () => {
-    const onPersist = vi.fn();
-    const onClose = vi.fn();
-    render(
-      <WechatDraftDialog
-        isOpen
-        isSubmitting={false}
-        defaults={defaults}
-        onClose={onClose}
-        onPersist={onPersist}
-        onSubmit={() => {}}
-      />,
-    );
+  it.each([false, true])(
+    "取消公众号发布不写回笔记，是否改动表单 %s",
+    (changed) => {
+      const onPersist = vi.fn();
+      const onClose = vi.fn();
+      render(
+        <WechatDraftDialog
+          isOpen
+          isSubmitting={false}
+          defaults={defaults}
+          onClose={onClose}
+          onPersist={onPersist}
+          onSubmit={() => {}}
+        />,
+      );
 
-    fireEvent.change(screen.getByDisplayValue("草稿标题"), {
-      target: { value: "改过的标题" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+      if (changed) {
+        fireEvent.change(screen.getByDisplayValue("草稿标题"), {
+          target: { value: "改过的标题" },
+        });
+      }
+      fireEvent.click(screen.getByRole("button", { name: "取消" }));
+      expect(onPersist).not.toHaveBeenCalled();
+      expect(onClose).toHaveBeenCalled();
+    },
+  );
 
-    expect(onPersist).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: "改过的标题",
-        author: "作者",
-        digest: "摘要",
-      }),
-    );
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it("keeps helper tips below the form fields", async () => {
+  it("opens publishing instructions from the guide without cluttering the form", async () => {
     render(
       <WechatDraftDialog
         isOpen
@@ -299,17 +297,16 @@ describe("WechatDraftDialog", () => {
       />,
     );
 
-    const title = await screen.findByText("标题");
-    const tips = document.querySelector(".wechat-draft-tips");
-    expect(tips).toBeTruthy();
-    expect(tips?.textContent).toContain("IP 不在白名单");
-    expect(tips?.textContent).not.toContain("将上传");
-    expect(tips?.textContent).not.toContain("张正文图片");
-    expect(tips?.querySelector("ul")).toBeNull();
-    expect(
-      title.compareDocumentPosition(tips as Node) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    await screen.findByText("标题");
+    expect(screen.queryByText(/IP 白名单/)).toBeNull();
+    expect(document.querySelector(".wechat-draft-tips")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "功能说明" }));
+    const guide = screen.getByRole("dialog", { name: "功能说明" });
+    expect(guide.textContent).toContain("IP 白名单");
+    expect(guide.textContent).toContain("默认使用正文首图");
+    fireEvent.keyDown(guide, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "功能说明" })).toBeNull();
+    expect(screen.getByDisplayValue("草稿标题")).toBeTruthy();
   });
 
   it("does not list unresolved image paths in the helper tips", async () => {

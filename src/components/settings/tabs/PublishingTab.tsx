@@ -1,3 +1,5 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listAccounts, type Account } from "../../../services/delivery";
 import React, { useEffect, useRef, useState } from "react";
 import { isTauriEnvironment } from "../../../types/filesystem";
 import {
@@ -18,17 +20,17 @@ import type { TranslationKey } from "../../../utils/i18n";
 
 type PublishingTargetTab = "simpleBlog" | "wechat";
 
-export const PublishingTab: React.FC<SettingsTabProps> = ({
-  settings,
-  onUpdateSettings,
-}) => {
+export const PublishingTab: React.FC<
+  SettingsTabProps & { initialTarget?: PublishingTargetTab }
+> = ({ initialTarget = "simpleBlog", settings, onUpdateSettings }) => {
   const { t } = useI18n();
   const {
     handleSecureSettingChange,
     renderSecureSaveState,
     getSecureSaveState,
   } = useSecureSettings(onUpdateSettings);
-  const [activeTab, setActiveTab] = useState<PublishingTargetTab>("simpleBlog");
+  const [activeTab, setActiveTab] =
+    useState<PublishingTargetTab>(initialTarget);
   const [showGithubToken, setShowGithubToken] = useState(false);
   const [showWechatSecret, setShowWechatSecret] = useState(false);
   const [blogCheck, setBlogCheck] = useState<BlogConnectionResult | null>(null);
@@ -108,14 +110,7 @@ export const PublishingTab: React.FC<SettingsTabProps> = ({
   };
 
   const renderSimpleBlogPanel = () => (
-    <div className="rounded-2xl border border-gray-200/70 bg-white/70 px-4 py-4 dark:border-white/10 dark:bg-white/[0.03]">
-      <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
-        {t("settings_simpleBlogSectionTitle")}
-      </h4>
-      <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
-        {t("settings_simpleBlogSectionDesc")}
-      </p>
-
+    <div>
       <div className="mt-4 space-y-4">
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -138,9 +133,7 @@ export const PublishingTab: React.FC<SettingsTabProps> = ({
                 : "border-red-500 dark:border-red-500"
             }`}
           />
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            {t("settings_blogRepoUrlDesc")}
-          </p>
+
           {settings.blogRepoUrl &&
             !isValidOrEmptyBlogRepoUrl(settings.blogRepoUrl) && (
               <p className="mt-1.5 flex items-center gap-1 text-xs text-red-500">
@@ -216,12 +209,7 @@ export const PublishingTab: React.FC<SettingsTabProps> = ({
               )}
             </button>
           </div>
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            {t("settings_githubTokenDesc")}
-          </p>
-          <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-            {t("settings_githubTokenPermission")}
-          </p>
+
           {renderSecureSaveState("blogGithubToken")}
         </div>
 
@@ -246,9 +234,7 @@ export const PublishingTab: React.FC<SettingsTabProps> = ({
                 : "border-red-500 dark:border-red-500"
             }`}
           />
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            {t("settings_blogSiteUrlDesc")}
-          </p>
+
           {settings.blogSiteUrl &&
             !isValidOrEmptyBlogSiteUrl(settings.blogSiteUrl) && (
               <p className="mt-1.5 flex items-center gap-1 text-xs text-red-500">
@@ -308,23 +294,13 @@ export const PublishingTab: React.FC<SettingsTabProps> = ({
               </p>
             ) : null}
           </div>
-          <p className="text-xs leading-5 text-gray-500 dark:text-gray-400">
-            {t("publishCheck_readOnlyHint")}
-          </p>
         </div>
       </div>
     </div>
   );
 
   const renderWechatPanel = () => (
-    <div className="rounded-2xl border border-gray-200/70 bg-white/70 px-4 py-4 dark:border-white/10 dark:bg-white/[0.03]">
-      <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
-        {t("settings_wechatSectionTitle")}
-      </h4>
-      <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
-        {t("settings_wechatSectionDesc")}
-      </p>
-
+    <div>
       <div className="mt-4 space-y-4">
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -339,9 +315,6 @@ export const PublishingTab: React.FC<SettingsTabProps> = ({
             spellCheck={false}
             className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm font-mono transition-all focus:border-accent-DEFAULT focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 dark:border-white/10 dark:bg-white/5"
           />
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            {t("settings_wechatAppIdDesc")}
-          </p>
         </div>
 
         <div>
@@ -400,12 +373,7 @@ export const PublishingTab: React.FC<SettingsTabProps> = ({
               )}
             </button>
           </div>
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            {t("settings_wechatAppSecretDesc")}
-          </p>
-          <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-            {t("settings_wechatAppSecretHint")}
-          </p>
+
           {renderSecureSaveState("wechatAppSecret")}
         </div>
 
@@ -442,16 +410,9 @@ export const PublishingTab: React.FC<SettingsTabProps> = ({
               </p>
             ) : null}
           </div>
-          <p className="text-xs leading-5 text-gray-500 dark:text-gray-400">
-            {t("publishCheck_wechatHint")}
-          </p>
         </div>
 
-        <div className="rounded-2xl border border-gray-200/70 bg-gray-50/80 px-4 py-3 text-xs leading-6 text-gray-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-300">
-          <p>{t("settings_wechatGuide1")}</p>
-          <p className="mt-2">{t("settings_wechatGuide2")}</p>
-          <p className="mt-2">{t("settings_wechatGuide3")}</p>
-        </div>
+        {desktop && <WechatAccounts primary={settings.wechatAppId.trim()} />}
       </div>
     </div>
   );
@@ -510,3 +471,111 @@ export const PublishingTab: React.FC<SettingsTabProps> = ({
     </div>
   );
 };
+
+function WechatAccounts({ primary }: { primary: string }) {
+  const { t } = useI18n();
+  const [items, setItems] = useState<Account[]>([]);
+  const [selected, setSelected] = useState("");
+  const [name, setName] = useState("");
+  const [appId, setAppId] = useState("");
+  const [secret, setSecret] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    let cancelled = false;
+    void listAccounts()
+      .then((accounts) => {
+        if (!cancelled) setItems(accounts);
+      })
+      .catch(() => {
+        if (!cancelled) setMessage(t("delivery_accountFailure"));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
+  const id = appId.trim();
+  const valid =
+    !!name.trim() &&
+    !!secret.trim() &&
+    /^[a-zA-Z0-9]+$/.test(id) &&
+    id !== primary &&
+    (!!selected || !items.some(([key]) => key === id));
+  function choose(key: string) {
+    setSelected(key);
+    setName(items.find(([k]) => k === key)?.[1] ?? "");
+    setAppId(key);
+    setSecret("");
+    setMessage("");
+  }
+  async function save() {
+    if (!valid || busy) return;
+    setBusy(true);
+    try {
+      await invoke("save_wechat_account", {
+        appId: id,
+        name: name.trim(),
+        secret: secret.trim(),
+      });
+      setItems((old) => [...old.filter(([k]) => k !== id), [id, name.trim()]]);
+      setSelected(id);
+      setSecret("");
+      setMessage(t("delivery_accountSaved"));
+    } catch {
+      setMessage(t("delivery_accountFailure"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className="account-editor border-t border-black/10 pt-4 text-sm dark:border-white/10">
+      <summary className="cursor-pointer font-medium">
+        {t("delivery_add")} · {items.length}
+      </summary>
+      <fieldset disabled={busy} className="grid gap-3 mt-3">
+        <select
+          aria-label={t("delivery_account")}
+          value={selected}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option value="">{t("delivery_newAccount")}</option>
+          {items.map(([key, label]) => (
+            <option value={key} key={key}>
+              {label} · {key}
+            </option>
+          ))}
+        </select>
+        <label>
+          {t("delivery_name")}
+          <input
+            autoComplete="off"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <label>
+          {t("settings_wechatAppId")}
+          <input
+            autoComplete="off"
+            disabled={!!selected}
+            value={appId}
+            onChange={(e) => setAppId(e.target.value)}
+          />
+        </label>
+        <label>
+          {t("settings_wechatAppSecret")}
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={secret}
+            onChange={(e) => setSecret(e.target.value)}
+          />
+        </label>
+        <button type="button" disabled={!valid} onClick={() => void save()}>
+          {t("delivery_saveAccount")}
+        </button>
+        {message && <p role="status">{message}</p>}
+      </fieldset>
+    </details>
+  );
+}

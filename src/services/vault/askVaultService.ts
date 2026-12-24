@@ -37,6 +37,7 @@ export interface AskVaultRequest {
   folderPath?: string | null;
   filePaths?: string[];
   topK?: number;
+  excludePaths?: string[];
   previousQuestion?: string;
 }
 
@@ -132,6 +133,7 @@ export async function retrieveAskVaultHits(
       scope: request.scope ?? "vault",
       folderPath: request.folderPath,
       filePaths: request.filePaths,
+      excludePaths: request.excludePaths,
       excludeGlobs: request.settings.indexExcludeGlobs,
       topK: request.topK ?? 8,
       previousQuestion: request.previousQuestion,
@@ -139,6 +141,16 @@ export async function retrieveAskVaultHits(
       expandNeighbors: true,
     },
   });
+}
+
+// 不向模型暴露本机绝对路径。
+export function safeSourceName(relative: string, path: string): string {
+  const name = normalizePath(relative || "");
+  return name &&
+    !/^(?:[a-z]:|\/)/i.test(name) &&
+    !name.split("/").includes("..")
+    ? name
+    : normalizePath(path).split("/").pop() || "note";
 }
 
 export async function answerAskVaultFromHits(
@@ -159,7 +171,7 @@ export async function answerAskVaultFromHits(
 
   const promptChunks = hits.map((hit, index) => ({
     index: index + 1,
-    path: hit.chunk.relPath || hit.chunk.path,
+    path: safeSourceName(hit.chunk.relPath, hit.chunk.path),
     titlePath: hit.chunk.titlePath,
     startLine: hit.chunk.startLine,
     endLine: hit.chunk.endLine,

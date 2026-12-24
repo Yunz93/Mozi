@@ -102,7 +102,10 @@ export const collectParagraphMatches = (
         end,
         text: (() => {
           const left = Math.max(start, matchPos - SEARCH_SNIPPET_CONTEXT_CHARS);
-          const right = Math.min(end, matchPos + normalizedQuery.length + SEARCH_SNIPPET_CONTEXT_CHARS);
+          const right = Math.min(
+            end,
+            matchPos + normalizedQuery.length + SEARCH_SNIPPET_CONTEXT_CHARS,
+          );
           return `${left > start ? "…" : ""}${content.slice(left, right)}${right < end ? "…" : ""}`;
         })(),
       });
@@ -128,7 +131,10 @@ export function useSidebarSearch(
   const settings = useAppStore((s) => s.settings);
   const chunkIndex = useAppStore((s) => s.chunkIndex);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchMode, setSearchMode] = useState<SearchMode>(defaultMode);
+  const [requestedMode, setSearchMode] = useState<SearchMode>(defaultMode);
+  const ready = useAppStore((s) => s.semanticReady);
+  const searchMode =
+    ready && settings.embeddingProvider !== "none" ? requestedMode : "keyword";
   const [searchResults, setSearchResults] = useState<SidebarSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const contentCacheRef = useRef(new Map<string, string>());

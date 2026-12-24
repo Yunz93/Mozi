@@ -9,7 +9,6 @@ import type { VectorStore } from "./vectorStore";
 import type { EmbeddingProvider } from "./embeddingProvider";
 import { pathMatchesAnyGlob } from "../../utils/pathGlob";
 
-
 function normalizeSearchTarget(text: string): string {
   return text
     .toLowerCase()
@@ -51,6 +50,7 @@ export function listChunks(
 export function tokenizeSearchQuery(query: string): string[] {
   const normalized = normalizeSearchTarget(query);
   if (!normalized) return [];
+  if (/^\p{Script=Han}$/u.test(normalized)) return [normalized];
 
   const tokens = new Set<string>();
   if (normalized.length >= 2) tokens.add(normalized);

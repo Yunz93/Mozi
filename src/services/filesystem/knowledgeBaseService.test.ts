@@ -30,13 +30,10 @@ function createBaseParams(
       readDirectory: vi.fn(async () => fileNodes),
       readFile: vi.fn(async () => "# note"),
     },
-    hasOpenedKnowledgeBaseBefore: vi.fn(() => true),
     handleInitialFileError: vi.fn(),
-    initializeSampleNotes: vi.fn(async () => false),
     lastOpenedFilePath: null as string | null,
     options: {
       path: "/vault",
-      skipSampleNotes: true,
     },
     registerAllowedPath: vi.fn(async () => undefined),
     registerAllowedPathIfExists: vi.fn(async () => undefined),
@@ -99,7 +96,6 @@ describe("openKnowledgeBaseWorkspace", () => {
       lastOpenedFilePath: "/vault/note.md",
       options: {
         path: "/vault",
-        skipSampleNotes: true,
         restoreLastOpenedFile: false,
       },
     });
@@ -115,7 +111,6 @@ describe("openKnowledgeBaseWorkspace", () => {
       lastOpenedFilePath: "/vault/note.md",
       options: {
         path: "/vault",
-        skipSampleNotes: true,
         restoreLastOpenedFile: true,
       },
     });
@@ -139,7 +134,6 @@ describe("openKnowledgeBaseWorkspace", () => {
         lastOpenedFilePath: savedPath,
         options: {
           path: "C:\\vault",
-          skipSampleNotes: true,
           restoreLastOpenedFile: true,
         },
         findPreferredFile: vi.fn((_nodes, path) =>
@@ -166,7 +160,6 @@ describe("openKnowledgeBaseWorkspace", () => {
         lastOpenedFilePath: savedPath,
         options: {
           path: "/vault",
-          skipSampleNotes: true,
           restoreLastOpenedFile: true,
         },
         findPreferredFile: vi.fn((_nodes, path) =>
@@ -254,7 +247,6 @@ describe("openKnowledgeBaseWorkspace", () => {
       lastOpenedFilePath: "/vault/archive.pdf",
       options: {
         path: "/vault",
-        skipSampleNotes: true,
         restoreLastOpenedFile: true,
       },
       fs: {
@@ -287,7 +279,6 @@ describe("openKnowledgeBaseWorkspace", () => {
       lastOpenedFilePath: "/vault/poster.png",
       options: {
         path: "/vault",
-        skipSampleNotes: true,
         restoreLastOpenedFile: true,
       },
       fs: {
@@ -317,7 +308,6 @@ describe("openKnowledgeBaseWorkspace", () => {
       lastOpenedFilePath: "/vault/page.html",
       options: {
         path: "/vault",
-        skipSampleNotes: true,
         restoreLastOpenedFile: true,
       },
       fs: {
@@ -348,7 +338,6 @@ describe("openKnowledgeBaseWorkspace", () => {
       lastOpenedFilePath: "/vault/page.html",
       options: {
         path: "/vault",
-        skipSampleNotes: true,
         restoreLastOpenedFile: true,
       },
       fs: {
@@ -385,7 +374,7 @@ describe("cancellable knowledge base scans", () => {
     const result = await openKnowledgeBaseWorkspace({
       ...params,
       fs,
-      options: { path: "/vault", skipSampleNotes: true, signal: controller.signal },
+      options: { path: "/vault", signal: controller.signal },
     });
     expect(result).toBeNull();
     expect(readDirectoryWithProgress).toHaveBeenCalledOnce();
@@ -408,7 +397,7 @@ describe("cancellable knowledge base scans", () => {
         markSaveStarted();
         return saveFinished;
       }),
-      options: { path: "/vault", skipSampleNotes: true, signal: controller.signal },
+      options: { path: "/vault", signal: controller.signal },
     });
 
     const opening = openKnowledgeBaseWorkspace(params);
@@ -428,16 +417,28 @@ describe("cancellable knowledge base scans", () => {
     const onProgress = vi.fn();
     const fs = {
       ...params.fs,
-      readDirectoryWithProgress: vi.fn(async (path: string, options: { onProgress?: (directory: string) => void }) => {
-        options.onProgress?.(path);
-        return [];
-      }),
+      readDirectoryWithProgress: vi.fn(
+        async (
+          path: string,
+          options: { onProgress?: (directory: string) => void },
+        ) => {
+          options.onProgress?.(path);
+          return [];
+        },
+      ),
     };
     await openKnowledgeBaseWorkspace({
       ...params,
       fs,
-      options: { path: "/vault", skipSampleNotes: true, onProgress },
+      options: { path: "/vault", onProgress },
     });
     expect(onProgress).toHaveBeenCalledWith("/vault");
   });
+});
+
+it("手动首次打开目录不向用户的知识库写入示例", async () => {
+  const params = createBaseParams({ options: {} });
+  const result = await openKnowledgeBaseWorkspace(params);
+  expect(result?.dirPath).toBe("/selected");
+  expect(params.fs.copySampleNotes).not.toHaveBeenCalled();
 });

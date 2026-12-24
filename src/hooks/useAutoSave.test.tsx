@@ -16,6 +16,7 @@ const { writeFile, readFile } = vi.hoisted(() => ({
 }));
 
 vi.mock("../types/filesystem", () => ({
+  isTauriEnvironment: () => false,
   getFileSystem: vi.fn(async () => ({ writeFile, readFile })),
 }));
 
@@ -108,6 +109,72 @@ afterEach(() => {
 });
 
 describe("useAutoSave", () => {
+  it("恢复后继续编辑会更新副本，写盘成功后再清除", async () => {
+    setupStore(5000);
+    const key = "draft_" + NOTE_ID;
+    localStorage.setItem(key, "已恢复");
+    useAppStore.getState().updateSettings({ localHistoryEnabled: true });
+    render(<Harness />);
+    act(() => useAppStore.getState().updateTabContent(NOTE_ID, "已恢复"));
+    expect(localStorage.getItem(key)).toBe("已恢复");
+    act(() => useAppStore.getState().updateTabContent(NOTE_ID, "继续编辑"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1600);
+    });
+    expect(localStorage.getItem(key)).toBe("继续编辑");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3500);
+    });
+    expect(writeFile).toHaveBeenCalled();
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it("开启本地保护后持续输入也有恢复点，撤销至原文后清除", async () => {
+    setupStore(60000);
+    const key = "draft_" + NOTE_ID;
+    localStorage.removeItem(key);
+    useAppStore.getState().updateSettings({ localHistoryEnabled: true });
+    render(<Harness />);
+    act(() => useAppStore.getState().updateTabContent(NOTE_ID, "第一段"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    act(() => useAppStore.getState().updateTabContent(NOTE_ID, "新的内容"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600);
+    });
+    expect(localStorage.getItem(key)).toBe("新的内容");
+    expect(writeFile).not.toHaveBeenCalled();
+    act(() => useAppStore.getState().updateTabContent(NOTE_ID, "original"));
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it("默认不暂存正在输入的明文，已有备份不被另一窗口覆盖", async () => {
+    setupStore(60000);
+    const key = "draft_" + NOTE_ID;
+    localStorage.removeItem(key);
+    render(<Harness />);
+    act(() => useAppStore.getState().updateTabContent(NOTE_ID, "编辑"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(localStorage.getItem(key)).toBeNull();
+    localStorage.setItem(key, "其他窗口");
+    act(() =>
+      useAppStore.getState().updateSettings({ localHistoryEnabled: true }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(localStorage.getItem(key)).toBe("其他窗口");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60000);
+    });
+    expect(writeFile).toHaveBeenCalled();
+    expect(localStorage.getItem(key)).toBe("其他窗口");
+    localStorage.removeItem(key);
+  });
+
   it("auto-saves using the configured autoSaveInterval when no debounce override is provided", async () => {
     setupStore(5000);
 

@@ -86,7 +86,6 @@ export async function prepareTaskSourceVault(
     path: string,
     options: {
       silentSuccess: true;
-      skipSampleNotes: true;
       restoreLastOpenedFile: false;
     },
   ) => Promise<string | null>,
@@ -100,7 +99,6 @@ export async function prepareTaskSourceVault(
   return Boolean(
     await openVault(targetRoot, {
       silentSuccess: true,
-      skipSampleNotes: true,
       restoreLastOpenedFile: false,
     }),
   );

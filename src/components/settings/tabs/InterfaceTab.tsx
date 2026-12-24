@@ -77,30 +77,30 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
                 });
               }}
             />
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {t("settings_interfaceDesc")}
-            </p>
           </div>
 
-          {isTauriEnvironment() && typeof navigator !== "undefined" && /Win/i.test(navigator.platform) && (
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                {t("settings_fileAssociations")}
-              </label>
-              <button
-                type="button"
-                className="rounded-lg border border-current/20 px-4 py-2 text-sm"
-                onClick={() => {
-                  void import("@tauri-apps/api/core").then(({ invoke }) => invoke("open_default_apps_settings")).catch(console.error);
-                }}
-              >
-                {t("settings_manageFileAssociations")}
-              </button>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                {t("settings_fileAssociationsDesc")}
-              </p>
-            </div>
-          )}
+          {isTauriEnvironment() &&
+            typeof navigator !== "undefined" &&
+            /Win/i.test(navigator.platform) && (
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  {t("settings_fileAssociations")}
+                </label>
+                <button
+                  type="button"
+                  className="rounded-lg border border-current/20 px-4 py-2 text-sm"
+                  onClick={() => {
+                    void import("@tauri-apps/api/core")
+                      .then(({ invoke }) =>
+                        invoke("open_default_apps_settings"),
+                      )
+                      .catch(console.error);
+                  }}
+                >
+                  {t("settings_manageFileAssociations")}
+                </button>
+              </div>
+            )}
 
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -135,9 +135,6 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
                 );
               })}
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {t("settings_themeDesc")}
-            </p>
           </div>
 
           <div className="space-y-2">
@@ -192,9 +189,6 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
                 {t("settings_uiAccentCustomShort")}
               </label>
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {t("settings_uiAccentColorDesc")}
-            </p>
           </div>
 
           <div className="space-y-2">
@@ -214,9 +208,7 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
               options={uiFontOptions}
               onChange={(uiFontFamily) => onUpdateSettings({ uiFontFamily })}
             />
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {t("settings_uiFontDesc")}
-            </p>
+
             <div
               className="workspace-settings-font-preview border px-4 py-3 text-sm"
               style={{ fontFamily: getResolvedUiFontFamily(settings) }}
@@ -247,9 +239,6 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
               }
               className="w-full h-1.5 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer accent-black dark:accent-white"
             />
-            <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-              {t("settings_uiFontSizeDesc")}
-            </p>
           </div>
         </div>
       </div>

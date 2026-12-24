@@ -8,7 +8,6 @@ import {
 } from "../../utils/outline";
 import type { TextChunk } from "../../types/vaultIndex";
 
-const MIN_CHUNK_CHARS = 40;
 const WINDOW_CHARS = 700;
 const WINDOW_OVERLAP = 80;
 
@@ -45,7 +44,7 @@ function buildWindowChunks(options: {
   const { path, relPath, body, bodyStartLine, titlePath, headingAnchor } =
     options;
   const trimmed = body.trim();
-  if (trimmed.length < MIN_CHUNK_CHARS) return [];
+  if (!trimmed) return [];
 
   if (trimmed.length <= WINDOW_CHARS) {
     return [
@@ -71,7 +70,7 @@ function buildWindowChunks(options: {
   while (offset < trimmed.length) {
     const end = Math.min(trimmed.length, offset + WINDOW_CHARS);
     const slice = trimmed.slice(offset, end).trim();
-    if (slice.length >= MIN_CHUNK_CHARS) {
+    if (slice) {
       // 窗口只向前推进，每个字符最多扫描一次，避免大笔记产生平方级前缀拆分。
       while (scannedOffset < offset) {
         if (trimmed.charCodeAt(scannedOffset) === 10) precedingLines++;
@@ -138,6 +137,21 @@ export function chunkMarkdownFile(options: {
   const chunks: TextChunk[] = [];
   let ordinal = 0;
 
+  // 第一个标题之前的正文也必须能被检索，保留原文行号。
+  const firstLine = headings[0].line ?? bodyStartLine;
+  if (firstLine > bodyStartLine) {
+    const intro = buildWindowChunks({
+      path,
+      relPath,
+      body: lines.slice(0, firstLine - bodyStartLine).join("\n"),
+      bodyStartLine,
+      titlePath: [noteTitle],
+      headingAnchor: null,
+    });
+    chunks.push(...intro);
+    ordinal += intro.length;
+  }
+
   for (let index = 0; index < headings.length; index += 1) {
     const heading = headings[index];
     const next = headings[index + 1];
@@ -149,7 +163,7 @@ export function chunkMarkdownFile(options: {
       .slice(startIdx, endIdx + 1)
       .join("\n")
       .trim();
-    if (sectionBody.length < MIN_CHUNK_CHARS) continue;
+    if (!sectionBody) continue;
 
     const titlePath = [noteTitle, heading.text];
     const headingAnchor = createHeadingSlug(heading.text);

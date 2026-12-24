@@ -97,10 +97,7 @@ export function MacCalendarSettings({
   return (
     <div className="task-mac-calendar">
       <label className="task-setting-row">
-        <span>
-          {t("tasks_macCalendar")}
-          <small>{t("tasks_macCalendarHint")}</small>
-        </span>
+        <span>{t("tasks_macCalendar")}</span>
         <input
           type="checkbox"
           className="task-toggle"
@@ -198,7 +195,7 @@ export function MacCalendarSettings({
           </button>
         </div>
       ) : null}
-      <p className="task-settings-note">{t("tasks_calendarBoundary")}</p>
+
       {issue ? (
         <p className="task-error" role="alert">
           {issue}

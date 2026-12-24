@@ -36,10 +36,7 @@ export function TaskReminderSettings({
   return (
     <div className="task-settings task-settings-inline">
       <label className="task-setting-row">
-        <span>
-          {t("tasks_systemNotifications")}
-          <small>{t("tasks_systemNotificationsHint")}</small>
-        </span>
+        <span>{t("tasks_systemNotifications")}</span>
         <input
           type="checkbox"
           className="task-toggle"
@@ -51,10 +48,7 @@ export function TaskReminderSettings({
         />
       </label>
       <label className="task-setting-row">
-        <span>
-          {t("tasks_background")}
-          <small>{t("tasks_backgroundHint")}</small>
-        </span>
+        <span>{t("tasks_background")}</span>
         <input
           type="checkbox"
           className="task-toggle"
@@ -64,10 +58,7 @@ export function TaskReminderSettings({
         />
       </label>
       <div className="task-setting-row task-reminder-times-row">
-        <span>
-          {t("tasks_allDayReminder")}
-          <small>{t("tasks_reminderTimesHint")}</small>
-        </span>
+        <span>{t("tasks_allDayReminder")}</span>
         <div className="task-reminder-times">
           <div className="task-reminder-time-list">
             {reminderTimes.map((time) => (
@@ -123,7 +114,7 @@ export function TaskReminderSettings({
           </div>
         </div>
       </div>
-      <p className="task-settings-note">{t("tasks_notificationBoundary")}</p>
+
       <button
         type="button"
         className="task-primary-button"
@@ -161,7 +152,7 @@ export function TaskReminderSettings({
           </button>
         </div>
       ))}
-      <p className="task-settings-note">{t("tasks_removeVaultHint")}</p>
+      <p className="task-settings-note">{t("guide_remove")}</p>
       {error ? (
         <p className="task-error" role="alert">
           {error}

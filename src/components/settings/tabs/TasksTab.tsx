@@ -58,9 +58,6 @@ export function TasksTab({ settings }: { settings: AppSettings }) {
         <h3 className="text-base font-semibold text-gray-900 dark:text-white">
           {t("tasks_title")}
         </h3>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          {t("tasks_settingsDescription")}
-        </p>
       </div>
       {!desktop ? (
         <p className="text-sm text-gray-500">{t("tasks_desktopOnlyHint")}</p>

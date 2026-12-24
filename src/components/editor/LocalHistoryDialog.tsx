@@ -1,3 +1,4 @@
+import { GuideButton } from "../FeatureGuide";
 import { useEffect, useState } from "react";
 import type { TranslationKey } from "../../utils/i18n";
 import { useI18n } from "../../hooks/useI18n";
@@ -22,6 +23,7 @@ export function LocalHistoryDialog({
 }) {
   const { t, language } = useI18n();
   const enabled = useAppStore((s) => s.settings.localHistoryEnabled);
+  const updateSettings = useAppStore((s) => s.updateSettings);
   const [versions, setVersions] = useState<Version[]>();
   const [id, setId] = useState("");
   const [loaded, setLoaded] = useState<{ id: string; content: string }>();
@@ -92,6 +94,7 @@ export function LocalHistoryDialog({
     "select-text whitespace-pre-wrap break-words rounded-lg bg-black/5 p-3 font-mono text-xs dark:bg-white/5";
   return (
     <Dialog
+      headerAction={<GuideButton compact topic="privacy" />}
       isOpen
       onClose={onClose}
       closable={!busy}
@@ -103,6 +106,20 @@ export function LocalHistoryDialog({
       <p className="mb-3 truncate text-sm text-gray-500" title={origin.path}>
         {origin.path}
       </p>
+      {!enabled && versions && !error && (
+        <div className="mb-3 space-y-2 rounded-xl border border-current/15 p-4 text-sm">
+          <p>{t("history_disabled")}</p>
+          <p>{t("guide_historyNotice")}</p>
+
+          <button
+            type="button"
+            className={plain}
+            onClick={() => updateSettings({ localHistoryEnabled: true })}
+          >
+            {t("history_setting")}
+          </button>
+        </div>
+      )}
       {error && (
         <p
           className="mb-3 text-sm text-amber-700 dark:text-amber-300"
@@ -213,15 +230,10 @@ export function LocalHistoryDialog({
           </div>
         </>
       ) : (
-        !error && (
+        !error &&
+        (!versions || enabled) && (
           <p className="py-6 text-sm">
-            {t(
-              !versions
-                ? "history_loading"
-                : enabled
-                  ? "history_empty"
-                  : "history_disabled",
-            )}
+            {t(versions ? "history_empty" : "history_loading")}
           </p>
         )
       )}

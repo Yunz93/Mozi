@@ -10,6 +10,7 @@ interface DialogProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
+  headerAction?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
   contentClassName?: string;
@@ -25,6 +26,7 @@ export const Dialog: React.FC<DialogProps> = ({
   isOpen,
   onClose,
   title,
+  headerAction,
   children,
   className = "",
   contentClassName = "",
@@ -128,10 +130,11 @@ export const Dialog: React.FC<DialogProps> = ({
           <div className="flex items-center justify-between border-b border-gray-200/50 px-6 py-4 dark:border-white/10">
             <h2
               id="dialog-title"
-              className="text-lg font-bold text-gray-900 dark:text-white"
+              className="mr-auto text-lg font-bold text-gray-900 dark:text-white"
             >
               {title}
             </h2>
+            {headerAction}
             <button
               onClick={onClose}
               disabled={!closable}
@@ -167,6 +170,7 @@ export const Dialog: React.FC<DialogProps> = ({
 };
 
 interface ConfirmDialogProps {
+  onCancel?: () => void;
   isOpen: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -181,6 +185,7 @@ interface ConfirmDialogProps {
  * Confirmation dialog component
  */
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
+  onCancel,
   isOpen,
   onClose,
   onConfirm,
@@ -214,7 +219,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       <p className="text-gray-600 dark:text-gray-400 mb-6">{message}</p>
       <div className="flex justify-end gap-3">
         <button
-          onClick={onClose}
+          onClick={onCancel ?? onClose}
           className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
         >
           <svg

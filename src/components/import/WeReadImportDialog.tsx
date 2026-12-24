@@ -1,3 +1,4 @@
+import { GuideButton } from "../FeatureGuide";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog } from "../ui/Dialog";
 import { useI18n } from "../../hooks/useI18n";
@@ -217,6 +218,7 @@ export const WeReadImportDialog: React.FC<WeReadImportDialogProps> = ({
 
   return (
     <Dialog
+      headerAction={<GuideButton compact topic="readingNotes" />}
       isOpen={isOpen}
       onClose={onClose}
       title={t("wereadImport_title")}
@@ -226,10 +228,6 @@ export const WeReadImportDialog: React.FC<WeReadImportDialogProps> = ({
       closable={!isImporting}
     >
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
-        <p className="text-sm leading-6 text-gray-600 dark:text-gray-300">
-          {t("wereadImport_desc")}
-        </p>
-
         <input
           type="search"
           value={query}

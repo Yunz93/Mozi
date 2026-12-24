@@ -1,5 +1,5 @@
 import { flushActiveEditorPendingChanges } from "../utils/editorSelectionBridge";
-import { captureDocumentSession } from "../services/documents/sessionSnapshot";
+import type { AIAnalysisResult } from "../types";
 import { useShallow } from "zustand/react/shallow";
 import { useCallback, useState } from "react";
 import { useAppStore, selectContent } from "../store/appStore";
@@ -12,10 +12,7 @@ import {
 } from "../services/aiService";
 import { hydrateSensitiveSettingsIntoStore } from "../services/secureSettingsService";
 import { generateFrontmatter, parseFrontmatter } from "../utils/frontmatter";
-import {
-  parseMetadataTemplateValue,
-  mergeAiEnhanceFrontmatter,
-} from "../utils/metadataFields";
+import { parseMetadataTemplateValue } from "../utils/metadataFields";
 import { type AppLanguage, type AppSettings, type Frontmatter } from "../types";
 import { getFileSystem } from "../types/filesystem";
 import { joinFsPath } from "../utils/pathHelpers";
@@ -239,12 +236,13 @@ export function useAIAnalyze() {
       setSettingsOpen: state.setSettingsOpen,
     })),
   );
-  const [isAiEnhanceConfirmOpen, setAiEnhanceConfirmOpen] = useState(false);
+  const [fullWritingRequested, setFullWritingRequested] = useState(false);
   const [aiEnhanceStage, setAiEnhanceStage] = useState<AiEnhanceStage | null>(
     null,
   );
 
   const requestAIAnalyze = useCallback(() => {
+    flushActiveEditorPendingChanges();
     const state = useAppStore.getState();
     if (
       !canRequestAiEnhance({
@@ -256,81 +254,73 @@ export function useAIAnalyze() {
     ) {
       return;
     }
-    setAiEnhanceConfirmOpen(true);
+    setFullWritingRequested(true);
   }, []);
 
-  const closeAiEnhanceConfirm = useCallback(() => {
-    setAiEnhanceConfirmOpen(false);
+  const consumeFullWritingRequest = useCallback(() => {
+    setFullWritingRequested(false);
   }, []);
 
-  const handleAIAnalyze = useCallback(async () => {
-    flushActiveEditorPendingChanges();
-    const origin = useAppStore.getState();
-    const { activeTabId } = origin;
-    const content = selectContent(origin);
-    if (origin.isAnalyzing || !content || !activeTabId) return;
-    // 准备配置期间也占用任务状态，避免重复点击发起多个增强请求。
-    const source = captureDocumentSession(origin);
-    setAnalyzing(true);
-    setAiEnhanceStage("preparing");
-    let taskLanguage = useAppStore.getState().settings.language;
-    try {
-      const hydratedSettings = await hydrateSensitiveSettingsIntoStore();
-      taskLanguage = hydratedSettings.language;
+  const handleAIAnalyze = useCallback(
+    async (
+      operation?: (
+        settings: AppSettings,
+      ) => Promise<Partial<AIAnalysisResult> | undefined>,
+    ) => {
+      flushActiveEditorPendingChanges();
+      const origin = useAppStore.getState();
+      const { activeTabId } = origin;
+      const content = selectContent(origin);
+      if (origin.isAnalyzing || (!operation && !content) || !activeTabId)
+        return;
+      // 准备配置期间也占用任务状态，避免重复点击发起多个增强请求。
+
+      setAnalyzing(true);
+      setAiEnhanceStage("preparing");
+      let taskLanguage = useAppStore.getState().settings.language;
       try {
-        ensureAIConfiguration(hydratedSettings);
+        const hydratedSettings = await hydrateSensitiveSettingsIntoStore();
+        taskLanguage = hydratedSettings.language;
+        try {
+          ensureAIConfiguration(hydratedSettings);
+        } catch (error) {
+          showNotification(
+            localizeAiOrKnownError(
+              taskLanguage,
+              error,
+              "notifications_aiConfigFirst",
+            ),
+            "error",
+          );
+          setSettingsOpen(true, "ai");
+          return;
+        }
+        setAiEnhanceStage("analyzing");
+        const result = await (operation
+          ? operation(hydratedSettings)
+          : analyzeMarkdownWithProvider(
+              parseFrontmatter(content).body,
+              hydratedSettings,
+            ));
+        setAiEnhanceStage("reviewing");
+        return result;
       } catch (error) {
+        console.error("AI analysis failed:", error);
         showNotification(
           localizeAiOrKnownError(
             taskLanguage,
             error,
-            "notifications_aiConfigFirst",
+            "notifications_aiEnhanceFailed",
           ),
           "error",
         );
-        setSettingsOpen(true);
-        return;
+      } finally {
+        setAiEnhanceStage(null);
+        setAnalyzing(false);
       }
-      const { frontmatter: existingFrontmatter, body } =
-        parseFrontmatter(content);
-      setAiEnhanceStage("analyzing");
-      const result = await analyzeMarkdownWithProvider(body, hydratedSettings);
-      setAiEnhanceStage("reviewing");
-      const today = new Date().toISOString().split("T")[0];
-      const mergedFrontmatter = mergeAiEnhanceFrontmatter(existingFrontmatter, {
-        title: result.seoTitle,
-        date: today,
-        description: result.summary,
-        tags: result.suggestedTags,
-      });
-
-      const frontmatterBlock = generateFrontmatter(mergedFrontmatter);
-      const optimizedBody = (result.optimizedMarkdown || body).trim();
-      const newContent = `${frontmatterBlock}${optimizedBody}\n`;
-
-      // Never overwrite the note silently: stage the result and let the user
-      // review it in a dialog before applying.
-      useAppStore.getState().setPendingAiResult({
-        fileId: activeTabId,
-        source,
-        previousContent: content,
-        newContent,
-      });
-    } catch (error) {
-      console.error("AI analysis failed:", error);
-      showNotification(
-        localizeAiOrKnownError(
-          taskLanguage,
-          error,
-          "notifications_aiEnhanceFailed",
-        ),
-        "error",
-      );
-    } finally {
-      setAiEnhanceStage(null);
-      setAnalyzing(false);
-    }
-  }, [setAnalyzing, showNotification, setSettingsOpen]);
+    },
+    [setAnalyzing, showNotification, setSettingsOpen],
+  );
 
   const handleGenerateWikiFromSelection = useCallback(
     async (selection: {
@@ -380,7 +370,7 @@ export function useAIAnalyze() {
             ),
             "error",
           );
-          setSettingsOpen(true);
+          setSettingsOpen(true, "ai");
           return null;
         }
 
@@ -502,8 +492,8 @@ export function useAIAnalyze() {
   return {
     handleAIAnalyze,
     requestAIAnalyze,
-    closeAiEnhanceConfirm,
-    isAiEnhanceConfirmOpen,
+    consumeFullWritingRequest,
+    fullWritingRequested,
     aiEnhanceStage,
     handleGenerateWikiFromSelection,
   };

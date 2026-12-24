@@ -28,7 +28,6 @@ function setup(overrides: Partial<React.ComponentProps<typeof Toolbar>> = {}) {
     fileName: "演示笔记.md",
     viewMode: ViewMode.PREVIEW,
     onViewModeChange: vi.fn(),
-    onAIAnalyze: vi.fn(),
     onAskVault: vi.fn(),
     onOpenTaskCalendar: vi.fn(),
     isAnalyzing: false,
@@ -68,31 +67,25 @@ describe("Toolbar", () => {
 
   afterEach(cleanup);
 
-  it("keeps icon-only controls accessible with editing before reading", async () => {
+  it("keeps writing controls accessible and secondary actions in the menu", async () => {
     const { props, user } = setup();
     const names = screen
       .getAllByRole("button")
       .map((button) => button.getAttribute("aria-label"));
     expect(names.slice(1)).toEqual([
-      "切换到深色模式",
-      "专注模式",
-      "待办",
       "实时预览",
       "阅读",
       "小知助手",
-      "AI 增强",
       "发布",
       "更多操作",
     ]);
-    for (const button of screen.getAllByRole("button")) {
-      expect(button.textContent).toBe("");
+    for (const button of screen.getAllByRole("button"))
       expect(button.getAttribute("title")).toBeTruthy();
-    }
-    await user.click(screen.getByRole("button", { name: "切换到深色模式" }));
     await user.click(screen.getByRole("button", { name: "小知助手" }));
-    await user.click(screen.getByRole("button", { name: "AI 增强" }));
-    expect(props.onAIAnalyze).toHaveBeenCalledOnce();
-    await user.click(screen.getByRole("button", { name: "待办" }));
+    for (const name of ["切换到深色模式", "待办"]) {
+      await user.click(screen.getByRole("button", { name: "更多操作" }));
+      await user.click(screen.getByRole("menuitem", { name }));
+    }
     expect(props.onOpenTaskCalendar).toHaveBeenCalledOnce();
     await user.click(screen.getByRole("button", { name: "实时预览" }));
     await user.click(screen.getByRole("button", { name: "发布" }));
@@ -130,24 +123,20 @@ describe("Toolbar", () => {
     expect(screen.getByRole("status").textContent).toContain("正在准备笔记");
     expect(
       screen
-        .getByRole("button", { name: "AI 增强中" })
+        .getByRole("button", { name: "小知助手" })
         .getAttribute("aria-busy"),
     ).toBe("true");
     rerender(<Toolbar {...props} aiEnhanceStage="analyzing" />);
     expect(screen.getByRole("status").textContent).toContain(
       "正在分析并优化内容",
     );
-    expect(screen.getByRole("status").textContent).toContain("原文暂不修改");
     rerender(<Toolbar {...props} aiEnhanceStage="reviewing" />);
     expect(screen.getByRole("status").textContent).toContain(
       "正在整理增强结果",
     );
     rerender(<Toolbar {...props} isAnalyzing={false} aiEnhanceStage={null} />);
     expect(screen.queryByRole("status")).toBeNull();
-    expect(
-      (screen.getByRole("button", { name: "AI 增强" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(false);
+    expect(screen.queryByRole("button", { name: "AI 增强中" })).toBeNull();
   });
 
   it("supports menu keyboard navigation, Escape and outside dismissal", async () => {
@@ -188,19 +177,19 @@ describe("Toolbar", () => {
     await user.click(screen.getByRole("button", { name: "更多操作" }));
     expect(
       (
-        screen.getByRole("button", {
+        screen.getByRole("menuitem", {
           name: "切换到深色模式",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);
     expect(
       (
-        screen.getByRole("button", {
+        screen.getByRole("menuitem", {
           name: "待办",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);
-    for (const name of ["导出 PDF", "导出 HTML", "长图分享"]) {
+    for (const name of ["导出 PDF", "导出 HTML", "长图分享", "专注模式"]) {
       expect(
         (screen.getByRole("menuitem", { name }) as HTMLButtonElement).disabled,
       ).toBe(true);
@@ -209,13 +198,7 @@ describe("Toolbar", () => {
 
   it("blocks document operations for preview-only attachments", async () => {
     const { user } = setup({ isPreviewOnlyFile: true });
-    for (const name of [
-      "小知助手",
-      "AI 增强",
-      "实时预览",
-      "专注模式",
-      "发布",
-    ]) {
+    for (const name of ["小知助手", "实时预览", "发布"]) {
       expect(
         (screen.getByRole("button", { name }) as HTMLButtonElement).disabled,
       ).toBe(true);
@@ -223,19 +206,19 @@ describe("Toolbar", () => {
     await user.click(screen.getByRole("button", { name: "更多操作" }));
     expect(
       (
-        screen.getByRole("button", {
+        screen.getByRole("menuitem", {
           name: "切换到深色模式",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);
     expect(
       (
-        screen.getByRole("button", {
+        screen.getByRole("menuitem", {
           name: "待办",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);
-    for (const name of ["导出 PDF", "导出 HTML", "长图分享"]) {
+    for (const name of ["导出 PDF", "导出 HTML", "长图分享", "专注模式"]) {
       expect(
         (screen.getByRole("menuitem", { name }) as HTMLButtonElement).disabled,
       ).toBe(true);
@@ -247,9 +230,9 @@ describe("Toolbar", () => {
     const { user } = setup({ isAnalyzing: true, viewMode: ViewMode.LIVE });
     await user.click(screen.getByRole("button", { name: "更多操作" }));
     expect(
-      (screen.getByRole("button", { name: "AI 增强中" }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: "小知助手" }) as HTMLButtonElement)
         .disabled,
-    ).toBe(true);
+    ).toBe(false);
     for (const name of ["导出 PDF", "导出 HTML"]) {
       expect(
         (screen.getByRole("menuitem", { name }) as HTMLButtonElement).disabled,

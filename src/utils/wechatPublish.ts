@@ -1,3 +1,5 @@
+import { parseHeadings } from "./outline";
+import { palettes, type Palette } from "../services/delivery";
 import {
   createAttachmentResolverContext,
   resolveAttachmentTarget,
@@ -21,6 +23,8 @@ import {
 import type { AppSettings, FileNode, Frontmatter } from "../types";
 
 export interface WechatDraftDefaults {
+  palette?: Palette;
+  account?: string;
   title: string;
   author: string;
   digest: string;
@@ -31,6 +35,8 @@ export interface WechatDraftDefaults {
 }
 
 export interface WechatDraftPublishInput {
+  palette?: Palette;
+  account?: string;
   title: string;
   author: string;
   digest: string;
@@ -51,12 +57,14 @@ export interface PreparedWechatDraftPublish {
   /** Styled HTML for the in-app phone preview; image srcs are still local/remote URLs. */
   previewHtml: string;
   imageAssets: WechatImageAsset[];
+  localLinkCount?: number;
   unresolvedImages: string[];
   /** 正文首图解析成功时，供未设置封面的草稿使用。 */
   defaultCoverImagePath: string;
 }
 
 interface PrepareWechatDraftPublishOptions {
+  palette?: Palette;
   files: FileNode[];
   rootFolderPath?: string | null;
   currentFilePath: string;
@@ -78,6 +86,7 @@ function stripMarkdownExtension(fileName: string): string {
 function resolveTitle(
   frontmatter: Frontmatter | null,
   currentFilePath: string,
+  body: string,
 ): string {
   const title =
     typeof frontmatter?.title === "string" ? frontmatter.title.trim() : "";
@@ -85,7 +94,12 @@ function resolveTitle(
     return title;
   }
 
-  return stripMarkdownExtension(getPathBasename(currentFilePath)) || "Untitled";
+  const heading = parseHeadings(body).find((h) => h.level === 1)?.text;
+  return (
+    heading ||
+    stripMarkdownExtension(getPathBasename(currentFilePath)) ||
+    "Untitled"
+  );
 }
 
 function resolveDigest(frontmatter: Frontmatter | null, body: string): string {
@@ -107,7 +121,11 @@ function resolveDigest(frontmatter: Frontmatter | null, body: string): string {
     .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/!\[\[[^\]]+\]\]/g, " ")
-    .replace(/\[\[[^\]]+\]\]/g, " ")
+    .replace(
+      /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,
+      (_, target: string, label?: string) =>
+        label || target.split("#")[0].split("/").pop() || target,
+    )
     .replace(/[*_>#-]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -122,7 +140,7 @@ export function extractWechatDraftDefaults(
   const { frontmatter, body } = parseFrontmatter(markdownContent);
 
   return {
-    title: resolveTitle(frontmatter, currentFilePath),
+    title: resolveTitle(frontmatter, currentFilePath, body),
     author:
       typeof frontmatter?.author === "string" ? frontmatter.author.trim() : "",
     digest: resolveDigest(frontmatter, body),
@@ -541,7 +559,7 @@ export async function prepareWechatDraftPublish(
 
   const { frontmatter, body } = parseFrontmatter(markdownContent);
   const draftTitle =
-    options.title?.trim() || resolveTitle(frontmatter, currentFilePath);
+    options.title?.trim() || resolveTitle(frontmatter, currentFilePath, "");
   const markdownStylePreset = normalizeMarkdownStylePreset(
     settings.markdownStylePreset,
   );
@@ -619,6 +637,8 @@ export async function prepareWechatDraftPublish(
 
   const images = Array.from(host.querySelectorAll<HTMLImageElement>("img"));
   for (const image of images) {
+    // 离屏导出或粘贴时没有可见视口，不能依赖进入视口触发图片加载。
+    image.removeAttribute("loading");
     const src = image.getAttribute("src")?.trim() || "";
     if (
       !src ||
@@ -658,6 +678,36 @@ export async function prepareWechatDraftPublish(
   }
 
   applyWechatPreviewStyles(host, settings);
+  let localLinkCount = 0;
+  if (options.palette) {
+    const accent = palettes[options.palette];
+    for (const el of host.querySelectorAll<HTMLElement>(
+      "h1,h2,h3,h4,h5,h6,blockquote,a",
+    )) {
+      if (el.tagName === "BLOCKQUOTE") {
+        el.style.borderLeftColor = accent;
+        el.style.backgroundColor = accent + "0e";
+      } else el.style.color = accent;
+      if (el.tagName === "H2") {
+        el.style.borderBottom =
+          options.palette === "night" ? "none" : "1px solid " + accent + "50";
+        if (options.palette === "bamboo") {
+          el.style.borderLeft = "4px solid " + accent;
+          el.style.paddingLeft = ".6em";
+        }
+        if (options.palette === "night") {
+          el.style.backgroundColor = accent;
+          el.style.color = "white";
+          el.style.padding = ".35em .65em";
+        }
+      }
+    }
+    for (const a of host.querySelectorAll<HTMLAnchorElement>("a"))
+      if (!isWechatPublishableHref(a.getAttribute("href") ?? "")) {
+        localLinkCount++;
+        a.replaceWith(a.textContent ?? "");
+      }
+  }
   const previewHost = host.cloneNode(true) as HTMLDivElement;
   previewHost
     .querySelectorAll("[data-wechat-placeholder]")
@@ -678,6 +728,7 @@ export async function prepareWechatDraftPublish(
     previewHtml,
     imageAssets,
     unresolvedImages,
+    localLinkCount,
     defaultCoverImagePath,
   };
 }

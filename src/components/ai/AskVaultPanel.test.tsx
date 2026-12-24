@@ -90,7 +90,7 @@ function renderPanel(
       open
       onClose={() => {}}
       onOpenFile={() => {}}
-      readFile={async () => ""}
+      readFile={async (file) => file.path}
       {...overrides}
     />,
   );
@@ -99,7 +99,14 @@ function chooseScope(name: string) {
   fireEvent.click(screen.getByRole("button", { name: "askVault_scope" }));
   fireEvent.click(screen.getByRole("option", { name }));
 }
+async function send() {
+  fireEvent.click(screen.getByRole("button", { name: "askVault_ask" }));
+  const confirm = await screen.findByRole("button", { name: "xz_confirm" });
+  expect(mocks.answer).not.toHaveBeenCalled();
+  fireEvent.click(confirm);
+}
 async function retrieve() {
+  fireEvent.click(screen.getByRole("button", { name: "xz_options" }));
   fireEvent.click(screen.getByRole("button", { name: "askVault_retrieve" }));
   await waitFor(() =>
     expect(
@@ -113,8 +120,10 @@ beforeEach(() => {
   mocks.ensureAi.mockReset().mockReturnValue({ ok: true });
   mocks.retrieve.mockReset().mockResolvedValue([hit("/vault/a.md")]);
   mocks.answer.mockReset().mockResolvedValue({
-    answerMarkdown: "Answer",
-    citations: [],
+    answerMarkdown: "Answer [1]",
+    citations: [
+      { ...hit("/vault/a.md").chunk, index: 1, snippet: "/vault/a.md" },
+    ],
     usedChunkIds: [],
     model: "test",
     retrievedAt: 0,
@@ -129,6 +138,7 @@ beforeEach(() => {
       aiProvider: "codex",
       codexApiKey: "test-key",
     },
+    fileContents: {},
     rootFolderPath: "/vault",
     currentFilePath: "/vault/a.md",
     activeTabId: "/vault/a.md",
@@ -177,11 +187,7 @@ describe("AskVaultPanel 来源定位视图", () => {
       fireEvent.change(screen.getByRole("textbox"), {
         target: { value: "question" },
       });
-      expect(
-        screen.getByRole<HTMLButtonElement>("button", {
-          name: "askVault_ask",
-        }).disabled,
-      ).toBe(true);
+      expect(screen.queryByRole("button", { name: "askVault_ask" })).toBeNull();
       const retrieveButton = screen.getByRole<HTMLButtonElement>("button", {
         name: "askVault_retrieve",
       });
@@ -215,6 +221,7 @@ describe("AskVaultPanel 来源定位视图", () => {
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "question" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "xz_options" }));
     expect(
       screen.getByRole<HTMLButtonElement>("button", {
         name: "askVault_retrieve",
@@ -257,6 +264,7 @@ describe("AskVaultPanel 来源定位视图", () => {
     const target = hit("/vault/source.md");
     target.chunk.startLine = 3;
     target.chunk.endLine = 3;
+    target.chunk.text = "latest text";
     mocks.retrieve.mockResolvedValueOnce([target]);
     const readFile = vi.fn(() => reading.promise);
     renderPanel({
@@ -330,7 +338,7 @@ describe("AskVaultPanel 来源定位视图", () => {
       target.chunk.headingAnchor = "conclusion";
       target.chunk.startLine = 3;
       target.chunk.endLine = 3;
-      target.chunk.text = "Conclusion snippet";
+      target.chunk.text = "## Conclusion";
       mocks.retrieve.mockResolvedValueOnce([target]);
       useAppStore.setState({ viewMode: mode, fileContents: {} });
       const content = "# Intro\n\n## Conclusion\nLatest source text";
@@ -425,9 +433,27 @@ describe("AskVaultPanel 检索身份", () => {
       target: { value: "question" },
     });
     await retrieve();
-    fireEvent.click(screen.getByRole("button", { name: "askVault_ask" }));
+    await send();
     await waitFor(() => expect(mocks.answer).toHaveBeenCalledTimes(1));
     expect(mocks.retrieve).toHaveBeenCalledTimes(1);
+  });
+
+  it("仅检索显示片段数量，不调用生成模型，并提示自定义语义接口", async () => {
+    useAppStore.setState({
+      settings: {
+        ...useAppStore.getState().settings,
+        embeddingProvider: "openai-compatible",
+        searchModeDefault: "hybrid",
+      },
+    });
+    renderPanel();
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "渡轮" },
+    });
+    await retrieve();
+    expect(await screen.findByText("askVault_sourceCount")).toBeTruthy();
+    expect(screen.getByTitle("askVault_embeddingNotice")).toBeTruthy();
+    expect(mocks.answer).not.toHaveBeenCalled();
   });
 
   it.each(["scope", "file", "vault"])("%s 改变后重新检索", async (change) => {
@@ -437,7 +463,10 @@ describe("AskVaultPanel 检索身份", () => {
     });
     if (change === "file") chooseScope("askVault_scopeCurrent");
     await retrieve();
-    const newHits = [hit("/new/result.md")];
+    const newRoot = change === "vault" ? "/other" : "/vault";
+    const resultPath = newRoot + (change === "file" ? "/b.md" : "/a.md");
+    const newHits = [hit(resultPath)];
+    newHits[0].chunk.id = "updated";
     mocks.retrieve.mockResolvedValueOnce(newHits);
     if (change === "scope") chooseScope("askVault_scopeCurrent");
     else
@@ -448,7 +477,21 @@ describe("AskVaultPanel 检索身份", () => {
             : { rootFolderPath: "/other" },
         ),
       );
-    fireEvent.click(screen.getByRole("button", { name: "askVault_ask" }));
+    act(() =>
+      useAppStore.setState({
+        chunkIndex: {
+          version: 1,
+          vaultRoot: newRoot,
+          builtAt: 1,
+          byPath: { [resultPath]: [newHits[0].chunk] },
+        },
+      }),
+    );
+    if (change === "vault")
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "question" },
+      });
+    await send();
     await waitFor(() => expect(mocks.answer).toHaveBeenCalledTimes(1));
     expect(mocks.retrieve).toHaveBeenCalledTimes(2);
     expect(mocks.answer.mock.calls[0][1]).toEqual(newHits);
@@ -461,6 +504,7 @@ describe("AskVaultPanel 检索身份", () => {
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "question" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "xz_options" }));
     fireEvent.click(screen.getByRole("button", { name: "askVault_retrieve" }));
     await waitFor(() => expect(mocks.retrieve).toHaveBeenCalledTimes(1));
     chooseScope("askVault_scopeCurrent");
@@ -469,7 +513,7 @@ describe("AskVaultPanel 检索身份", () => {
     });
     const newHits = [hit("/vault/a.md")];
     mocks.retrieve.mockResolvedValueOnce(newHits);
-    fireEvent.click(screen.getByRole("button", { name: "askVault_ask" }));
+    await send();
     await waitFor(() => expect(mocks.answer).toHaveBeenCalledTimes(1));
     expect(mocks.answer.mock.calls[0][1]).toEqual(newHits);
   });
@@ -481,7 +525,7 @@ describe("AskVaultPanel 检索身份", () => {
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "question" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "askVault_ask" }));
+    await send();
     await waitFor(() => expect(mocks.answer).toHaveBeenCalledTimes(1));
     act(() => useAppStore.setState({ rootFolderPath: "/other" }));
     await act(async () => {
@@ -507,9 +551,11 @@ describe("AskVaultPanel 检索身份", () => {
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "question" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "xz_options" }));
     fireEvent.click(screen.getByRole("button", { name: "askVault_retrieve" }));
     await waitFor(() => expect(mocks.retrieve).toHaveBeenCalledTimes(1));
     chooseScope("askVault_scopeCurrent");
+    fireEvent.click(screen.getByRole("button", { name: "xz_options" }));
     fireEvent.click(screen.getByRole("button", { name: "askVault_retrieve" }));
     await waitFor(() => expect(mocks.retrieve).toHaveBeenCalledTimes(2));
     await act(async () => {
@@ -531,7 +577,7 @@ describe("AskVaultPanel 检索身份", () => {
           .disabled,
       ).toBe(false),
     );
-    fireEvent.click(screen.getByRole("button", { name: "askVault_ask" }));
+    await send();
     await waitFor(() => expect(mocks.answer).toHaveBeenCalledTimes(1));
     expect(mocks.answer.mock.calls[0][1]).toEqual([hit("/vault/a.md")]);
   });
@@ -545,7 +591,7 @@ describe("AskVaultPanel 检索身份", () => {
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "first" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "askVault_ask" }));
+    await send();
     await waitFor(() => expect(mocks.history).toHaveBeenCalledTimes(1));
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "also more" },
@@ -557,8 +603,8 @@ describe("AskVaultPanel 检索身份", () => {
     now.mockRestore();
     expect(secondId).not.toBe(firstId);
     expect(mocks.answer.mock.calls[1][3]).toBe("first");
-    expect(
-      screen.getByRole("tab", { name: /askVault_history/ }).textContent,
-    ).toContain("2");
+    fireEvent.click(screen.getByRole("button", { name: "askVault_history" }));
+    expect(screen.getByRole("button", { name: /first/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /also more/ })).toBeTruthy();
   });
 });

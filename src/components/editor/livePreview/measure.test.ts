@@ -519,7 +519,12 @@ describe("live preview image click selection", () => {
       }),
     );
     wrap.dispatchEvent(
-      new MouseEvent("click", { button: 0, bubbles: true, cancelable: true }),
+      new MouseEvent("click", {
+        button: 0,
+        detail: 1,
+        bubbles: true,
+        cancelable: true,
+      }),
     );
     await new Promise<void>((resolve) => {
       window.setTimeout(resolve, 0);

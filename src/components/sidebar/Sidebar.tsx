@@ -1,3 +1,5 @@
+import { VaultSearch } from "../ai/VaultSearch";
+import { hostName } from "../ai/useVaultQuery";
 import React, {
   useState,
   useEffect,
@@ -58,6 +60,7 @@ export interface SidebarProps {
   currentKnowledgeBaseName?: string;
   currentKnowledgeBasePath?: string;
   onSwitchKnowledgeBase: () => void;
+  onImportSamples?: () => void;
   onOpenSettings: () => void;
   /** Disable open/switch vault when launched as a standalone OS file open. */
   disableOpenKnowledgeBase?: boolean;
@@ -244,6 +247,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
     currentKnowledgeBaseName,
     currentKnowledgeBasePath,
     onSwitchKnowledgeBase,
+    onImportSamples,
     onOpenSettings,
     disableOpenKnowledgeBase = false,
     isOpen,
@@ -263,6 +267,11 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
     const showNotification = useAppStore((state) => state.showNotification);
     const updateSettings = useAppStore((state) => state.updateSettings);
     const sorting = useSidebarSorting(files);
+    const embeddingHost = useAppStore((state) =>
+      state.settings.embeddingProvider === "openai-compatible"
+        ? hostName(state.settings.embeddingApiBaseUrl)
+        : null,
+    );
 
     const sidebarRef = useRef<HTMLElement>(null);
     const treeScrollRef = useRef<HTMLDivElement>(null);
@@ -546,7 +555,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                 <button
                   type="button"
                   className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-lg px-1.5 text-[11px] font-medium text-gray-500 transition-colors hover:bg-black/[0.04] hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
-                  title={`${t("search_mode_label")}: ${
+                  title={`${embeddingHost ? t("xz_remoteHint", { host: embeddingHost }) + " · " : ""}${t("search_mode_label")}: ${
                     searchMode === "keyword"
                       ? t("search_mode_keyword")
                       : searchMode === "semantic"
@@ -560,11 +569,58 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                         ? t("search_mode_semantic")
                         : t("search_mode_hybrid")
                   }`}
-                  onClick={() => {
-                    const order = ["keyword", "semantic", "hybrid"] as const;
-                    const next =
-                      order[(order.indexOf(searchMode) + 1) % order.length]!;
-                    setSearchMode(next);
+                  onClick={async () => {
+                    const state = useAppStore.getState();
+                    const model = state.settings.embeddingProvider ?? "builtin";
+                    if (!state.rootFolderPath || model === "none") {
+                      state.setSettingsOpen(true, "index");
+                      return;
+                    }
+                    if (!state.semanticReady) {
+                      if (
+                        model !== "builtin" ||
+                        state.settings.privacyMode ||
+                        state.settings.builtinEmbeddingDownloadConsent ===
+                          "granted"
+                      ) {
+                        state.setSettingsOpen(true, "index");
+                        return;
+                      }
+                      const { requestBuiltinEmbeddingDownloadConsent } =
+                        await import("../../services/vault/builtinEmbeddingConsent");
+                      const approved =
+                        await requestBuiltinEmbeddingDownloadConsent();
+                      const current = useAppStore.getState();
+                      if (
+                        current.rootFolderPath !== state.rootFolderPath ||
+                        current.settings.privacyMode ||
+                        current.settings.embeddingProvider !==
+                          state.settings.embeddingProvider
+                      )
+                        return;
+                      current.updateSettings({
+                        builtinEmbeddingDownloadConsent: approved
+                          ? "granted"
+                          : "denied",
+                      });
+                      setSearchMode(approved ? "semantic" : "keyword");
+                      current.showNotification(
+                        t(
+                          approved
+                            ? "search_preparingModel"
+                            : "notifications_builtinEmbeddingSkipped",
+                        ),
+                        "info",
+                      );
+                      return;
+                    }
+                    setSearchMode(
+                      searchMode === "keyword"
+                        ? "semantic"
+                        : searchMode === "semantic"
+                          ? "hybrid"
+                          : "keyword",
+                    );
                   }}
                 >
                   <span className="max-w-[3.25rem] truncate">
@@ -588,6 +644,14 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                 </button>
               </div>
             </div>
+            {embeddingHost && searchMode !== "keyword" && (
+              <small
+                className="xz-notice"
+                title={t("xz_remoteHint", { host: embeddingHost })}
+              >
+                {t("xz_remote", { host: embeddingHost })}
+              </small>
+            )}
           </div>
 
           {isDragging && (
@@ -633,25 +697,16 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
             onDragEnd={() => setIsRootDragOver(false)}
             onContextMenu={handleRootContextMenu}
           >
+            {hasSearchQuery && (
+              <VaultSearch
+                question={searchQuery}
+                mode={searchMode}
+                onClose={onClose}
+              />
+            )}
             {files.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-48 text-gray-400 dark:text-gray-600 px-6 text-center">
-                <svg
-                  className="w-8 h-8 mb-3 opacity-20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-                </svg>
-                <p className="text-xs mb-3">
-                  {t("sidebar_noLocalFilesOpened")}
-                </p>
-                <p className="text-xs text-gray-400">
-                  {currentKnowledgeBasePath
-                    ? t("sidebar_dropToAddFiles")
-                    : t("sidebar_openKnowledgeBaseHint")}
-                </p>
+                <p className="text-sm">{t("sidebar_noLocalFilesOpened")}</p>
               </div>
             ) : hasSearchQuery ? (
               isSearching ? (
@@ -660,21 +715,8 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                 </div>
               ) : searchResults.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-40 px-6 text-center text-gray-400 dark:text-gray-600">
-                  <svg
-                    className="mb-3 h-8 w-8 opacity-20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <circle cx="11" cy="11" r="7" />
-                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                  </svg>
                   <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
                     {t("sidebar_noMatchingFiles")}
-                  </p>
-                  <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
-                    {t("sidebar_tryAnotherKeyword")}
                   </p>
                 </div>
               ) : (
@@ -740,16 +782,6 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
               )
             ) : !hasVisibleFiles ? (
               <div className="flex flex-col items-center justify-center h-40 px-6 text-center text-gray-400 dark:text-gray-600">
-                <svg
-                  className="mb-3 h-8 w-8 opacity-20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <circle cx="11" cy="11" r="7" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
                 <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
                   {t("sidebar_noMatchingFiles")}
                 </p>
@@ -787,6 +819,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
               path={currentKnowledgeBasePath}
               disabled={disableOpenKnowledgeBase}
               onSwitch={onSwitchKnowledgeBase}
+              onImportSamples={onImportSamples}
               onOpenSettings={onOpenSettings}
               sortMode={sorting.mode}
               onSortChange={(mode) => updateSettings({ sidebarSortMode: mode })}

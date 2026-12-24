@@ -2,6 +2,31 @@ import { describe, expect, it, vi } from "vitest";
 import { chunkMarkdownFile, diffChunks, hashText } from "./chunkService";
 
 describe("chunkService", () => {
+  it.each([
+    "雨",
+    "字".repeat(39),
+    "字".repeat(40),
+    "# 采访记录\n\n第一班渡轮五点半出发。",
+  ])("保留短笔记 %s", (content) => {
+    const chunks = chunkMarkdownFile({
+      path: "/vault/a.md",
+      vaultRoot: "/vault",
+      content,
+    });
+    expect(chunks.map((c) => c.text)).toEqual([content]);
+  });
+  it("保留开头段落、短小节和原始行号，跳过空白", () => {
+    const split = (content: string) =>
+      chunkMarkdownFile({ path: "/vault/a.md", vaultRoot: "/vault", content });
+    const chunks = split(
+      "导语\n# 长文\n" + "字".repeat(80) + "\n## 时间\n五点半",
+    );
+    expect(chunks.map((c) => c.startLine)).toEqual([1, 2, 4]);
+    expect(chunks[2].text).toContain("五点半");
+    expect(new Set(chunks.map((c) => c.id)).size).toBe(3);
+    expect(split("  \n")).toEqual([]);
+  });
+
   it("keeps multiline window line numbers and text unchanged for LF and CRLF", () => {
     for (const newline of ["\n", "\r\n"]) {
       const content = `line with enough plain content${newline}`
@@ -16,7 +41,7 @@ describe("chunkService", () => {
       for (let offset = 0; offset < content.length; offset += 620) {
         const end = Math.min(content.length, offset + 700);
         const text = content.slice(offset, end).trim();
-        if (text.length >= 40) {
+        if (text) {
           const startLine = content.slice(0, offset).split(/\r?\n/).length;
           expected.push({
             text,

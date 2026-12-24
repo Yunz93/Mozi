@@ -45,6 +45,8 @@ import {
   writeBinaryFileContent,
   writeFileContent,
 } from "../services/filesystem/ioService";
+import { offerDraftRestore } from "../services/documents/documentSession";
+import { isMarkdownFile } from "../utils/fileTypes";
 import { findFileInTree, preserveOpenTabNodes } from "../utils/fileTree";
 
 const TRASH_ROOT_MARKER = "__root__";
@@ -100,14 +102,6 @@ export async function assertTargetPathAvailable(
       targetPath,
     );
   }
-}
-
-function hasOpenedKnowledgeBaseBefore(path: string): boolean {
-  const normalizedPath = normalizeSlashes(path);
-  const history = useAppStore.getState().settings.knowledgeBases || [];
-  return history.some(
-    (knowledgeBase) => normalizeSlashes(knowledgeBase.path) === normalizedPath,
-  );
 }
 
 function joinPathSegments(basePath: string, ...segments: string[]): string {
@@ -313,6 +307,7 @@ export function useFileSystem() {
       "Failed to refresh knowledge base",
     );
     const state = useAppStore.getState();
+    if (state.rootFolderPath !== rootPath) return;
     setFiles(preserveOpenTabNodes(fileNodes, state.openTabs, state.files));
   }, [setFiles]);
 
@@ -359,6 +354,7 @@ export function useFileSystem() {
         setFiles([result.file]);
         addTab(result.file.id, result.content);
         setCurrentFilePath(result.file.path);
+        offerDraftRestore(result.file);
         showNotification(
           t(settings.language, "notifications_fileOpenedSuccessfully"),
           "success",
@@ -417,6 +413,7 @@ export function useFileSystem() {
 
         addTab(result.file.id, result.content);
         setCurrentFilePath(result.file.path);
+        offerDraftRestore(result.file);
 
         if (!options?.silentSuccess) {
           showNotification(
@@ -446,30 +443,31 @@ export function useFileSystem() {
     ],
   );
 
-  /**
-   * Initialize sample notes for first-time users
-   * With timeout to prevent hanging if the backend command fails
-   */
   const initializeSampleNotes = useCallback(
-    async (targetDir: string): Promise<boolean> => {
+    async (targetDir: string): Promise<void> => {
+      if (targetDir !== useAppStore.getState().rootFolderPath) return;
       try {
         const fs = await getFileSystem();
         const updated = await initializeSampleNotesIfSupported(fs, targetDir);
-
-        if (updated) {
-          showNotification(
-            t(settings.language, "notifications_sampleNotesSynced"),
-            "success",
-          );
-        }
-        return updated;
-      } catch (error) {
-        console.error("Failed to initialize sample notes:", error);
-        // Don't show error notification - this is not critical
-        return false;
+        if (targetDir !== useAppStore.getState().rootFolderPath) return;
+        await refreshFileTree();
+        showNotification(
+          t(
+            settings.language,
+            updated
+              ? "notifications_sampleNotesSynced"
+              : "notifications_sampleNotesCurrent",
+          ),
+          "success",
+        );
+      } catch {
+        showNotification(
+          t(settings.language, "notifications_sampleNotesFailed"),
+          "error",
+        );
       }
     },
-    [showNotification],
+    [refreshFileTree, settings.language, showNotification],
   );
 
   /**
@@ -481,7 +479,6 @@ export function useFileSystem() {
       path?: string,
       options?: {
         silentSuccess?: boolean;
-        skipSampleNotes?: boolean;
         suppressErrors?: boolean;
         restoreLastOpenedFile?: boolean;
         signal?: AbortSignal;
@@ -503,7 +500,6 @@ export function useFileSystem() {
           clearAllCache,
           findPreferredFile: findFileInTree,
           fs,
-          hasOpenedKnowledgeBaseBefore,
           handleInitialFileError: (error) => {
             if (!options?.suppressErrors) {
               handleFileSystemError(error, "Failed to open initial file");
@@ -514,13 +510,11 @@ export function useFileSystem() {
               );
             }
           },
-          initializeSampleNotes,
           lastOpenedFilePath:
             useAppStore.getState().settings.lastOpenedFilePath ?? null,
           options: {
             path,
             silentSuccess: options?.silentSuccess,
-            skipSampleNotes: options?.skipSampleNotes,
             restoreLastOpenedFile: options?.restoreLastOpenedFile,
             signal: options?.signal,
             onProgress: options?.onProgress,
@@ -536,6 +530,7 @@ export function useFileSystem() {
         });
         if (!result) return null;
 
+        if (result.initialFile) offerDraftRestore(result.initialFile);
         updateKnowledgeBaseMetadata(result.dirPath);
         if (!options?.silentSuccess) {
           const obsidianMarker = joinFsPath(result.dirPath, ".obsidian");
@@ -570,7 +565,6 @@ export function useFileSystem() {
       showNotification,
       handleFileSystemError,
       updateKnowledgeBaseMetadata,
-      initializeSampleNotes,
       settings.trashFolder,
     ],
   );
@@ -646,7 +640,26 @@ export function useFileSystem() {
       try {
         const fs = await getFileSystem();
         const basePath = folderPath || useAppStore.getState().rootFolderPath;
-        if (!basePath) {
+        let fullPath: string;
+        if (basePath) {
+          fullPath = joinFsPath(basePath, fileName);
+        } else if (isTauriEnvironment() && isMarkdownFile(fileName)) {
+          // 单文件模式由系统选择保存位置。仍走独占创建，避免覆盖已有笔记。
+          const { save } = await import("@tauri-apps/plugin-dialog");
+          const selected = await save({
+            defaultPath: getPathBasename(fileName),
+            filters: [{ name: "Markdown", extensions: ["md", "markdown"] }],
+          });
+          if (!selected || useAppStore.getState().rootFolderPath) return null;
+          if (!isMarkdownFile(selected)) {
+            showNotification(
+              t(settings.language, "notifications_markdownExtension"),
+              "error",
+            );
+            return null;
+          }
+          fullPath = selected;
+        } else {
           showNotification(
             t(settings.language, "notifications_noKnowledgeBaseOpened"),
             "error",
@@ -654,15 +667,15 @@ export function useFileSystem() {
           return null;
         }
 
-        const fullPath = joinFsPath(basePath, fileName);
         await assertTargetPathAvailable(fs, fullPath);
         const newFile = await createFileNode(
           fs,
           fullPath,
-          fileName,
+          getPathBasename(fullPath),
           content,
           withErrorHandling,
         );
+        if (!basePath) await fs.registerAllowedPath?.(fullPath, false);
 
         // Add to store recursively
         useAppStore.getState().addFile(newFile);
@@ -676,7 +689,7 @@ export function useFileSystem() {
         return null;
       }
     },
-    [showNotification, handleFileSystemError],
+    [showNotification, handleFileSystemError, settings.language],
   );
 
   /**

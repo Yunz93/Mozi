@@ -12,12 +12,10 @@ interface MetadataTabProps extends SettingsTabProps {
 
 function SettingsToggle({
   label,
-  description,
   checked,
   onToggle,
 }: {
   label: string;
-  description?: string;
   checked: boolean;
   onToggle: () => void;
 }) {
@@ -27,11 +25,6 @@ function SettingsToggle({
         <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
           {label}
         </label>
-        {description ? (
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            {description}
-          </p>
-        ) : null}
       </div>
       <button
         type="button"
@@ -154,9 +147,6 @@ export const MetadataTab: React.FC<MetadataTabProps> = ({
             <h3 className="text-base font-semibold text-gray-900 dark:text-white">
               {t("settings_metadataTemplate")}
             </h3>
-            <p className="mt-1 text-xs text-gray-500">
-              {t("settings_metadataTemplateDesc")}
-            </p>
           </div>
           <button
             onClick={handleAddMetadata}
@@ -262,7 +252,7 @@ export const MetadataTab: React.FC<MetadataTabProps> = ({
                 }
                 placeholder={t("settings_metadataValuePlaceholder")}
                 aria-label={t("settings_metadataValueLabel")}
-                title={field.defaultValue || t("settings_metadataNowHint")}
+                title={field.defaultValue || undefined}
                 className="shrink-0 rounded-lg border border-transparent bg-white px-3 py-2 text-sm transition-colors focus:border-accent-DEFAULT focus:outline-none dark:bg-black/20"
                 style={{ width: valueColumnWidth }}
               />
@@ -305,28 +295,10 @@ export const MetadataTab: React.FC<MetadataTabProps> = ({
             </div>
           ))}
         </div>
-        <div className="mt-4 flex items-center gap-1 text-xs text-gray-400">
-          <svg
-            className="h-3 w-3"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
-          </svg>
-          <span>
-            {t("settings_metadataTip", {
-              now: "{now}",
-              nowDatetime: "{now:datetime}",
-            })}
-          </span>
-        </div>
       </div>
 
       <SettingsToggle
         label={t("settings_fillMissingFrontmatterOnSave")}
-        description={t("settings_fillMissingFrontmatterOnSaveDesc")}
         checked={settings.fillMissingFrontmatterOnSave !== false}
         onToggle={() =>
           onUpdateSettings({
@@ -337,7 +309,6 @@ export const MetadataTab: React.FC<MetadataTabProps> = ({
       />
       <SettingsToggle
         label={t("settings_refreshFrontmatterOnSave")}
-        description={t("settings_refreshFrontmatterOnSaveDesc")}
         checked={settings.refreshFrontmatterOnSave !== false}
         onToggle={() =>
           onUpdateSettings({

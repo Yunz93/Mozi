@@ -67,7 +67,12 @@ import {
   resolveAttachmentTarget,
 } from "../../utils/attachmentResolver";
 import { buildWikiPreviewMarkup } from "../../utils/wikiPreviewMarkup";
-import { posAtClientPoint } from "./livePreview/shared";
+import {
+  cancelPendingLivePreviewReveals,
+  posAtClientPoint,
+} from "./livePreview/shared";
+import { copyOriginalImage } from "./livePreview/copyOriginalImage";
+import { canLookup, lookupSelection } from "../ai/selectionRequest";
 import { LiveCopyMenu } from "./LiveCopyMenu";
 import {
   isLocalAttachment,
@@ -254,6 +259,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
     const [imageMenu, setImageMenu] = useState<{
       x: number;
       y: number;
+      image: HTMLImageElement | null;
       match: LocalImageMatch;
     } | null>(null);
     const [isUploadingSingle, setIsUploadingSingle] = useState(false);
@@ -329,19 +335,37 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
         const selection = view.state.selection.main;
 
         if (clickPos != null) {
-          const line = view.state.doc.lineAt(clickPos);
+          const image = imageWidget?.querySelector("img") ?? null;
+          // 只解析当前图片对应的源码，避免命中紧邻的上一张图片。
+          const range = imageWidget
+            ? {
+                from: clickPos,
+                text: view.state.doc.sliceString(
+                  clickPos,
+                  clickPos + Number(imageWidget.dataset.mpImageLength),
+                ),
+              }
+            : view.state.doc.lineAt(clickPos);
           const imgMatch = findLocalImageAtPos(
-            line.from,
-            line.text,
+            range.from,
+            range.text,
             clickPos,
             true,
           );
           if (imgMatch) {
             event.preventDefault();
+            if (image) cancelPendingLivePreviewReveals();
             closeSelectionMenu();
             setImageMenu({
               x: Math.max(8, Math.min(event.clientX, window.innerWidth - 260)),
-              y: Math.max(8, Math.min(event.clientY, window.innerHeight - 150)),
+              y: Math.max(
+                8,
+                Math.min(
+                  event.clientY,
+                  window.innerHeight - (image ? 180 : 150),
+                ),
+              ),
+              image,
               match: imgMatch,
             });
             return true;
@@ -350,7 +374,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
 
         setImageMenu(null);
 
-        if (!selection.empty && onGenerateWikiFromSelection) {
+        if (!selection.empty) {
           if (
             clickPos != null &&
             clickPos >= selection.from &&
@@ -362,8 +386,14 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
             if (selectedText) {
               event.preventDefault();
               setSelectionMenu({
-                x: event.clientX,
-                y: event.clientY,
+                x: Math.max(
+                  8,
+                  Math.min(event.clientX, window.innerWidth - 232),
+                ),
+                y: Math.max(
+                  8,
+                  Math.min(event.clientY, window.innerHeight - 110),
+                ),
                 from: selection.from,
                 to: selection.to,
                 text: selectedText,
@@ -376,7 +406,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
         closeSelectionMenu();
         return false;
       },
-      [closeSelectionMenu, onGenerateWikiFromSelection],
+      [closeSelectionMenu],
     );
 
     const openAttachment = useCallback(
@@ -578,6 +608,17 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
       showNotification,
       t,
     ]);
+
+    const handleCopyOriginal = async () => {
+      if (!imageMenu?.image) return;
+      closeImageMenu();
+      try {
+        await copyOriginalImage(imageMenu.image);
+        showNotification(t("editor_copiedCode"), "success");
+      } catch {
+        showNotification(t("editor_copyFailed"), "error");
+      }
+    };
 
     const handleUploadLocalImage = useCallback(async () => {
       const menu = imageMenu;
@@ -960,6 +1001,10 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
     }, [closeSelectionMenu, selectionMenu]);
 
     useEffect(() => {
+      closeImageMenu();
+    }, [activeTabId, viewMode, liveWidgetsOn, closeImageMenu]);
+
+    useEffect(() => {
       if (!imageMenu) return;
       const dismiss = () => closeImageMenu();
       const handleEscape = (event: KeyboardEvent) => {
@@ -1118,27 +1163,42 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
               style={{ left: selectionMenu.x, top: selectionMenu.y }}
               onClick={(event) => event.stopPropagation()}
             >
-              <button
-                type="button"
-                onClick={() => {
-                  void handleGenerateWikiClick();
-                }}
-                disabled={isGeneratingWiki}
-                className="mx-1.5 flex w-[calc(100%-12px)] items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:cursor-wait disabled:opacity-60 dark:text-gray-200 dark:hover:bg-gray-700"
-              >
-                <svg
-                  className="h-4 w-4 text-gray-400"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
+              {canLookup(selectionMenu.text) && (
+                <button
+                  type="button"
+                  className="mx-1.5 flex w-[calc(100%-12px)] items-center rounded-lg px-3 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/10"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    closeSelectionMenu();
+                    lookupSelection(codeMirror.view);
+                  }}
                 >
-                  <path d="M12 2l2.8 6.2L21 9l-4.5 4 1.2 6.1L12 16l-5.7 3.1L7.5 13 3 9l6.2-.8L12 2z" />
-                </svg>
-                {isGeneratingWiki
-                  ? t("ai_generatingWiki")
-                  : t("ai_generateWiki")}
-              </button>
+                  {t("xz_lookup")}
+                </button>
+              )}
+              {onGenerateWikiFromSelection && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleGenerateWikiClick();
+                  }}
+                  disabled={isGeneratingWiki}
+                  className="mx-1.5 flex w-[calc(100%-12px)] items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 disabled:cursor-wait disabled:opacity-60 dark:text-gray-200 dark:hover:bg-gray-700"
+                >
+                  <svg
+                    className="h-4 w-4 text-gray-400"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M12 2l2.8 6.2L21 9l-4.5 4 1.2 6.1L12 16l-5.7 3.1L7.5 13 3 9l6.2-.8L12 2z" />
+                  </svg>
+                  {isGeneratingWiki
+                    ? t("ai_generatingWiki")
+                    : t("ai_generateWiki")}
+                </button>
+              )}
             </div>,
             document.body,
           )}
@@ -1146,13 +1206,23 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
         {imageMenu &&
           createPortal(
             <div
-              className="fixed z-[160] min-w-[220px] rounded-xl border border-gray-200/70 bg-white/95 py-1.5 shadow-2xl backdrop-blur-md dark:border-white/10 dark:bg-gray-900/95"
+              className="fixed z-[160] min-w-[220px] max-w-[250px] rounded-xl border border-gray-200/70 bg-white/95 py-1.5 shadow-2xl backdrop-blur-md dark:border-white/10 dark:bg-gray-900/95"
               style={{ left: imageMenu.x, top: imageMenu.y }}
               onClick={(event) => event.stopPropagation()}
             >
               <div className="mx-3 mb-1 mt-0.5 truncate text-xs text-gray-400 dark:text-gray-500">
                 {imageMenu.match.src}
               </div>
+              {imageMenu.image && (
+                <button
+                  type="button"
+                  className="mx-1.5 flex w-[calc(100%-12px)] rounded-lg px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-white/10 active:translate-y-px"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={handleCopyOriginal}
+                >
+                  {t("editor_copyOriginal")}
+                </button>
+              )}
               <button
                 type="button"
                 className="mx-1.5 flex w-[calc(100%-12px)] rounded-lg px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-white/10 active:translate-y-px"

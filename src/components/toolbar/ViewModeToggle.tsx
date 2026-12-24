@@ -33,6 +33,7 @@ export const ViewModeToggle: React.FC<ViewModeToggleProps> = ({
         aria-pressed={mode === ViewMode.LIVE}
       >
         <PenLine size={14} aria-hidden />
+        <span>{t("view_edit")}</span>
       </button>
       <button
         type="button"
@@ -43,6 +44,7 @@ export const ViewModeToggle: React.FC<ViewModeToggleProps> = ({
         aria-pressed={mode === ViewMode.PREVIEW}
       >
         <BookOpen size={14} aria-hidden />
+        <span>{t("view_preview")}</span>
       </button>
     </div>
   );

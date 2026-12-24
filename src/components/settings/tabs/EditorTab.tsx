@@ -1,5 +1,3 @@
-import { isTauriEnvironment } from "../../../types/filesystem";
-import { ClearLocalHistory } from "../HistorySettings";
 import React from "react";
 import type { AppSettings } from "../../../types";
 import { ViewMode } from "../../../types";
@@ -38,12 +36,10 @@ function formatAutoSaveInterval(
 
 function SettingsToggle({
   label,
-  description,
   checked,
   onToggle,
 }: {
   label: string;
-  description?: string;
   checked: boolean;
   onToggle: () => void;
 }) {
@@ -53,11 +49,6 @@ function SettingsToggle({
         <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
           {label}
         </label>
-        {description ? (
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            {description}
-          </p>
-        ) : null}
       </div>
       <button
         type="button"
@@ -201,9 +192,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
                 })
               }
             />
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              {t("settings_markdownStyleDesc")}
-            </p>
           </div>
 
           <div className="space-y-4">
@@ -219,9 +207,7 @@ export const EditorTab: React.FC<EditorTabProps> = ({
                   onUpdateSettings({ editorFontFamily })
                 }
               />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {t("settings_editorFontDesc")}
-              </p>
+
               <div
                 className="workspace-settings-font-preview mt-2 border px-4 py-3 text-sm"
                 style={{
@@ -245,9 +231,7 @@ export const EditorTab: React.FC<EditorTabProps> = ({
                   onUpdateSettings({ previewFontFamily })
                 }
               />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {t("settings_previewFontDesc")}
-              </p>
+
               <div
                 className="workspace-settings-font-preview mt-2 border px-4 py-3 text-sm"
                 style={{
@@ -271,9 +255,7 @@ export const EditorTab: React.FC<EditorTabProps> = ({
                   onUpdateSettings({ codeFontFamily })
                 }
               />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {t("settings_codeFontDesc")}
-              </p>
+
               <div
                 className="workspace-settings-font-preview mt-2 border px-4 py-3 text-sm"
                 style={{
@@ -295,7 +277,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
         <div className="space-y-4">
           <SettingsToggle
             label={t("settings_showReadingProperties")}
-            description={t("settings_showReadingPropertiesDesc")}
             checked={settings.showReadingProperties !== false}
             onToggle={() =>
               onUpdateSettings({
@@ -305,7 +286,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
           />
           <SettingsToggle
             label={t("settings_readableLineLength")}
-            description={t("settings_readableLineLengthDesc")}
             checked={settings.readableLineLength}
             onToggle={() =>
               onUpdateSettings({
@@ -322,7 +302,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
           />
           <SettingsToggle
             label={t("settings_enableFolding")}
-            description={t("settings_enableFoldingDesc")}
             checked={settings.enableFolding}
             onToggle={() =>
               onUpdateSettings({ enableFolding: !settings.enableFolding })
@@ -346,7 +325,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
           />
           <SettingsToggle
             label={t("settings_focusMode")}
-            description={t("settings_focusModeDesc")}
             checked={settings.focusMode === true}
             onToggle={() =>
               onUpdateSettings({ focusMode: !settings.focusMode })
@@ -354,7 +332,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
           />
           <SettingsToggle
             label={t("settings_smartPunctuation")}
-            description={t("settings_smartPunctuationDesc")}
             checked={settings.smartPunctuation === true}
             onToggle={() =>
               onUpdateSettings({ smartPunctuation: !settings.smartPunctuation })
@@ -366,9 +343,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
                 {t("settings_tabSize")}
               </label>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {t("settings_tabSizeDesc")}
-              </p>
             </div>
             <div className="w-[min(16.5rem,52%)] shrink-0">
               <SettingsSelect
@@ -387,7 +361,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
 
           <SettingsToggle
             label={t("settings_useTabs")}
-            description={t("settings_useTabsDesc")}
             checked={settings.useTabs}
             onToggle={() => onUpdateSettings({ useTabs: !settings.useTabs })}
           />
@@ -411,7 +384,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
           />
           <SettingsToggle
             label={t("settings_inlineSmartTab")}
-            description={t("settings_inlineSmartTabDesc")}
             checked={settings.inlineSmartTab === true}
             onToggle={() =>
               onUpdateSettings({ inlineSmartTab: !settings.inlineSmartTab })
@@ -419,7 +391,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
           />
           <SettingsToggle
             label={t("settings_convertHtmlOnPaste")}
-            description={t("settings_convertHtmlOnPasteDesc")}
             checked={settings.convertHtmlOnPaste}
             onToggle={() =>
               onUpdateSettings({
@@ -433,9 +404,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
                 {t("settings_defaultViewMode")}
               </label>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {t("settings_defaultViewModeDesc")}
-              </p>
             </div>
             <div className="w-[min(16.5rem,52%)] shrink-0">
               <SettingsSelect
@@ -472,9 +440,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
                 {t("settings_newNoteLocation")}
               </label>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {t("settings_newNoteLocationDesc")}
-              </p>
             </div>
             <div className="w-[min(16.5rem,52%)] shrink-0">
               <SettingsSelect
@@ -518,9 +483,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
                 placeholder={t("settings_newNoteFolderPlaceholder")}
                 className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all font-mono"
               />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {t("settings_newNoteFolderDesc")}
-              </p>
             </div>
           ) : null}
         </div>
@@ -547,9 +509,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
               placeholder={t("settings_resourceFolderPlaceholder")}
               className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all font-mono"
             />
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              {t("settings_resourceFolderDesc")}
-            </p>
           </div>
 
           <div className="flex items-start justify-between gap-4">
@@ -557,9 +516,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
                 {t("settings_attachmentLocation")}
               </label>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {t("settings_attachmentLocationDesc")}
-              </p>
             </div>
             <div className="w-[min(16.5rem,52%)] shrink-0">
               <SettingsSelect
@@ -602,9 +558,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
               placeholder={t("settings_trashFolderPlaceholder")}
               className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all font-mono"
             />
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              {t("settings_trashFolderDesc")}
-            </p>
           </div>
 
           <div>
@@ -632,9 +585,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
                 })
               }
             />
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              {t("settings_attachmentPasteFormatDesc")}
-            </p>
           </div>
         </div>
       </div>
@@ -663,9 +613,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
                 })
               }
             />
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              {t("settings_orderedListModeDesc")}
-            </p>
           </div>
         </div>
       </div>
@@ -680,9 +627,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
                 {t("settings_formatOnManualSave")}
               </label>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {t("settings_formatOnManualSaveDesc")}
-              </p>
             </div>
             <button
               onClick={() =>
@@ -709,22 +653,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
           </div>
         </div>
       </div>
-
-      {isTauriEnvironment() && (
-        <div className="space-y-3">
-          <SettingsToggle
-            label={t("history_setting")}
-            description={t("history_description")}
-            checked={settings.localHistoryEnabled === true}
-            onToggle={() =>
-              onUpdateSettings({
-                localHistoryEnabled: !settings.localHistoryEnabled,
-              })
-            }
-          />
-          <ClearLocalHistory />
-        </div>
-      )}
 
       <div>
         <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-4">
@@ -759,9 +687,6 @@ export const EditorTab: React.FC<EditorTabProps> = ({
               <span>{t("settings_minutes", { count: 30 })}</span>
             </div>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            {t("settings_autoSaveDesc")}
-          </p>
         </div>
       </div>
     </div>
