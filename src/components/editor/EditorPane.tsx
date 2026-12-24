@@ -1012,6 +1012,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
             : ""
         }`}
         data-live-preview={liveWidgetsOn ? "true" : undefined}
+        data-density={density}
         onContextMenuCapture={(event) => {
           if (
             codeMirror.view &&

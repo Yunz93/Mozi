@@ -168,6 +168,7 @@
   font-size: var(--preview-font-size);
 }
 
+.editor-pane-layout[data-density="compact"] .cm-live-preview-table,
 .preview-pane-document-compact.markdown-body {
   --preview-line-height: 1.85;
 }
@@ -986,24 +987,32 @@
   line-height: 1.15;
 }
 
+.editor-pane-layout[data-live-preview="true"] .cm-live-preview-table,
 .preview-pane-document.markdown-body table {
   display: table;
   width: 100%;
   max-width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
+  line-height: var(--preview-line-height, 1.95);
+  letter-spacing: normal;
   color: var(--mp-doc-text, #1f2937);
 }
 
+.editor-pane-layout[data-live-preview="true"] .cm-live-preview-table tr,
 .preview-pane-document.markdown-body table tr {
   background: rgba(255, 255, 255, 0.92);
   border-top: 1px solid var(--mp-doc-border, rgba(148, 163, 184, 0.26));
 }
 
+.editor-pane-layout[data-live-preview="true"]
+  .cm-live-preview-table
+  tr:nth-child(2n),
 .preview-pane-document.markdown-body table tr:nth-child(2n) {
   background: var(--mp-doc-table-row-alt-bg, rgba(248, 250, 252, 0.96));
 }
 
+.editor-pane-layout[data-live-preview="true"] .cm-live-preview-table tr:hover,
 .preview-pane-document.markdown-body table tr:hover {
   background: var(
     --mp-doc-table-hover-bg,
@@ -1011,14 +1020,19 @@
   );
 }
 
+.editor-pane-layout[data-live-preview="true"] .cm-live-preview-table th,
 .preview-pane-document.markdown-body table th {
   background: var(--mp-doc-table-header-bg, rgba(241, 245, 249, 0.96));
   color: var(--mp-doc-text, #334155);
   font-weight: 600;
 }
 
+.editor-pane-layout[data-live-preview="true"] .cm-live-preview-table th,
+.editor-pane-layout[data-live-preview="true"] .cm-live-preview-table td,
 .preview-pane-document.markdown-body table th,
 .preview-pane-document.markdown-body table td {
+  padding: 6px 13px;
+  vertical-align: middle;
   border: 1px solid var(--mp-doc-border, rgba(148, 163, 184, 0.26));
   color: inherit;
   text-align: left;
@@ -1086,33 +1100,58 @@
   margin: 0;
 }
 
+/* 两种模式共用勾号和草绿色，仅保留各自的定位与点击行为。 */
+.cm-live-preview-task,
 .preview-pane-document.markdown-body .task-list-item-checkbox {
+  --task-green: #568f2e;
   appearance: none;
   -webkit-appearance: none;
-  position: absolute;
-  top: calc((1.95em - 1em) / 2);
-  left: -1.18rem;
+  box-sizing: border-box;
   width: 1em;
   height: 1em;
-  margin: 0;
-  border: 1.5px solid var(--mp-doc-task-border, #94a3b8);
+  padding: 0;
+  border: 1.5px solid var(--task-green);
   border-radius: 0.28rem;
-  background: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background: transparent;
+  box-shadow: none;
+  opacity: 1;
+  line-height: 1;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.dark .cm-live-preview-task,
+.dark .preview-pane-document.markdown-body .task-list-item-checkbox {
+  --task-green: #70a83d;
+}
+
+.cm-live-preview-task {
+  display: inline-block;
+  margin-inline: 0.82rem 0.25em;
+  position: relative;
+  bottom: 0.07em;
+  cursor: pointer;
+}
+
+.cm-markdown-list-line-hang .cm-live-preview-task {
+  margin-inline-start: calc(0.82rem - var(--mp-editor-list-hang-edge-buffer));
+}
+
+.preview-pane-document.markdown-body .task-list-item-checkbox {
+  position: absolute;
+  top: calc((var(--preview-line-height) - 1) * 0.5em);
+  left: -1.18rem;
+  margin: 0;
   cursor: default;
 }
 
+.cm-live-preview-task[data-checked="true"],
 .preview-pane-document.markdown-body .task-list-item-checkbox:checked {
-  border-color: var(--mp-doc-task-checked, var(--mp-doc-accent, #2563eb));
-  background-color: var(--mp-doc-task-checked, var(--mp-doc-accent, #2563eb));
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='white' d='M6.4 11.2 3.6 8.4l-1.1 1.1 3.9 3.9 7.1-7.1-1.1-1.1z'/%3E%3C/svg%3E");
+  background-color: var(--task-green);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round' d='M3 8l3.3 3.3L13 4.7'/%3E%3C/svg%3E");
   background-position: center;
   background-repeat: no-repeat;
   background-size: 0.82em 0.82em;
-}
-
-.preview-pane-document-compact.markdown-body .task-list-item-checkbox {
-  top: calc((1.85em - 1em) / 2);
 }
 
 .preview-pane-document.markdown-body ul li::marker,
@@ -1278,41 +1317,40 @@
   color: var(--mp-doc-muted, #cbd5e1);
 }
 
+.dark .editor-pane-layout[data-live-preview="true"] .cm-live-preview-table,
 .dark .preview-pane-document.markdown-body table {
   color: var(--mp-doc-text, #e5eef9);
 }
 
+.dark .editor-pane-layout[data-live-preview="true"] .cm-live-preview-table tr,
 .dark .preview-pane-document.markdown-body table tr {
   background: rgba(15, 23, 42, 0.78);
   border-top-color: var(--mp-doc-border, rgba(148, 163, 184, 0.16));
 }
 
+.dark
+  .editor-pane-layout[data-live-preview="true"]
+  .cm-live-preview-table
+  tr:nth-child(2n),
 .dark .preview-pane-document.markdown-body table tr:nth-child(2n) {
   background: var(--mp-doc-table-row-alt-bg, rgba(30, 41, 59, 0.82));
 }
 
+.dark .editor-pane-layout[data-live-preview="true"] .cm-live-preview-table th,
 .dark .preview-pane-document.markdown-body table th {
   background: var(--mp-doc-table-header-bg, rgba(30, 41, 59, 0.94));
   color: var(--mp-doc-text, #cbd5e1);
 }
 
+.dark .editor-pane-layout[data-live-preview="true"] .cm-live-preview-table th,
+.dark .editor-pane-layout[data-live-preview="true"] .cm-live-preview-table td,
 .dark .preview-pane-document.markdown-body table th,
 .dark .preview-pane-document.markdown-body table td {
   border-color: var(--mp-doc-border, rgba(148, 163, 184, 0.18));
 }
 
-.dark .preview-pane-document.markdown-body .task-list-item-checkbox {
-  border-color: var(--mp-doc-task-border, rgba(148, 163, 184, 0.68));
-  background: rgba(15, 23, 42, 0.88);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-.dark .preview-pane-document.markdown-body .task-list-item-checkbox:checked {
-  border-color: var(--mp-doc-task-checked, var(--mp-doc-accent, #60a5fa));
-  background-color: var(--mp-doc-task-checked, var(--mp-doc-accent, #60a5fa));
-}
-
 @media (max-width: 960px) {
+  .editor-pane-layout .cm-live-preview-table,
   .preview-pane-document.markdown-body {
     --preview-line-height: 1.85;
   }

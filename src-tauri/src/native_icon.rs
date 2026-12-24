@@ -53,14 +53,15 @@ fn set_dock_icon(dark: bool) -> Result<(), String> {
 
     // 同步命令在主线程运行。Dock 使用应用级图标，窗口图标不会改变它。
     let _main = MainThreadMarker::new().ok_or("Dock 图标需要在主线程更新")?;
-    let png: &[u8] = if dark {
-        include_bytes!("../../src/app-icon.png")
+    // Dock 与安装包共用带留白的 macOS 图标，避免切换主题时换回满幅的界面图标。
+    let icon: &[u8] = if dark {
+        include_bytes!("../icons/icon.icns")
     } else {
-        include_bytes!("../../src/app-icon-light.png")
+        include_bytes!("../icons/icon-light.icns")
     };
     unsafe {
         let data: Retained<AnyObject> = msg_send![class!(NSData),
-            dataWithBytes: png.as_ptr().cast::<std::ffi::c_void>(), length: png.len()];
+            dataWithBytes: icon.as_ptr().cast::<std::ffi::c_void>(), length: icon.len()];
         let alloc: Allocated<AnyObject> = msg_send![class!(NSImage), alloc];
         let image: Option<Retained<AnyObject>> = msg_send![alloc, initWithData: &*data];
         let image = image.ok_or("无法解码 Dock 图标")?;

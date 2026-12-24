@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 
 describe("live preview / reading visual parity", () => {
@@ -7,6 +8,70 @@ describe("live preview / reading visual parity", () => {
     resolve(process.cwd(), "src/styles/editor.css"),
     "utf8",
   );
+  const preview = postcss.parse(
+    readFileSync(resolve(process.cwd(), "src/styles/preview.css"), "utf8"),
+  );
+
+  function sharedStyles(live: string, reading: string) {
+    const declarations: Record<string, string> = {};
+    preview.walkRules((rule) => {
+      const selectors = rule.selectors.map((s) => s.replace(/\s+/g, " "));
+      if (!selectors.includes(live) || !selectors.includes(reading)) return;
+      rule.walkDecls((decl) => {
+        declarations[decl.prop] = decl.value;
+      });
+    });
+    return declarations;
+  }
+
+  it("两种模式共用草绿色待办框和勾号", () => {
+    const live = ".cm-live-preview-task";
+    const reading =
+      ".preview-pane-document.markdown-body .task-list-item-checkbox";
+    expect(sharedStyles(live, reading)).toMatchObject({
+      "--task-green": "#568f2e",
+      border: "1.5px solid var(--task-green)",
+      width: "1em",
+      height: "1em",
+    });
+    expect(
+      sharedStyles(`.dark ${live}`, `.dark ${reading}`)["--task-green"],
+    ).toBe("#70a83d");
+    expect(
+      sharedStyles(`${live}[data-checked="true"]`, `${reading}:checked`),
+    ).toMatchObject({
+      "background-color": "var(--task-green)",
+      "background-image": expect.stringContaining("image/svg+xml"),
+    });
+  });
+
+  it("表格共用正文行高、单元格间距和表头、隔行及悬停底色", () => {
+    const live =
+      '.editor-pane-layout[data-live-preview="true"] .cm-live-preview-table';
+    const reading = ".preview-pane-document.markdown-body table";
+    expect(sharedStyles(live, reading)["line-height"]).toContain(
+      "--preview-line-height",
+    );
+    for (const cell of ["th", "td"]) {
+      expect(
+        sharedStyles(`${live} ${cell}`, `${reading} ${cell}`),
+      ).toMatchObject({
+        padding: "6px 13px",
+        "vertical-align": "middle",
+        border: expect.stringContaining("--mp-doc-border"),
+      });
+    }
+    for (const [selector, token] of [
+      ["th", "header"],
+      ["tr:nth-child(2n)", "row-alt"],
+      ["tr:hover", "hover"],
+    ]) {
+      expect(
+        sharedStyles(`${live} ${selector}`, `${reading} ${selector}`)
+          .background,
+      ).toContain(`--mp-doc-table-${token}-bg`);
+    }
+  });
 
   it("gives both document panes the same fixed-width scrollbar and thumb", () => {
     const css = readFileSync(resolve(process.cwd(), "index.css"), "utf8");

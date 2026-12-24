@@ -243,36 +243,6 @@ export const livePreviewHideFormatting = ViewPlugin.fromClass(
 );
 
 export const livePreviewTheme = EditorView.baseTheme({
-  // Match Reading `.task-list-item-checkbox` chrome.
-  ".cm-live-preview-task": {
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    width: "1em",
-    height: "1em",
-    marginInline: "0.1em 0.35em",
-    verticalAlign: "middle",
-    cursor: "pointer",
-    border: "1.5px solid var(--mp-doc-task-border, #94a3b8)",
-    borderRadius: "0.28rem",
-    background: "#ffffff",
-    boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.9)",
-    padding: 0,
-    color: "inherit",
-  },
-  ".cm-live-preview-task[data-checked='true']": {
-    background: "var(--mp-doc-task-checked, var(--mp-doc-accent, #2563eb))",
-    borderColor: "var(--mp-doc-task-checked, var(--mp-doc-accent, #2563eb))",
-    boxShadow: "none",
-  },
-  ".cm-live-preview-task[data-checked='true']::after": {
-    content: '""',
-    width: "0.35em",
-    height: "0.6em",
-    borderRight: "2px solid #fff",
-    borderBottom: "2px solid #fff",
-    transform: "rotate(40deg) translate(-0.05em, -0.08em)",
-  },
   ".cm-live-preview-image": {
     display: "block",
     maxWidth: "100%",
@@ -405,12 +375,8 @@ export const livePreviewTheme = EditorView.baseTheme({
     color: "var(--mp-doc-text, #1f2937)",
   },
   ".cm-live-preview-table th, .cm-live-preview-table td": {
-    border: "1px solid var(--mp-doc-border, rgba(148, 163, 184, 0.26))",
-    padding: "0.45em 0.75em",
-    verticalAlign: "top",
     cursor: "text",
     minWidth: 0,
-    lineHeight: "1.45",
     color: "inherit",
     // UA default is center on <th> and left on <td> — unify unless GFM align is set.
     textAlign: "left",
@@ -419,23 +385,24 @@ export const livePreviewTheme = EditorView.baseTheme({
     wordBreak: "break-word",
     overflowWrap: "break-word",
   },
-  // Keep fills translucent (like fenced-code) so cm-selectionBackground
-  // shows through evenly during full-document selection.
   ".cm-live-preview-table th": {
-    background:
-      "color-mix(in srgb, var(--mp-doc-table-header-bg, rgba(241, 245, 249, 0.96)) 55%, transparent)",
-    color: "var(--mp-doc-text, #334155)",
-    fontWeight: "600",
     whiteSpace: "normal",
   },
-  ".cm-live-preview-table tbody tr:nth-child(even) td": {
-    background:
-      "color-mix(in srgb, var(--mp-doc-table-row-alt-bg, rgba(248, 250, 252, 0.96)) 55%, transparent)",
-  },
-  ".cm-live-preview-table tbody tr:hover td": {
-    background:
-      "color-mix(in srgb, var(--mp-doc-table-hover-bg, var(--mp-doc-table-row-alt-bg, rgba(248, 250, 252, 0.96))) 55%, transparent)",
-  },
+  // 仅有正文选区时降低底色不透明度，让表格下方的选区仍可见。
+  ".cm-scroller:has(> .cm-selectionLayer > .cm-selectionBackground) .cm-live-preview-table tr":
+    {
+      background: "transparent",
+    },
+  ".cm-scroller:has(> .cm-selectionLayer > .cm-selectionBackground) .cm-live-preview-table th":
+    {
+      background:
+        "color-mix(in srgb, var(--mp-doc-table-header-bg) 55%, transparent)",
+    },
+  ".cm-scroller:has(> .cm-selectionLayer > .cm-selectionBackground) .cm-live-preview-table tbody tr:nth-child(even) td":
+    {
+      background:
+        "color-mix(in srgb, var(--mp-doc-table-row-alt-bg) 55%, transparent)",
+    },
   ".cm-live-preview-table-cell-editing": {
     outline: "2px solid var(--mp-doc-accent, #0f9aa8)",
     // Outside the cell so the ring does not cover wrapped descenders.

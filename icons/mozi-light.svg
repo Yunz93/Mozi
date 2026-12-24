@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 100 100">
+  <title>墨知 · 墨页 · 明亮</title>
+  <defs>
+      <filter id="ma-grain" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.87" numOctaves="3" seed="41"/>
+        <feColorMatrix type="saturate" values="0"/>
+        <feComposite in2="SourceGraphic" operator="in" result="grain"/>
+        <feComposite in="grain" in2="SourceGraphic" operator="arithmetic" k2=".15" k3=".93"/>
+      </filter>
+      <linearGradient id="ma-day-ink" x1="70%" x2="22%" y1="0%" y2="100%">
+        <stop stop-color="#0e1214"/><stop offset=".54" stop-color="#182023"/><stop offset=".86" stop-color="#2c383b"/><stop offset="1" stop-color="#515f5f"/>
+      </linearGradient>
+      <linearGradient id="ma-day-wash" x1="0%" x2="95%" y1="85%" y2="10%">
+        <stop stop-color="#25363a"/><stop offset=".32" stop-color="#43595b"/><stop offset=".76" stop-color="#728b8a"/><stop offset="1" stop-color="#96a9a2"/>
+      </linearGradient>
+      <linearGradient id="paper" x1="21.92%" y1="-10.23%" x2="78.08%" y2="110.23%">
+        <stop stop-color="#fffefb"/><stop offset="1" stop-color="#fcfaf3"/>
+      </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="21.5" fill="url(#paper)"/>
+  <g filter="url(#ma-grain)" style="fill:url(#ma-day-ink)">
+        <path d="M14 70C29 55 11 19 39 19C52 19 66 23 80 18C62 24 79 67 14 70Z"/>
+        <path d="M16 75C62 77 74 52 81 32C81 54 88 81 59 81C41 81 26 77 16 75Z" style="fill:url(#ma-day-wash)"/>
+      </g>
+</svg>
