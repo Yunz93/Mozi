@@ -489,12 +489,11 @@
   cursor: default;
 }
 .xz button:focus-visible,
-.xz summary:focus-visible,
-.xz-composer:focus-within {
+.xz summary:focus-visible {
   outline: 2px solid var(--workspace-accent);
   outline-offset: 1px;
 }
-.xz button:not(:disabled):hover,
+.xz button:not(:disabled, .xw-tab):hover,
 .xz summary:hover {
   background: var(--workspace-hover);
 }
@@ -731,7 +730,15 @@
   background: var(--workspace-menu);
   padding: 10px;
 }
+.xz-composer:has(textarea:focus) {
+  background: color-mix(
+    in srgb,
+    var(--workspace-accent) 4%,
+    var(--workspace-menu)
+  );
+}
 .xz-composer textarea {
+  caret-color: var(--workspace-accent);
   display: block;
   width: 100%;
   background: transparent;
@@ -958,13 +965,6 @@
   overflow-y: auto;
 }
 
-/* 焦点描边留在控件内部，避免滚动容器裁切圆角。 */
-.wechat-draft-field:focus {
-  outline: none;
-  border-color: var(--workspace-accent);
-  box-shadow: inset 0 0 0 1px var(--workspace-accent);
-}
-
 @media (min-width: 880px) {
   .wechat-draft-layout {
     flex-direction: row;
@@ -1061,57 +1061,119 @@
   min-height: 0;
 }
 .ask-vault-module > header.xw-header {
-  min-height: 54px;
-  flex-wrap: nowrap;
-  gap: 2px;
-  padding: 0 10px 0 14px;
-  border-bottom: 1px solid var(--workspace-divider);
-}
-.ask-vault-module > header.xw-header button {
-  flex-shrink: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
+  height: 50px;
+  flex-shrink: 0;
+  padding: 0 12px 0 18px;
+  gap: 8px;
+  border-bottom: 1px solid var(--workspace-divider);
 }
-.ask-vault-module > header.xw-header .xw-tab {
+.xw-tabs,
+.xw-tools {
+  display: flex;
+  align-items: center;
+}
+.xw-tabs {
   height: 100%;
-  border-radius: 0;
-  padding: 0 5px;
-  margin-right: 6px;
-  font-size: 14px;
-  border-bottom: 2px solid transparent;
+  gap: 20px;
+  margin-right: auto;
 }
-.xw-header .xw-tab[aria-pressed="true"] {
-  border-bottom-color: var(--workspace-accent) !important;
+.xw-tools {
+  gap: 2px;
+}
+.xw-tools::after {
+  content: "";
+  width: 1px;
+  height: 14px;
+  background: var(--workspace-border);
+  margin-left: 6px;
+}
+.xw-header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.xw-header button:not(.xw-tab) {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+.ask-vault-module .xw-tabs .xw-tab {
+  position: relative;
+  min-height: 34px;
+  padding: 0;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+}
+.xw-tabs .xw-tab:hover,
+.xw-tabs .xw-tab[aria-pressed="true"] {
   color: var(--workspace-text);
+}
+.ask-vault-module .xw-tabs .xw-tab[aria-pressed="true"] {
   font-weight: 600;
 }
+.xw-tabs .xw-tab[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 20% -8px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--workspace-accent);
+}
+.xw-tabs .xw-tab:focus-visible {
+  outline-offset: 3px;
+}
+.xw-hint {
+  font-size: 13px;
+  color: var(--workspace-muted);
+  line-height: 1.65;
+}
 .xw-writing {
-  padding: 22px 18px;
+  padding: 16px 18px;
   container-type: inline-size;
 }
 .xw-actions {
-  justify-content: flex-start;
-  gap: 5px;
-  margin-bottom: 16px;
-  flex-wrap: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
 }
 .xw-actions button {
   color: var(--workspace-text);
   display: flex;
   align-items: center;
-  padding: 6px 10px;
+  gap: 3px;
+  padding: 5px 11px;
   white-space: nowrap;
 }
-.xw-actions button[aria-pressed="true"],
-.xw-actions button[aria-expanded="true"] {
+.xw-actions > button,
+.xw-more .xw-more-trigger {
+  border-radius: 18px;
+  min-height: 32px;
+  justify-content: center;
+  color: var(--workspace-muted);
+}
+.xw-actions button:is([aria-pressed="true"], [aria-expanded="true"]),
+.xw-actions button[aria-pressed="true"]:not(:disabled):hover {
   color: var(--workspace-accent);
   background: var(--workspace-active);
   font-weight: 550;
 }
 .xw-more {
-  margin-left: auto;
   position: relative;
+  min-width: 0;
+}
+.xw-more .xw-more-trigger {
+  max-width: 100%;
+  min-width: 32px;
+  padding-inline: 8px;
+}
+.xw-more-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .xw-popup {
   position: absolute;
@@ -1131,11 +1193,17 @@
 .xw-input.xz-composer {
   padding: 14px;
 }
+.xw-privacy {
+  line-height: 1.65;
+}
 .xw-input.xz-composer textarea {
-  margin: 14px 0;
+  margin: 0 0 14px;
   min-height: 84px;
   font-size: 15px;
   line-height: 1.7;
+}
+.xw-scope {
+  margin-bottom: 10px;
 }
 .xw-scope,
 .xw-input select,
@@ -1247,7 +1315,7 @@
     gap: 2px;
   }
   .xw-actions button {
-    padding: 6px;
+    padding: 5px;
     font-size: 13px;
   }
 }

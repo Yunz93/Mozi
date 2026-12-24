@@ -1,12 +1,9 @@
-import { GuideButton } from "../FeatureGuide";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { isImeComposingEvent } from "../../utils/imeKeyboard";
 import type { AppSettings } from "../../types";
 import { useI18n } from "../../hooks/useI18n";
 import type { TranslationKey } from "../../utils/i18n";
 import { useAppStore } from "../../store/appStore";
-import { UsageStatisticsPreference } from "./UsageStatisticsPreference";
-import { ClearLocalHistory } from "./HistorySettings";
 import { InterfaceTab } from "./tabs/InterfaceTab";
 import { EditorTab } from "./tabs/EditorTab";
 import { AITab } from "./tabs/AITab";
@@ -29,7 +26,6 @@ interface SettingsModalProps {
 }
 
 type SettingsTab =
-  | "privacy"
   | "general"
   | "editor"
   | "metadata"
@@ -55,13 +51,12 @@ function getTabs(
     { id: "editor", label: t("settings_tab_editor") },
     { id: "tasks", label: t("tasks_title") },
     { id: "ai", label: t("settings_tab_ai") },
-    { id: "index", label: t("writing_search") },
+    { id: "index", label: t("settings_tab_index") },
     { id: "metadata", label: t("settings_tab_metadata") },
     { id: "shortcuts", label: t("settings_tab_shortcuts") },
     { id: "imageHosting", label: t("settings_tab_imageHosting") },
     { id: "general", label: t("settings_tab_publishing") },
     { id: "readingNotes", label: t("settings_tab_readingNotes") },
-    { id: "privacy", label: t("pref_privacy") },
     { id: "about", label: t("settings_tab_about") },
   ];
 }
@@ -108,53 +103,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const settingsFocusTab = useAppStore((s) => s.settingsFocusTab);
   const clearSettingsFocusTab = useAppStore((s) => s.clearSettingsFocusTab);
   const [activeTab, setActiveTab] = useState<SettingsTab>("editor");
-  const tabs = getTabs(t);
   const [publishTarget, setPublishTarget] = useState<"wechat" | "simpleBlog">(
     "simpleBlog",
   );
-  const [search, setSearch] = useState("");
-  const term = search.trim().toLocaleLowerCase();
-  const groups: [TranslationKey, SettingsTab[], string][] = [
-    [
-      "pref_general",
-      ["interface"],
-      "语言 界面 主题 浅色 深色 缩放 language theme zoom dark",
-    ],
-    [
-      "pref_writing",
-      ["editor"],
-      "字体 颜色 编辑器 自动保存 附件 路径 排版 样式 段落 行距 专注 实时预览 阅读 图片 font editor save style markdown live",
-    ],
-    [
-      "pref_files",
-      ["metadata", "tasks"],
-      "元数据 知识库 模板 frontmatter 待办 提醒 日历 calendar task reminder metadata",
-    ],
-    [
-      "settings_tab_index",
-      ["index", "ai"],
-      "向量 模型 语义 搜索 索引 问答 下载 API AI 增强 辅助写作 润色 生成模型 model embedding search writing polish",
-    ],
-    [
-      "pref_publish",
-      ["general", "readingNotes", "imageHosting"],
-      "微信 公众号 博客 发布 github wechat blog 阅读 读书笔记 微信读书 同步 图床 图片 S3",
-    ],
-    [
-      "pref_privacy",
-      ["privacy"],
-      "匿名 使用统计 历史 版本保护 草稿 隐私模式 本机语义检索 备份 清空 恢复 statistics analytics history backup",
-    ],
-    ["settings_tab_shortcuts", ["shortcuts"], "键盘 快捷键 keyboard hotkey"],
-    [
-      "pref_about",
-      ["about"],
-      "版本 软件更新 作者 支持 反馈 诊断 beta update feedback version",
-    ],
-  ];
-  useEffect(() => {
-    if (!isOpen) setSearch("");
-  }, [isOpen]);
+  const tabs = getTabs(t);
   const {
     width,
     height,
@@ -170,15 +122,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     if (
-      settingsFocusTab === "wechat" ||
       settingsFocusTab === "general" ||
+      settingsFocusTab === "wechat" ||
       settingsFocusTab === "ai" ||
       settingsFocusTab === "index" ||
       settingsFocusTab === "editor" ||
       settingsFocusTab === "tasks" ||
       settingsFocusTab === "readingNotes"
     ) {
-      setSearch("");
       setPublishTarget(settingsFocusTab === "wechat" ? "wechat" : "simpleBlog");
       setActiveTab(
         settingsFocusTab === "wechat" ? "general" : settingsFocusTab,
@@ -299,40 +250,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const renderActiveTab = () => {
     switch (activeTab) {
-      case "privacy":
-        return (
-          <section className="space-y-4 text-sm">
-            <h2 className="text-lg font-semibold">{t("pref_privacy")}</h2>
-
-            <label className="privacy-option">
-              <input
-                type="checkbox"
-                checked={!!settings.localHistoryEnabled}
-                onChange={(e) =>
-                  onUpdateSettings({ localHistoryEnabled: e.target.checked })
-                }
-              />
-              {t("history_setting")}
-            </label>
-
-            <small className="text-xs text-gray-500 block">
-              {t("guide_historyNotice")}
-            </small>
-            <ClearLocalHistory />
-            <label className="privacy-option">
-              <input
-                type="checkbox"
-                checked={!!settings.privacyMode}
-                onChange={(e) =>
-                  onUpdateSettings({ privacyMode: e.target.checked })
-                }
-              />
-              {t("guide_privacy")}
-            </label>
-
-            <UsageStatisticsPreference />
-          </section>
-        );
       case "interface":
         return (
           <InterfaceTab
@@ -431,71 +348,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           className="workspace-settings-nav relative flex min-h-0 shrink-0 flex-col border-r p-3"
           style={{ width: navWidth }}
         >
-          <div className="mb-1 shrink-0 px-3 py-2">
+          <div className="mb-2 shrink-0 px-3 py-4">
             <h2 className="text-lg font-bold text-gray-900 dark:text-white">
               {t("settings_title")}
             </h2>
           </div>
 
-          <input
-            type="search"
-            className="settings-find"
-            value={search}
-            placeholder={t("pref_find")}
-            aria-label={t("pref_find")}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => {
-              if (
-                e.key === "Escape" &&
-                search &&
-                !isImeComposingEvent(e.nativeEvent)
-              ) {
-                e.stopPropagation();
-                e.preventDefault();
-                setSearch("");
-              }
-            }}
-          />
-          <nav className="settings-groups flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-hide">
-            {groups
-              .filter(
-                ([label, ids, words]) =>
-                  !term ||
-                  [
-                    t(label),
-                    words,
-                    ...tabs
-                      .filter((i) => ids.includes(i.id))
-                      .map((i) => i.label),
-                  ]
-                    .join(" ")
-                    .toLocaleLowerCase()
-                    .includes(term),
-              )
-              .map(([label, ids]) => (
-                <section key={label}>
-                  {ids.length > 1 && <h3>{t(label)}</h3>}
-                  {ids.map((id) => {
-                    const tab = tabs.find((tab) => tab.id === id)!;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        className={
-                          "workspace-settings-nav-button " +
-                          (activeTab === id ? "is-active" : "")
-                        }
-                        aria-current={activeTab === id ? "page" : undefined}
-                        onClick={() => setActiveTab(id)}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
-                </section>
-              ))}
-            <p className="settings-miss text-sm p-2">{t("pref_miss")}</p>
+          <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-0.5 scrollbar-hide">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`workspace-settings-nav-button px-3 py-2.5 text-left text-sm font-medium ${activeTab === tab.id ? "is-active" : ""}`}
+                aria-current={activeTab === tab.id ? "page" : undefined}
+              >
+                {tab.label}
+              </button>
+            ))}
           </nav>
+
           <div
             role="separator"
             aria-orientation="vertical"
@@ -507,15 +379,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col bg-transparent">
-          <div
-            key={activeTab}
-            className="settings-panel flex-1 overflow-y-auto p-8 scrollbar-hide"
-          >
+          <div className="settings-panel flex-1 overflow-y-auto p-8 scrollbar-hide">
             {renderActiveTab()}
           </div>
 
-          <div className="workspace-settings-footer flex justify-between items-center border-t p-4">
-            <GuideButton topic={activeTab} />
+          <div className="workspace-settings-footer flex justify-end border-t p-4">
             <button
               onClick={onClose}
               className="workspace-settings-done inline-flex items-center gap-1.5 px-5 text-sm font-medium"

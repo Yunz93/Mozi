@@ -42,8 +42,8 @@ describe("ReadingNotesTab", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "微信读书" })).toBeTruthy();
-    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByRole("heading", { name: "读书笔记同步" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "微信读书" })).toBeTruthy();
     expect(screen.getByText("微信读书 API 密钥")).toBeTruthy();
   });
 

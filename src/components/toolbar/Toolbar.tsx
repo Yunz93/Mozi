@@ -1,4 +1,3 @@
-import { FeatureGuide } from "../FeatureGuide";
 import { LocalHistoryDialog } from "../editor/LocalHistoryDialog";
 import type { HistoryTarget } from "../../services/documents/localHistory";
 import { selectDocumentSession } from "../../services/documents/sessionSnapshot";
@@ -13,8 +12,8 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import {
-  CircleHelp,
   Download,
+  Save,
   FileText,
   Focus,
   CalendarDays,
@@ -129,7 +128,6 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
         savedContent: session.savedContent,
       });
     };
-    const [guideOpen, setGuideOpen] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
     const menuTriggerRef = useRef<HTMLButtonElement>(null);
@@ -244,7 +242,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
             )}
             aria-expanded={isSidebarOpen}
           >
-            <PanelLeft size={14} aria-hidden />
+            <PanelLeft size={17} aria-hidden />
           </button>
           {folderName && fileName && (
             <span className="app-toolbar-folder" title={folderName}>
@@ -262,10 +260,12 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
           {onSaveDraftCopy && (
             <button
               type="button"
-              className="draft-copy"
+              className="app-toolbar-icon draft-copy"
+              title={t("start_copy")}
+              aria-label={t("start_copy")}
               onClick={onSaveDraftCopy}
             >
-              {t("start_copy")}
+              <Save size={17} aria-hidden />
             </button>
           )}
           {isSaving && (
@@ -281,49 +281,89 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
             onViewModeChange={onViewModeChange}
             previewOnly={isPreviewOnlyFile}
           />
-          <div className="app-toolbar-group app-toolbar-ai-actions">
-            {onAskVault && (
-              <button
-                type="button"
-                onClick={onAskVault}
-                disabled={isPreviewOnlyFile}
-                aria-label={t("askVault_title")}
-                aria-pressed={isAskVaultOpen}
-                aria-busy={isAnalyzing}
-                title={t("askVault_title")}
-                className={`app-toolbar-assistant ${isAskVaultOpen ? "is-active" : ""}`}
-              >
-                {isAnalyzing ? (
-                  <LoaderCircle
-                    size={14}
-                    className="animate-spin"
-                    aria-hidden
-                  />
-                ) : (
-                  <Lightbulb size={14} aria-hidden />
-                )}
-                <span>{t("askVault_short")}</span>
-              </button>
-            )}
-            {isAnalyzing && aiEnhanceStage && (
-              <span role="status" className="sr-only">
-                {t(
-                  aiEnhanceStage === "preparing"
-                    ? "ai_progressPreparing"
-                    : aiEnhanceStage === "analyzing"
-                      ? "ai_progressAnalyzing"
-                      : "ai_progressReviewing",
-                )}
-              </span>
-            )}
+          <div className="app-toolbar-group">
+            <button
+              type="button"
+              className="app-toolbar-icon"
+              aria-label={t("settings_focusMode")}
+              disabled={writingDisabled}
+              onClick={() => toggleWritingMode("focusMode")}
+              title={t("settings_focusMode") + " · F8"}
+              aria-keyshortcuts="F8"
+            >
+              <Focus size={17} aria-hidden />
+            </button>
+            <button
+              type="button"
+              className="app-toolbar-icon"
+              onClick={onToggleTheme}
+              title={themeActionLabel}
+              aria-label={themeActionLabel}
+            >
+              {themeMode === "dark" ? (
+                <Sun size={17} aria-hidden />
+              ) : (
+                <Moon size={17} aria-hidden />
+              )}
+            </button>
           </div>
-          <div className="app-toolbar-group app-toolbar-document-actions">
+          {(onOpenTaskCalendar || onAskVault) && (
+            <div className="app-toolbar-group">
+              {onOpenTaskCalendar && (
+                <button
+                  type="button"
+                  className="app-toolbar-icon"
+                  data-task-calendar-trigger
+                  aria-label={t("tasks_button")}
+                  aria-expanded={taskCalendarOpen}
+                  onClick={onOpenTaskCalendar}
+                  title={t("tasks_button")}
+                >
+                  <CalendarDays size={17} aria-hidden />
+                </button>
+              )}
+              {onAskVault && (
+                <button
+                  type="button"
+                  onClick={onAskVault}
+                  disabled={isPreviewOnlyFile}
+                  aria-label={t("askVault_title")}
+                  aria-pressed={isAskVaultOpen}
+                  aria-busy={isAnalyzing}
+                  title={t("askVault_title")}
+                  className="app-toolbar-icon"
+                >
+                  {isAnalyzing ? (
+                    <LoaderCircle
+                      size={17}
+                      className="animate-spin"
+                      aria-hidden
+                    />
+                  ) : (
+                    <Lightbulb size={17} aria-hidden />
+                  )}
+                </button>
+              )}
+              {isAnalyzing && aiEnhanceStage && (
+                <span role="status" className="sr-only">
+                  {t(
+                    aiEnhanceStage === "preparing"
+                      ? "ai_progressPreparing"
+                      : aiEnhanceStage === "analyzing"
+                        ? "ai_progressAnalyzing"
+                        : "ai_progressReviewing",
+                  )}
+                </span>
+              )}
+            </div>
+          )}
+          <div className="app-toolbar-group">
             {onPublish && (
               <button
                 type="button"
                 onClick={onPublish}
                 disabled={isPublishing || documentDisabled}
-                className="app-toolbar-publish"
+                className="app-toolbar-icon"
                 title={t(
                   isPublishing ? "toolbar_publishing" : "toolbar_publish",
                 )}
@@ -333,15 +373,12 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
               >
                 {isPublishing ? (
                   <LoaderCircle
-                    size={14}
+                    size={17}
                     className="animate-spin"
                     aria-hidden
                   />
                 ) : (
-                  <>
-                    <Upload size={14} aria-hidden />
-                    <span>{t("toolbar_publish")}</span>
-                  </>
+                  <Upload size={17} aria-hidden />
                 )}
               </button>
             )}
@@ -356,7 +393,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
                 aria-expanded={isMenuOpen}
                 aria-haspopup="menu"
               >
-                <MoreHorizontal size={14} aria-hidden />
+                <MoreHorizontal size={17} aria-hidden />
               </button>
               {isMenuOpen && (
                 <div
@@ -416,81 +453,26 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
                         <span>{t("history_title")}</span>
                       </button>
                     )}
-                  <div className="toolbar-separator" role="separator" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => runMenuAction(onToggleTheme)}
-                    title={themeActionLabel}
-                  >
-                    {themeMode === "dark" ? (
-                      <Sun size={14} />
-                    ) : (
-                      <Moon size={14} />
-                    )}
-                    {themeActionLabel}
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    aria-label={t("settings_focusMode")}
-                    disabled={writingDisabled}
-                    onClick={() =>
-                      runMenuAction(() => toggleWritingMode("focusMode"))
-                    }
-                    title={t("settings_focusMode")}
-                  >
-                    <Focus size={14} />
-                    {t("settings_focusMode")}
-                    <small className="ml-auto">F8</small>
-                  </button>
-                  {onOpenTaskCalendar && (
-                    <button
-                      type="button"
-                      data-task-calendar-trigger
-                      role="menuitem"
-                      aria-expanded={taskCalendarOpen}
-                      onClick={() => runMenuAction(onOpenTaskCalendar)}
-                      title={t("tasks_button")}
-                    >
-                      <CalendarDays size={14} />
-                      {t("tasks_button")}
-                    </button>
-                  )}
                   {onOpenTrash && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      title={t("toolbar_trash")}
-                      aria-label={t("toolbar_trash")}
-                      onClick={() => runMenuAction(onOpenTrash)}
-                    >
-                      <Trash2 size={14} aria-hidden />
-                      <span>{t("toolbar_trash")}</span>
-                    </button>
+                    <>
+                      <div className="toolbar-separator" role="separator" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        title={t("toolbar_trash")}
+                        aria-label={t("toolbar_trash")}
+                        onClick={() => runMenuAction(onOpenTrash)}
+                      >
+                        <Trash2 size={14} aria-hidden />
+                        <span>{t("toolbar_trash")}</span>
+                      </button>
+                    </>
                   )}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => runMenuAction(() => setGuideOpen(true))}
-                  >
-                    <CircleHelp size={14} aria-hidden />
-                    {t("writing_help")}
-                  </button>
                 </div>
               )}
             </div>
           </div>
         </div>
-        {guideOpen && (
-          <FeatureGuide
-            initial="start"
-            onClose={() => {
-              setGuideOpen(false);
-              menuTriggerRef.current?.focus();
-            }}
-          />
-        )}
         {historyTarget && (
           <LocalHistoryDialog
             origin={historyTarget}

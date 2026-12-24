@@ -1,4 +1,3 @@
-import { GuideButton } from "../FeatureGuide";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog } from "../ui/Dialog";
 import { useI18n } from "../../hooks/useI18n";
@@ -196,12 +195,15 @@ export const ShareLongImageDialog: React.FC<ShareLongImageDialogProps> = ({
 
   return (
     <Dialog
-      headerAction={<GuideButton compact topic="start" />}
       isOpen={isOpen}
       onClose={onClose}
       title={t("share_longImageTitle")}
       className="max-w-3xl w-[min(100vw-2rem,52rem)]"
     >
+      <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+        {t("share_longImageDesc")}
+      </p>
+
       <div className="flex flex-wrap gap-2 mb-4">
         <button
           type="button"

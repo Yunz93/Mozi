@@ -1,4 +1,3 @@
-import { GuideButton } from "./FeatureGuide";
 import React, { useEffect, useState } from "react";
 import { FileText, FolderOpen, PencilLine, FileUp } from "lucide-react";
 import { useI18n } from "../hooks/useI18n";
@@ -108,6 +107,7 @@ export const KnowledgeBaseOnboarding: React.FC<{
         </div>
         <Scene />
         <h1>{t("start_title")}</h1>
+        {onStart && <p>{t(vault ? "start_vaultHint" : "start_hint")}</p>}
 
         <div className="start-actions">
           {onStart && (
@@ -143,9 +143,6 @@ export const KnowledgeBaseOnboarding: React.FC<{
             ))}
           </div>
         )}
-        <div className="mt-5">
-          <GuideButton topic="start" />
-        </div>
         {onSkip && (
           <button
             className="mt-4 text-sm workspace-startup-description hover:underline"

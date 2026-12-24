@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Ellipsis, Plus, X } from "lucide-react";
+import { ChevronDown, Ellipsis, Plus, X } from "lucide-react";
 import { useAppStore } from "../../store/appStore";
 import { useI18n } from "../../hooks/useI18n";
 import type { TranslationKey } from "../../utils/i18n";
@@ -10,6 +10,7 @@ import {
   getActiveEditorView,
   undoInActiveEditor,
 } from "../../utils/editorSelectionBridge";
+import { formatShortcutForDisplay } from "../../utils/shortcuts";
 import { isImeComposingEvent } from "../../utils/imeKeyboard";
 import { applyDocumentSessionEdit } from "../../services/documents/documentSession";
 import { recordBeforeAI } from "../../services/documents/localHistory";
@@ -35,6 +36,15 @@ import {
 } from "./writing";
 import { WritingReview } from "./WritingReview";
 import type { TextEdit } from "../../services/documents/textDiff";
+
+const actionHints: Record<WritingMode, TranslationKey> = {
+  write: "writing_helpWrite",
+  polish: "writing_helpEdit",
+  continue: "writing_helpContinue",
+  shorten: "writing_helpShorten",
+  expand: "writing_helpExpand",
+  full: "writing_helpFull",
+};
 
 export type WritingIntent =
   | { mode: "write"; reference: RetrieveHit }
@@ -72,6 +82,7 @@ export function WritingPanel({
   const [error, setError] = useState<TranslationKey>();
   const [undo, setUndo] = useState<DocumentSessionToken>();
   const [busy, setBusy] = useState(false);
+  const shortcut = useAppStore((s) => s.settings.shortcuts.aiAnalyze);
   const analyzing = useAppStore((s) => s.isAnalyzing);
   const path = useAppStore((s) => s.currentFilePath);
   const viewMode = useAppStore((s) => s.viewMode);
@@ -81,6 +92,7 @@ export function WritingPanel({
   const generation = useRef(0);
   const selected = range && range.from !== range.to;
   const mode = choice ?? (selected ? "polish" : "write");
+  const secondaryMode = actions.indexOf(mode) >= 3;
   const draft = drafts[mode] ?? "";
   const source = mode === "write" ? reference : undefined;
   useEffect(
@@ -308,6 +320,11 @@ export function WritingPanel({
   const action = (id: WritingMode) => (
     <button
       key={id}
+      title={
+        id === "full"
+          ? t("writing_full") + " · " + formatShortcutForDisplay(shortcut)
+          : undefined
+      }
       disabled={busy}
       aria-pressed={mode === id}
       onClick={() => {
@@ -352,19 +369,28 @@ export function WritingPanel({
               <button onClick={revert}>{t("settings_undo")}</button>
             </div>
           )}
-          <div className="xz-row xw-actions">
+          <div className="xw-actions">
             {actions.slice(0, 3).map(action)}
             <div ref={menu} className="xw-more">
               <button
                 type="button"
+                className="xw-more-trigger"
+                aria-pressed={secondaryMode}
                 aria-expanded={more}
-                aria-label={t("writing_more")}
+                aria-label={
+                  secondaryMode
+                    ? t(`writing_${mode}`) + " · " + t("writing_more")
+                    : t("writing_more")
+                }
                 title={t("writing_more")}
                 disabled={busy}
                 onClick={() => setMore(!more)}
               >
-                {actions.indexOf(mode) > 2 ? (
-                  t(`writing_${mode}`)
+                {secondaryMode ? (
+                  <>
+                    <span>{t(`writing_${mode}`)}</span>
+                    <ChevronDown size={13} aria-hidden />
+                  </>
                 ) : (
                   <Ellipsis size={17} />
                 )}
@@ -374,15 +400,18 @@ export function WritingPanel({
               )}
             </div>
           </div>
+          <p className="xw-hint mb-3">{t(actionHints[mode])}</p>
           <div className="xz-composer xw-input">
-            <div className="xw-scope">
-              {scope === "writing_selection" && range
-                ? t("writing_scope", {
-                    scope: t(scope),
-                    count: range.to - range.from,
-                  })
-                : t(scope)}
-            </div>
+            {scope !== "writing_prompt" && (
+              <div className="xw-scope">
+                {scope === "writing_selection" && range
+                  ? t("writing_scope", {
+                      scope: t(scope),
+                      count: range.to - range.from,
+                    })
+                  : t(scope)}
+              </div>
+            )}
             <textarea
               rows={3}
               disabled={busy}
@@ -456,6 +485,12 @@ export function WritingPanel({
               ) : ready ? (
                 <button
                   className="xz-primary xw-run"
+                  aria-keyshortcuts="Meta+Enter Control+Enter"
+                  title={
+                    t("writing_preview") +
+                    " · " +
+                    formatShortcutForDisplay("Ctrl+Enter")
+                  }
                   disabled={!canRun}
                   onClick={() => void run()}
                 >
@@ -474,10 +509,10 @@ export function WritingPanel({
             </div>
           </div>
           {ready && (
-            <div className="xz-notice">
+            <div className="xz-notice xw-privacy">
               {busy
                 ? t("writing_running")
-                : t("writing_recipient", { name: recipient })}
+                : t("writing_helpPrivacy", { name: recipient })}
             </div>
           )}
         </>

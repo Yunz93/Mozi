@@ -425,6 +425,9 @@ export const LinksPanel: React.FC<LinksPanelProps> = ({
               onSurfaceClick={() => setNeighborhoodOpen(true)}
               ariaLabel={t("links_neighborhoodExpand")}
             />
+            <p className="links-neighborhood-hint">
+              {t("links_neighborhoodExpandHint")}
+            </p>
           </div>
           <Dialog
             isOpen={neighborhoodOpen}

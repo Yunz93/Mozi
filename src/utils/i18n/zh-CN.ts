@@ -1,25 +1,9 @@
 export default {
-  guide_statisticsNotice:
-    "Aptabase 接收活跃、版本、系统和语言信息，并按 IP 估算国家，不收集笔记、路径或搜索内容。",
-  guide_billing: "OpenAI API 单独计费。",
-  guide_publish: "发布后会写回笔记属性。",
-  guide_assistant:
-    "在「笔记问答」和「辅助写作」之间切换。原「AI 增强」入口已移至「辅助写作 → 更多 → 全文增强」。",
-  guide_draftUpdate: "将更新已关联的公众号草稿。",
-  guide_start: "开始使用",
-  guide_find: "搜索功能说明",
-  guide_noResults: "没有匹配的说明",
-  guide_taskExample: "- [ ] 提交方案 @2026-12-28 15:00",
-  guide_wechatAccount: "按账号保存草稿关联。再次发送时，已关联的草稿会被更新。",
-  guide_ip: "IP 白名单",
-  guide_historyNotice: "历史版本和未保存草稿以明文保存在本机。",
-  guide_betaNotice: "Beta 版可能不稳定，关闭后不会自动降级。",
-  guide_privacy: "仅允许本机语义检索",
-  guide_remove: "移除后会清理日程索引和同步的日历事件。",
+  history_localNotice: "历史版本和未保存草稿以明文保存在本机。",
+  index_writingHint: "整篇润色可用「辅助写作 → 更多 → 全文增强」。",
   writing_replaceParagraph: "替换当前段",
   writing_tab: "辅助写作",
   writing_ask: "笔记问答",
-  writing_help: "功能说明",
   writing_write: "帮我写",
   writing_polish: "帮我润色",
   writing_continue: "续写",
@@ -44,7 +28,6 @@ export default {
   writing_reference: "引用笔记",
   writing_use: "引用到写作",
   writing_remove: "移除引用",
-  writing_recipient: "发送至 {name}",
   writing_running: "生成中…",
   writing_applied: "已应用",
   writing_apply: "应用所选 · {count}",
@@ -59,21 +42,16 @@ export default {
   writing_reviewPending: "请先应用当前建议或返回编辑要求。",
   writing_undoStale: "笔记已变化，请在编辑器中撤销。",
   writing_recheck: "选区或正文已变化，请重新预览。",
-  writing_helpWrite:
-    "描述要写的内容，预览后插入光标处。有选区时插在选区之后。可用「引用笔记」选择一段原文。",
-  writing_helpEdit:
-    "优先润色选区，未选中时使用当前段落。选择语气，再逐处勾选要采纳的建议。划线为原文，绿色为建议。",
-  writing_helpContinue:
-    "参考光标前最近一段，最多 3,000 个字符。仅插入新增文字。",
-  writing_helpMore:
-    "在「更多」里精简或扩写选区与当前段落。选择「全文增强」可审阅整篇正文、标题、摘要与标签，默认只勾选正文。",
-  writing_helpAsk:
-    "在「笔记问答」中选择检索范围。用「只查原文」查找素材。点击片段回到原文，或点「引用到写作」使用它。关键词查找在本机完成，远程语义检索会把查询和索引所需的笔记片段发给语义服务。",
+  writing_helpWrite: "写下主题，预览后可插入光标处或选区后。",
+  writing_helpEdit: "润色所选文字，未选中时润色当前段落。",
+  writing_helpContinue: "根据光标前的内容续写，保留原文。",
+  writing_helpShorten: "删减重复内容，保留原意。",
+  writing_helpExpand: "补充细节，展开所选文字或当前段落。",
+  writing_helpFull: "逐项审阅正文、标题、摘要和标签，默认只选正文。",
+  writing_helpAsk: "小知会根据笔记回答。想看原文，选「只查原文」。",
+  writing_helpLookup: "输入关键词查找原文，点结果打开笔记。",
   writing_helpPrivacy:
-    "预览会将写作要求、所示范围内的文字和选中的引用发给当前生成模型。即使放弃结果，已发送的请求也可能产生费用。应用前不会改动笔记。生成后若正文有变更，请重新预览。",
-  writing_helpKeys:
-    "预览建议用 ⌘ / Ctrl + Enter。全文增强用 {shortcut}。应用后可在编辑器中一次撤销。",
-  writing_search: "笔记检索",
+    "预览会把要求、所示范围的正文和引用发给 {name}，可能收费。确认后才修改笔记。",
   writing_refScope: "要求和引用",
   writing_cancel: "放弃结果",
   writing_change: "第 {index} 处修改",
@@ -113,21 +91,12 @@ export default {
   delivery_blogHint: "博客使用原始 Markdown 和仓库绑定，发布后会写回发布信息。",
   delivery_noAccount: "无需连接账号即可复制或导出。",
   delivery_newAccount: "添加公众号",
-  pref_general: "通用",
-  pref_writing: "外观与写作",
-  pref_files: "文件与知识库",
-  pref_publish: "导入与发布",
-  pref_privacy: "隐私与数据",
-  pref_about: "关于与支持",
-  pref_find: "搜索设置",
-  pref_miss: "未找到设置，请试试其他关键词。",
   pref_diag: "反馈与诊断",
   pref_desc: "可将以下信息复制到问题报告，不包含笔记内容、路径、搜索词或密钥。",
   pref_goto: "前往问题反馈",
   pref_copied: "已复制",
   pref_clip: "复制诊断信息",
-  pref_privacyNote:
-    "本地笔记保存在你选择的位置。语义检索与生成模型分别使用各自的连接设置。",
+  pref_privacyNote: "不影响问答和写作使用的生成模型。",
   task_uncheck: "标记为未完成",
   task_check: "标记为已完成",
   search_preparingModel: "正在准备语义索引，就绪前仍使用关键词检索。",
@@ -147,8 +116,7 @@ export default {
   tasks_button: "待办",
   tasks_close: "关闭待办",
   tasks_openSettings: "打开待办设置",
-  tasks_settingsDescription:
-    "统一管理待办的到期提醒、后台运行、系统日历同步和知识库范围。",
+  tasks_settingsDescription: "设置提醒、日历同步和待办来源。",
   tasks_all: "全部",
   tasks_calendar: "月历",
   tasks_list: "清单",
@@ -200,7 +168,7 @@ export default {
   tasks_calendarActions: "日历同步操作",
   tasks_calendarSyncError: "系统日历同步失败：",
   tasks_calendarBoundary:
-    "仅同步有有效日期的未完成待办，完成或删除后移除墨知创建的对应事件。全天待办同步为全天事件，定时待办显示为 30 分钟事件。日历修改不回写笔记；关闭同步后保留已有事件。日历事件不另设提醒，避免重复通知。",
+    "只同步有日期的未完成待办。定时待办占 30 分钟，日历不另提醒。完成或删除待办会移除事件。日历修改不回写，关闭同步保留已有事件。",
   tasks_systemNotifications: "系统通知",
   tasks_systemNotificationsHint: "待办到期时发送操作系统通知",
   tasks_background: "关窗后继续提醒",
@@ -215,7 +183,7 @@ export default {
   tasks_hour: "小时",
   tasks_minute: "分钟",
   tasks_notificationBoundary:
-    "完全退出墨知后停止提醒。休眠期间错过的待办，在恢复后汇总提示。通知横幅与声音由系统设置和专注模式决定。",
+    "退出墨知后停止提醒，休眠期间错过的提醒会在唤醒后汇总。横幅和声音由系统控制。",
   tasks_testNotification: "发送测试提醒",
   tasks_testSent:
     "已向系统提交测试通知。如未看到横幅，请检查墨知的系统通知设置。",
@@ -516,7 +484,7 @@ export default {
   askVault_scopeNeedsNote:
     "请先打开一篇笔记，才能使用当前文件夹 / 当前笔记范围。",
   askVault_placeholder: "问小知助手，例如：上次关于发布流程的结论是什么？",
-  askVault_followUpHint: "将结合上一问检索，适合追问「那封面图呢」这类短问题。",
+  askVault_followUpHint: "结合上一问查找相关笔记。",
   askVault_retrieve: "仅检索",
   askVault_retrieving: "检索中…",
   askVault_ask: "生成回答",
@@ -576,8 +544,7 @@ export default {
   notifications_invalidWikiTarget: "无效的双链目标路径",
 
   index_title: "小知助手",
-  index_desc:
-    "小知助手从知识库中检索相关笔记，依据原文回答问题。你可以在这里管理它的本地索引、检索范围与语义模型；索引也用于反向链接、侧边栏搜索和相关笔记，可随时重建，不会修改 Markdown 文件。笔记问答与辅助写作共用「生成模型」设置。",
+  index_desc: "小知用索引查找笔记。重建索引不会修改原文。",
   index_status: "状态",
   index_statusReady: "就绪",
   index_statusBuilding: "构建中（{done}/{total}）",
@@ -603,7 +570,7 @@ export default {
   index_excludeHint: "默认排除回收站和 node_modules。",
   index_embeddingTitle: "语义检索",
   index_embeddingDesc:
-    "默认可直接使用关键词检索。首次启用内置语义检索时，确认后下载约 120 MB 的模型，之后可离线使用。也可配置 Ollama 等 OpenAI 兼容接口。",
+    "关键词检索可直接使用。语义检索可选内置模型（约 120 MB，下载后可离线使用）或兼容 OpenAI 的接口。",
   index_embeddingProvider: "语义模型来源",
   index_embeddingBuiltin: "内置本地模型（推荐）",
   index_embeddingNone: "关闭（仅关键词）",
@@ -614,8 +581,7 @@ export default {
   index_embeddingBuiltinLoading: "下载/加载中… {percent}%",
   index_embeddingBuiltinReady: "已就绪",
   index_embeddingBuiltinError: "加载失败",
-  index_embeddingBuiltinHint:
-    "模型缓存在本机。首次需联网下载权重；若 Hugging Face 无法访问，请将模型源改为「国内镜像」。",
+  index_embeddingBuiltinHint: "模型保存在本机。下载失败时可切换到国内镜像。",
   index_embeddingBuiltinDownload: "下载并加载模型",
   index_embeddingBuiltinReload: "重新加载模型",
   index_embeddingHub: "模型下载源",
@@ -630,8 +596,7 @@ export default {
   index_embeddingApiKey: "API 密钥（可选）",
   index_searchModeDefault: "默认搜索模式",
   index_privacyMode: "隐私模式（仅连接本机接口）",
-  index_privacyModeDesc:
-    "开启后，自定义语义检索仅可连接本机接口（localhost 或 127.0.0.1）。内置模型始终在本机运行。",
+  index_privacyModeDesc: "只允许本机语义检索（localhost 或 127.0.0.1）。",
 
   search_mode_label: "搜索模式",
   search_mode_keyword: "关键词",
@@ -814,7 +779,7 @@ export default {
 
   settings_title: "设置",
   settings_tab_editor: "编辑器",
-  settings_tab_ai: "生成模型",
+  settings_tab_ai: "AI 增强",
   settings_tab_index: "小知助手",
   settings_tab_metadata: "元数据",
   settings_tab_shortcuts: "快捷键",
@@ -843,7 +808,7 @@ export default {
   settings_themeLight: "浅色",
   settings_themeDark: "深色",
   settings_themeSystem: "跟随系统",
-  settings_themeDesc: "选择浅色或深色主题，或跟随操作系统的外观设置自动切换。",
+  settings_themeDesc: "跟随系统时，浅色和深色会自动切换。",
   settings_uiFont: "UI 字体",
   settings_uiFontDesc: "只影响应用界面。可使用系统默认字体或选择已安装的字体。",
   settings_systemDefaultFontOption: "系统默认字体",
@@ -956,7 +921,7 @@ export default {
   history_reason_restore: "恢复前",
   settings_inlineSmartTab: "Tab 跳出行内格式",
   settings_inlineSmartTabDesc:
-    "在普通段落的加粗、斜体、删除线、行内代码或链接文字末尾按 Tab 跳出格式，在开头按 Shift+Tab 跳到格式之前。",
+    "在行内格式末尾按 Tab 跳出，开头按 Shift+Tab 跳到格式前。",
   settings_autoPairMarkdown: "自动配对 Markdown 语法",
   settings_convertHtmlOnPaste: "粘贴时将 HTML 转为 Markdown",
   settings_convertHtmlOnPasteDesc: "从网页等来源粘贴时自动转换为 Markdown。",
@@ -1006,14 +971,14 @@ export default {
   settings_cleanupUnusedAttachmentsDesc:
     "移除资源文件夹中未被任何 Markdown 文件引用的附件。",
   settings_shortcutsTitle: "快捷键",
-  settings_shortcutsIntro:
-    "快捷键按使用场景分组。可编辑项请点击右侧按钮后按下组合键完成录制；内置快捷键仅作参考。",
+  settings_shortcutsIntro: "点击可编辑的快捷键，再按新组合。按 Esc 取消。",
   settings_shortcutRecordHint: "点按录制",
   settings_shortcutListening: "请按下组合键…",
   settings_shortcutEscToCancel: "Esc 取消",
 
-  settings_aiContentEnhance: "生成模型",
-  settings_aiContentEnhanceDesc: "笔记问答、辅助写作和 Wiki 生成共用此模型。",
+  settings_aiContentEnhance: "AI 内容增强",
+  settings_aiContentEnhanceDesc:
+    "问答、写作和 Wiki 共用此模型。检索在「小知助手」中设置。",
   settings_wereadShowApiKey: "显示微信读书 API 密钥",
   settings_wereadHideApiKey: "隐藏微信读书 API 密钥",
   settings_compatibleKeyLocalOnly: "密钥保存在本机安全存储中。",
@@ -1112,8 +1077,7 @@ export default {
   settings_markdownStyleThings: "Things Inspired",
   settings_markdownStyleCatppuccin: "Catppuccin Inspired",
   settings_markdownStyleSolarized: "Solarized Inspired",
-  settings_markdownStyleDesc:
-    "控制编辑区、预览区和导出文档的 Markdown 阅读样式；每种样式都同时支持浅色和深色主题。",
+  settings_markdownStyleDesc: "同时应用于编辑、阅读和导出。",
   settings_englishFont: "英文字体",
   settings_englishFontDefaultOption: "默认英文字体（系统字体）",
   settings_englishFontDesc: "主要用于拉丁字母、数字和符号。",
@@ -1139,7 +1103,7 @@ export default {
   settings_saveFormatting: "保存格式化",
   settings_formatOnManualSave: "Ctrl/Cmd+S 时自动格式化",
   settings_formatOnManualSaveDesc:
-    "手动保存时整理 Markdown 的空行、列表编号和常用标记，补齐中英文间距，并清理普通段落的多余缩进。保留文档属性、围栏代码块和行内代码。",
+    "手动保存时整理空行、列表、缩进和中英文间距。保留属性与代码，自动保存不触发。",
   settings_orderedListMode: "有序列表编号",
   settings_orderedListStrict: "严格模式（Typora）：自动重新编号",
   settings_orderedListLoose: "宽松模式（Obsidian）：保留现有编号",
@@ -1224,7 +1188,7 @@ export default {
   settings_wechatGuide1:
     "发布到草稿箱会先把正文中的本地图片上传为公众号可用图片，再创建或更新草稿。",
   settings_wechatGuide2:
-    "支持一个公众号账号。再次发布同一篇笔记时，会优先更新笔记中已关联的草稿。",
+    "按账号保存草稿关联。再次发送时，已关联的草稿会被更新。",
   settings_wechatGuide3:
     "在公众平台「设置与开发 → 安全中心 → IP 白名单」中加入本机出口 IPv4，可复制发布失败提示里的地址。未加入时无法获取 access_token。",
   settings_wereadSectionTitle: "微信读书笔记导入",
@@ -1278,7 +1242,7 @@ export default {
   settings_updatesAutoCheck: "启动后自动检查更新",
   settings_updatesAcceptBeta: "接收 Beta 更新",
   settings_updatesAcceptBetaDesc:
-    "提前体验新功能，Beta 版本可能不够稳定。关闭后只检查正式版，不会自动降级已安装的 Beta 版本。",
+    "Beta 版可能不稳定。关闭后只检查正式版，不会自动降级。",
   settings_updatesAutoCheckDesc:
     "发现新版本后会给出提示，但不会立刻打断当前写作。",
   settings_updatesCheckNow: "立即检查",

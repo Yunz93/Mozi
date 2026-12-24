@@ -75,16 +75,21 @@ describe("Toolbar", () => {
     expect(names.slice(1)).toEqual([
       "实时预览",
       "阅读",
+      "专注模式",
+      "切换到深色模式",
+      "待办",
       "小知助手",
       "发布",
       "更多操作",
     ]);
-    for (const button of screen.getAllByRole("button"))
+    for (const button of screen.getAllByRole("button")) {
       expect(button.getAttribute("title")).toBeTruthy();
+      expect(button.textContent).toBe("");
+      expect(button.querySelector("svg")).toBeTruthy();
+    }
     await user.click(screen.getByRole("button", { name: "小知助手" }));
     for (const name of ["切换到深色模式", "待办"]) {
-      await user.click(screen.getByRole("button", { name: "更多操作" }));
-      await user.click(screen.getByRole("menuitem", { name }));
+      await user.click(screen.getByRole("button", { name }));
     }
     expect(props.onOpenTaskCalendar).toHaveBeenCalledOnce();
     await user.click(screen.getByRole("button", { name: "实时预览" }));
@@ -177,19 +182,23 @@ describe("Toolbar", () => {
     await user.click(screen.getByRole("button", { name: "更多操作" }));
     expect(
       (
-        screen.getByRole("menuitem", {
+        screen.getByRole("button", {
           name: "切换到深色模式",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);
     expect(
       (
-        screen.getByRole("menuitem", {
+        screen.getByRole("button", {
           name: "待办",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);
-    for (const name of ["导出 PDF", "导出 HTML", "长图分享", "专注模式"]) {
+    expect(
+      (screen.getByRole("button", { name: "专注模式" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    for (const name of ["导出 PDF", "导出 HTML", "长图分享"]) {
       expect(
         (screen.getByRole("menuitem", { name }) as HTMLButtonElement).disabled,
       ).toBe(true);
@@ -206,19 +215,23 @@ describe("Toolbar", () => {
     await user.click(screen.getByRole("button", { name: "更多操作" }));
     expect(
       (
-        screen.getByRole("menuitem", {
+        screen.getByRole("button", {
           name: "切换到深色模式",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);
     expect(
       (
-        screen.getByRole("menuitem", {
+        screen.getByRole("button", {
           name: "待办",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);
-    for (const name of ["导出 PDF", "导出 HTML", "长图分享", "专注模式"]) {
+    expect(
+      (screen.getByRole("button", { name: "专注模式" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    for (const name of ["导出 PDF", "导出 HTML", "长图分享"]) {
       expect(
         (screen.getByRole("menuitem", { name }) as HTMLButtonElement).disabled,
       ).toBe(true);

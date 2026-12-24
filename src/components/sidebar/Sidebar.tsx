@@ -531,7 +531,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
             </div>
 
             <div className="flex items-center gap-2.5 md:mt-1">
-              <div className="workspace-search flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-gray-200/80 bg-white/70 py-0 pl-3 pr-1 transition-colors focus-within:border-gray-300 focus-within:bg-white/90 dark:border-white/10 dark:bg-[#141a25] dark:focus-within:border-white/20 dark:focus-within:bg-[#181f2c]">
+              <div className="workspace-search flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-gray-200/80 bg-white/70 py-0 pl-3 pr-1 transition-colors dark:border-white/10 dark:bg-[#141a25]">
                 <span className="pointer-events-none flex shrink-0 items-center text-gray-400 dark:text-gray-500">
                   <svg
                     className="h-4 w-4"
@@ -707,6 +707,13 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
             {files.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-48 text-gray-400 dark:text-gray-600 px-6 text-center">
                 <p className="text-sm">{t("sidebar_noLocalFilesOpened")}</p>
+                <p className="mt-2 text-xs">
+                  {t(
+                    currentKnowledgeBasePath
+                      ? "sidebar_dropToAddFiles"
+                      : "sidebar_openKnowledgeBaseHint",
+                  )}
+                </p>
               </div>
             ) : hasSearchQuery ? (
               isSearching ? (
@@ -717,6 +724,9 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                 <div className="flex flex-col items-center justify-center h-40 px-6 text-center text-gray-400 dark:text-gray-600">
                   <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
                     {t("sidebar_noMatchingFiles")}
+                  </p>
+                  <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+                    {t("sidebar_tryAnotherKeyword")}
                   </p>
                 </div>
               ) : (

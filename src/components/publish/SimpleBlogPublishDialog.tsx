@@ -1,4 +1,3 @@
-import { GuideButton } from "../FeatureGuide";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog } from "../ui/Dialog";
 import { useI18n } from "../../hooks/useI18n";
@@ -63,7 +62,6 @@ export const SimpleBlogPublishDialog: React.FC<
 
   return (
     <Dialog
-      headerAction={<GuideButton compact topic="general" />}
       isOpen={isOpen}
       onClose={onClose}
       title={t("simpleBlogDialog_title")}
@@ -74,6 +72,9 @@ export const SimpleBlogPublishDialog: React.FC<
     >
       <div className="publish-form-panel flex min-h-0 h-full flex-col">
         <div className="-mx-1 space-y-3 px-1">
+          <p className="text-xs leading-5 text-gray-500 dark:text-gray-400">
+            {t("simpleBlogDialog_desc")}
+          </p>
           {localImagesToRepo ? (
             <p className="text-xs leading-5 text-amber-700 dark:text-amber-300">
               {t("simpleBlogDialog_localImagesToRepo")}
@@ -89,7 +90,7 @@ export const SimpleBlogPublishDialog: React.FC<
               type="text"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 text-sm bg-white dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all"
+              className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 text-sm bg-white dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none transition-all"
             />
           </div>
 
@@ -102,8 +103,11 @@ export const SimpleBlogPublishDialog: React.FC<
                 type="text"
                 value={slug}
                 onChange={(event) => setSlug(event.target.value)}
-                className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 text-sm bg-white dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all"
+                className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 text-sm bg-white dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none transition-all"
               />
+              <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                {t("simpleBlogDialog_slugDesc")}
+              </p>
             </div>
 
             <div>
@@ -114,8 +118,11 @@ export const SimpleBlogPublishDialog: React.FC<
                 type="text"
                 value={aliases}
                 onChange={(event) => setAliases(event.target.value)}
-                className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 text-sm bg-white dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all"
+                className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 text-sm bg-white dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none transition-all"
               />
+              <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                {t("simpleBlogDialog_aliasesDesc")}
+              </p>
             </div>
           </div>
         </div>

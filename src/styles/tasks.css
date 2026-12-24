@@ -97,7 +97,7 @@
 }
 .task-workspace button:focus-visible,
 .task-settings button:focus-visible,
-.task-workspace input:focus-visible,
+.task-workspace input:not([type="search"]):focus-visible,
 .task-settings input:focus-visible {
   outline: 2px solid var(--workspace-accent);
   outline-offset: 3px;

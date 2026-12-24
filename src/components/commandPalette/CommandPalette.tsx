@@ -90,7 +90,7 @@ export function CommandPalette({ commands, onClose }: CommandPaletteProps) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("commandPalette_placeholder")}
-            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-transparent focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none workspace-text-input dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
           />
         </div>
         <div ref={listRef} className="max-h-80 overflow-y-auto py-1">

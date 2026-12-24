@@ -42,7 +42,7 @@ it("keeps IME Escape in settings, contains Tab, and restores the opener", async 
   });
   const dialog = screen.getByRole("dialog");
   expect(dialog.contains(document.activeElement)).toBe(true);
-  const first = within(dialog).getByRole("searchbox");
+  const first = within(dialog).getAllByRole("button")[0];
   first.focus();
   fireEvent.keyDown(first!, { key: "Tab", shiftKey: true });
   expect(document.activeElement).not.toBe(first);
@@ -78,7 +78,7 @@ it("设置中的下拉菜单选项可通过 Tab 到达，并与设置窗口共�
     );
   });
   const dialog = screen.getByRole("dialog");
-  const first = within(dialog).getByRole("searchbox");
+  const first = within(dialog).getAllByRole("button")[0];
   const trigger = dialog.querySelector<HTMLButtonElement>(
     'button[aria-haspopup="listbox"]',
   )!;

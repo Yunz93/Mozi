@@ -1,29 +1,10 @@
 export default {
-  guide_statisticsNotice:
-    "Aptabase receives activity, version, OS and language, and infers country from IP. Notes, paths and searches are excluded.",
-  guide_billing: "OpenAI API usage is billed separately.",
-  guide_publish: "Publishing updates this note’s metadata.",
-  guide_assistant:
-    "Switch between Ask notes and Writing. AI Enhance is now under Writing → More → Enhance note.",
-  guide_draftUpdate: "This will update the linked WeChat draft.",
-  guide_start: "Getting started",
-  guide_find: "Search the guide",
-  guide_noResults: "No matching topics",
-  guide_taskExample: "- [ ] Submit proposal @2026-12-28 15:00",
-  guide_wechatAccount:
-    "Drafts are linked per account. Sending again updates the linked draft.",
-  guide_ip: "IP allowlist",
-  guide_historyNotice:
+  history_localNotice:
     "Versions and unsaved drafts are stored as plain text on this device.",
-  guide_betaNotice:
-    "Beta releases may be unstable. Turning this off won’t downgrade the app.",
-  guide_privacy: "Only allow local semantic search",
-  guide_remove:
-    "Removing a vault clears its task index and synced calendar events.",
+  index_writingHint: "For a full review, choose Writing → More → Enhance note.",
   writing_replaceParagraph: "Replace paragraph",
   writing_tab: "Writing",
   writing_ask: "Ask notes",
-  writing_help: "Feature guide",
   writing_write: "Draft",
   writing_polish: "Polish",
   writing_continue: "Continue",
@@ -48,7 +29,6 @@ export default {
   writing_reference: "Add source",
   writing_use: "Use in writing",
   writing_remove: "Remove source",
-  writing_recipient: "Send to {name}",
   writing_running: "Generating…",
   writing_applied: "Applied",
   writing_apply: "Apply selected · {count}",
@@ -65,20 +45,19 @@ export default {
   writing_undoStale: "The note changed. Use Undo in the editor.",
   writing_recheck: "The text or selection changed. Preview again.",
   writing_helpWrite:
-    "Describe what to write. Preview and insert at the cursor or after the selection. Use Add source to include a passage.",
-  writing_helpEdit:
-    "Polish the selection or the current paragraph. Pick a tone and select changes to apply. Struck text is the original, green is the suggestion.",
+    "Enter a topic. Preview, then insert at the cursor or after the selection.",
+  writing_helpEdit: "Polish the selection or, if empty, the current paragraph.",
   writing_helpContinue:
-    "Continue from the preceding paragraph, up to 3,000 characters. Only new text is inserted.",
-  writing_helpMore:
-    "Use More to shorten or expand the selection or paragraph. Enhance note reviews the body, title, summary and tags. Only body changes are selected by default.",
+    "Continue from the cursor without changing the original text.",
+  writing_helpShorten: "Remove repetition while keeping the meaning.",
+  writing_helpExpand: "Add detail to the selection or current paragraph.",
+  writing_helpFull:
+    "Review the text, title, summary and tags. Only text changes are selected by default.",
   writing_helpAsk:
-    "Choose a search scope in Ask notes. Choose Sources only. Click a passage to open the note or select Use in writing. Keyword lookup stays local. Remote semantic search sends queries and indexed passages to the embedding provider.",
+    "Ask about your notes or choose Sources only to read the original text.",
+  writing_helpLookup: "Search by keyword. Open a result to read the note.",
   writing_helpPrivacy:
-    "Preview sends instructions, the indicated text and any chosen source to your generation provider. Charges may apply even if you discard the response. Your note only changes when you apply edits. Preview again if it changed.",
-  writing_helpKeys:
-    "Preview with ⌘ / Ctrl + Enter. Open Enhance note with {shortcut}. Undo the applied changes in one editor action.",
-  writing_search: "Note retrieval",
+    "Preview sends instructions, relevant text and sources to {name}. Charges may apply. Edits require your approval.",
   writing_refScope: "Prompt and source",
   writing_cancel: "Discard response",
   writing_change: "Change {index}",
@@ -120,14 +99,6 @@ export default {
     "Blog posts use the original Markdown and repository binding. Publishing updates the note metadata.",
   delivery_noAccount: "Copy or export without connecting an account.",
   delivery_newAccount: "Add WeChat account",
-  pref_general: "General",
-  pref_writing: "Appearance & writing",
-  pref_files: "Files & vaults",
-  pref_publish: "Import & publishing",
-  pref_privacy: "Privacy & data",
-  pref_about: "About & support",
-  pref_find: "Search settings",
-  pref_miss: "No settings found. Try another keyword.",
   pref_diag: "Feedback & diagnostics",
   pref_desc:
     "Copy these details into a report. Notes, paths, queries and keys are excluded.",
@@ -135,7 +106,7 @@ export default {
   pref_copied: "Copied",
   pref_clip: "Copy diagnostics",
   pref_privacyNote:
-    "Notes remain at the chosen location. Semantic search and generation have separate connection settings.",
+    "This does not restrict the model used for answers or writing.",
   task_uncheck: "Mark as incomplete",
   task_check: "Mark as complete",
   search_preparingModel:
@@ -158,7 +129,7 @@ export default {
   tasks_close: "Close tasks",
   tasks_openSettings: "Open task settings",
   tasks_settingsDescription:
-    "Manage task reminders, background behavior, system calendar sync and included vaults.",
+    "Choose reminders, calendar sync and task sources.",
   tasks_all: "All",
   tasks_calendar: "Calendar",
   tasks_list: "List",
@@ -214,7 +185,7 @@ export default {
   tasks_calendarActions: "Calendar sync actions",
   tasks_calendarSyncError: "Calendar sync failed:",
   tasks_calendarBoundary:
-    "Syncs incomplete tasks with valid dates. Completing or deleting a task removes the event created by Mozi. Date-only tasks become all-day events; timed tasks occupy 30 minutes. Calendar changes do not update notes. Turning sync off keeps existing events. Events have no extra alerts to avoid duplicate notifications.",
+    "Only dated, open tasks sync. Timed events last 30 minutes. Calendar alerts are off. Completing or deleting a task removes its event. Calendar edits stay in the calendar. Turning off sync keeps existing events.",
   tasks_systemNotifications: "System notifications",
   tasks_systemNotificationsHint:
     "Send an operating system notification when a task is due",
@@ -231,7 +202,7 @@ export default {
   tasks_hour: "Hour",
   tasks_minute: "Minute",
   tasks_notificationBoundary:
-    "Reminders stop when you quit Mozi. Missed reminders are summarized after sleep. System settings and Focus mode control banners and sounds.",
+    "Quitting stops reminders. After sleep, missed reminders appear together. System settings control banners and sound.",
   tasks_testNotification: "Send test notification",
   tasks_testSent:
     "Test notification submitted. If no banner appears, check Mozi's system notification settings.",
@@ -561,7 +532,7 @@ export default {
   askVault_placeholder:
     "Ask XiaoZhi, e.g. What was the last conclusion about the release process?",
   askVault_followUpHint:
-    "Retrieval will include the previous question — good for short follow-ups like “and the cover image?”.",
+    "Search notes using your previous question for context.",
   askVault_retrieve: "Retrieve only",
   askVault_retrieving: "Retrieving…",
   askVault_ask: "Generate answer",
@@ -629,7 +600,7 @@ export default {
 
   index_title: "XiaoZhi Assistant",
   index_desc:
-    "XiaoZhi Assistant finds relevant notes in your vault and answers questions using their content. Manage its local index, search scope, and semantic model here. The index also supports backlinks, sidebar search, and related notes. Rebuild it anytime without changing your Markdown files. Ask notes and Writing share the generation model.",
+    "XiaoZhi uses the index to find notes. Rebuilding it leaves your files unchanged.",
   index_status: "Status",
   index_statusReady: "Ready",
   index_statusBuilding: "Building ({done}/{total})",
@@ -655,7 +626,7 @@ export default {
   index_excludeHint: "Trash and node_modules are excluded by default.",
   index_embeddingTitle: "Semantic search",
   index_embeddingDesc:
-    "Keyword search is available immediately. Enabling built-in semantic search asks before downloading a model of about 120 MB for offline use. You can also configure an OpenAI-compatible endpoint such as Ollama.",
+    "Keyword search works immediately. For semantic search, download the built-in model (about 120 MB) for offline use or choose an OpenAI-compatible endpoint.",
   index_embeddingProvider: "Semantic model source",
   index_embeddingBuiltin: "Built-in local model (recommended)",
   index_embeddingNone: "Off (keyword only)",
@@ -667,7 +638,7 @@ export default {
   index_embeddingBuiltinReady: "Ready",
   index_embeddingBuiltinError: "Failed to load",
   index_embeddingBuiltinHint:
-    "Weights are cached on this device. The first download needs network access; if Hugging Face is blocked, switch the model hub to the China mirror.",
+    "The model stays on this device. Try the mirror if the download fails.",
   index_embeddingBuiltinDownload: "Download and load model",
   index_embeddingBuiltinReload: "Reload model",
   index_embeddingHub: "Model download source",
@@ -683,7 +654,7 @@ export default {
   index_searchModeDefault: "Default search mode",
   index_privacyMode: "Privacy mode (connect to this device only)",
   index_privacyModeDesc:
-    "When enabled, custom semantic search can only connect to localhost or 127.0.0.1. The built-in model always runs on this device.",
+    "Restrict semantic search to this device (localhost or 127.0.0.1).",
 
   search_mode_label: "Search mode",
   search_mode_keyword: "Keyword",
@@ -871,7 +842,7 @@ export default {
 
   settings_title: "Settings",
   settings_tab_editor: "Editor",
-  settings_tab_ai: "Generation model",
+  settings_tab_ai: "AI",
   settings_tab_index: "XiaoZhi Assistant",
   settings_tab_metadata: "Metadata",
   settings_tab_shortcuts: "Shortcuts",
@@ -900,8 +871,7 @@ export default {
   settings_themeLight: "Light",
   settings_themeDark: "Dark",
   settings_themeSystem: "Follow system",
-  settings_themeDesc:
-    "Pick a light or dark theme, or follow the operating system appearance automatically.",
+  settings_themeDesc: "System matches your device’s light or dark mode.",
   settings_uiFont: "UI font",
   settings_uiFontDesc:
     "Applies only to the app UI. Choose the system default or an installed font.",
@@ -1029,7 +999,7 @@ export default {
   history_reason_restore: "Before restore",
   settings_inlineSmartTab: "Tab out of inline formatting",
   settings_inlineSmartTabDesc:
-    "In a paragraph, press Tab at the end of bold, italic, strikethrough, inline code or link text to move past the formatting. Press Shift+Tab at the start to move before it.",
+    "At the end of inline formatting, Tab moves out. At the start, Shift+Tab moves before it.",
   settings_autoPairMarkdown: "Auto pair Markdown syntax",
   settings_convertHtmlOnPaste: "Convert HTML to Markdown on paste",
   settings_convertHtmlOnPasteDesc:
@@ -1086,14 +1056,14 @@ export default {
     "Remove files in the resource folder that are not referenced by any Markdown file.",
   settings_shortcutsTitle: "Shortcuts",
   settings_shortcutsIntro:
-    "Shortcuts are grouped by workflow. For editable items, click the control on the right and press your shortcut; built-in shortcuts are shown for reference.",
+    "Click an editable shortcut and press a new combination. Esc cancels.",
   settings_shortcutRecordHint: "Click to record",
   settings_shortcutListening: "Press a key combination…",
   settings_shortcutEscToCancel: "Esc to cancel",
 
-  settings_aiContentEnhance: "Generation model",
+  settings_aiContentEnhance: "AI content enhancement",
   settings_aiContentEnhanceDesc:
-    "Shared by Ask notes, Writing and Wiki generation.",
+    "Answers, writing and Wiki share this model. Set up search in XiaoZhi Assistant.",
   settings_wereadShowApiKey: "Show WeRead API key",
   settings_wereadHideApiKey: "Hide WeRead API key",
   settings_compatibleKeyLocalOnly: "Stored securely on this device.",
@@ -1203,8 +1173,7 @@ export default {
   settings_markdownStyleThings: "Things Inspired",
   settings_markdownStyleCatppuccin: "Catppuccin Inspired",
   settings_markdownStyleSolarized: "Solarized Inspired",
-  settings_markdownStyleDesc:
-    "Controls Markdown reading styles for the editor, preview, and exported document. Each style supports both light and dark themes.",
+  settings_markdownStyleDesc: "Applies to editing, reading and exports.",
   settings_englishFont: "English font",
   settings_englishFontDefaultOption: "Default English font (system)",
   settings_englishFontDesc: "Used for Latin letters, numbers, and symbols.",
@@ -1233,7 +1202,7 @@ export default {
   settings_saveFormatting: "Save formatting",
   settings_formatOnManualSave: "Format on Ctrl/Cmd+S",
   settings_formatOnManualSaveDesc:
-    "When you save manually, tidy Markdown spacing, list numbering, and common syntax, including spacing between Chinese and English and stray indents in plain paragraphs. This preserves frontmatter, fenced code blocks, and inline code.",
+    "Manual saves clean up blank lines, lists, indentation and spacing between Chinese and English. Properties, code and auto-saves are unaffected.",
   settings_orderedListMode: "Ordered list numbering",
   settings_orderedListStrict: "Strict mode (Typora): renumber automatically",
   settings_orderedListLoose: "Loose mode (Obsidian): keep existing numbering",
@@ -1323,7 +1292,7 @@ export default {
   settings_wechatGuide1:
     "Publishing to drafts uploads local body images as WeChat article images before creating or updating the draft.",
   settings_wechatGuide2:
-    "One Official Account is supported. Republishing a note updates its linked draft when available.",
+    "Drafts are linked per account. Sending again updates the linked draft.",
   settings_wechatGuide3:
     "Go to Settings and Development → Security Center → IP Whitelist and add this machine's outbound IPv4. You can copy it from the publish error message. Without it, WeChat will not issue an access token.",
   settings_wereadSectionTitle: "WeRead note import",
@@ -1381,7 +1350,7 @@ export default {
   settings_updatesAutoCheck: "Check for updates on launch",
   settings_updatesAcceptBeta: "Receive beta updates",
   settings_updatesAcceptBetaDesc:
-    "Try new features early. Beta versions may be less stable. Turning this off checks stable releases only and does not downgrade an installed beta.",
+    "Beta releases may be unstable. Turning this off checks only stable releases and does not downgrade your installation.",
   settings_updatesAutoCheckDesc:
     "New versions show a reminder without interrupting your current work.",
   settings_updatesCheckNow: "Check now",

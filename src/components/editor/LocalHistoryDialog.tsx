@@ -1,4 +1,3 @@
-import { GuideButton } from "../FeatureGuide";
 import { useEffect, useState } from "react";
 import type { TranslationKey } from "../../utils/i18n";
 import { useI18n } from "../../hooks/useI18n";
@@ -94,7 +93,6 @@ export function LocalHistoryDialog({
     "select-text whitespace-pre-wrap break-words rounded-lg bg-black/5 p-3 font-mono text-xs dark:bg-white/5";
   return (
     <Dialog
-      headerAction={<GuideButton compact topic="privacy" />}
       isOpen
       onClose={onClose}
       closable={!busy}
@@ -109,7 +107,7 @@ export function LocalHistoryDialog({
       {!enabled && versions && !error && (
         <div className="mb-3 space-y-2 rounded-xl border border-current/15 p-4 text-sm">
           <p>{t("history_disabled")}</p>
-          <p>{t("guide_historyNotice")}</p>
+          <p>{t("history_localNotice")}</p>
 
           <button
             type="button"

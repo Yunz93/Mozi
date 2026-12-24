@@ -160,6 +160,9 @@ export const AITab: React.FC<SettingsTabProps> = ({
         <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
           {t("settings_aiContentEnhance")}
         </h3>
+        <p className="text-sm text-gray-500 mb-6">
+          {t("settings_aiContentEnhanceDesc")}
+        </p>
 
         <div className="space-y-4">
           <div className="space-y-2">
@@ -208,8 +211,11 @@ export const AITab: React.FC<SettingsTabProps> = ({
                     })
                   }
                   placeholder={COMPATIBLE_PROVIDERS[compatibleProvider].baseUrl}
-                  className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 font-mono"
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none font-mono"
                 />
+                <p className="text-[10px] text-gray-400">
+                  {t("settings_compatibleApiHint")}
+                </p>
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
@@ -312,7 +318,7 @@ export const AITab: React.FC<SettingsTabProps> = ({
                     }
                     autoComplete="off"
                     spellCheck={false}
-                    className="w-full pl-3 pr-10 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 font-mono"
+                    className="w-full pl-3 pr-10 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none font-mono"
                   />
                   <button
                     type="button"
@@ -327,7 +333,9 @@ export const AITab: React.FC<SettingsTabProps> = ({
                     <EyeIcon visible={showCompatibleKey} />
                   </button>
                 </div>
-
+                <p className="text-[10px] text-gray-400">
+                  {t("settings_compatibleKeyLocalOnly")}
+                </p>
                 {renderSecureSaveState(`${compatibleProvider}ApiKey`)}
               </div>
             </>
@@ -347,7 +355,7 @@ export const AITab: React.FC<SettingsTabProps> = ({
                       handleSecureSettingChange("geminiApiKey", e.target.value)
                     }
                     placeholder={t("settings_apiKeyPaste")}
-                    className="w-full pl-3 pr-10 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all font-mono"
+                    className="w-full pl-3 pr-10 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none transition-all font-mono"
                   />
                   <button
                     onClick={() => setShowApiKey(!showApiKey)}
@@ -358,6 +366,7 @@ export const AITab: React.FC<SettingsTabProps> = ({
                   </button>
                 </div>
                 <p className="text-[10px] text-gray-400">
+                  {t("settings_localOnlyGoogle")}{" "}
                   <a
                     href="https://aistudio.google.com/app/apikey"
                     onClick={(event) => {
@@ -370,6 +379,7 @@ export const AITab: React.FC<SettingsTabProps> = ({
                   >
                     Google AI Studio
                   </a>
+                  。
                 </p>
                 {renderSecureSaveState("geminiApiKey")}
               </div>
@@ -413,6 +423,9 @@ export const AITab: React.FC<SettingsTabProps> = ({
                     })}
                   onChange={(geminiModel) => onUpdateSettings({ geminiModel })}
                 />
+                <p className="text-[10px] text-gray-400">
+                  {t("settings_pickGeminiModel")}
+                </p>
               </div>
             </>
           )}
@@ -432,7 +445,7 @@ export const AITab: React.FC<SettingsTabProps> = ({
                     onUpdateSettings({ deepseekApiBaseUrl: e.target.value })
                   }
                   placeholder={t("settings_deepseekBaseUrlExample")}
-                  className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all font-mono"
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none transition-all font-mono"
                 />
               </div>
               <div className="space-y-2">
@@ -477,6 +490,9 @@ export const AITab: React.FC<SettingsTabProps> = ({
                     onUpdateSettings({ deepseekModel })
                   }
                 />
+                <p className="text-[10px] text-gray-400">
+                  {t("settings_pickDeepSeekModel")}
+                </p>
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -493,7 +509,7 @@ export const AITab: React.FC<SettingsTabProps> = ({
                       )
                     }
                     placeholder={t("settings_deepseekApiKeyPaste")}
-                    className="w-full pl-3 pr-10 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all font-mono"
+                    className="w-full pl-3 pr-10 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none transition-all font-mono"
                   />
                   <button
                     onClick={() => setShowDeepSeekApiKey(!showDeepSeekApiKey)}
@@ -505,7 +521,9 @@ export const AITab: React.FC<SettingsTabProps> = ({
                     <EyeIcon visible={showDeepSeekApiKey} />
                   </button>
                 </div>
-
+                <p className="text-[10px] text-gray-400">
+                  {t("settings_deepseekApiKeyLocalOnly")}
+                </p>
                 {renderSecureSaveState("deepseekApiKey")}
               </div>
             </>
@@ -526,7 +544,7 @@ export const AITab: React.FC<SettingsTabProps> = ({
                     onUpdateSettings({ codexApiBaseUrl: e.target.value })
                   }
                   placeholder={t("settings_openaiBaseUrlExample")}
-                  className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all font-mono"
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none transition-all font-mono"
                 />
               </div>
               <div className="space-y-2">
@@ -569,6 +587,9 @@ export const AITab: React.FC<SettingsTabProps> = ({
                     })}
                   onChange={(codexModel) => onUpdateSettings({ codexModel })}
                 />
+                <p className="text-[10px] text-gray-400">
+                  {t("settings_pickOpenAIModel")}
+                </p>
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -582,7 +603,7 @@ export const AITab: React.FC<SettingsTabProps> = ({
                       handleSecureSettingChange("codexApiKey", e.target.value)
                     }
                     placeholder={t("settings_openaiApiKeyPaste")}
-                    className="w-full pl-3 pr-10 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all font-mono"
+                    className="w-full pl-3 pr-10 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none transition-all font-mono"
                   />
                   <button
                     onClick={() => setShowOpenAIApiKey(!showOpenAIApiKey)}
@@ -594,9 +615,11 @@ export const AITab: React.FC<SettingsTabProps> = ({
                     <EyeIcon visible={showOpenAIApiKey} />
                   </button>
                 </div>
-
+                <p className="text-[10px] text-gray-400">
+                  {t("settings_openaiApiKeyLocalOnly")}
+                </p>
                 <p className="text-[10px] text-amber-600 dark:text-amber-300">
-                  {t("guide_billing")}
+                  {t("settings_openaiBillingHint")}
                 </p>
                 {renderSecureSaveState("codexApiKey")}
               </div>
@@ -620,8 +643,11 @@ export const AITab: React.FC<SettingsTabProps> = ({
               value={settings.wikiFolder}
               onChange={(e) => onUpdateSettings({ wikiFolder: e.target.value })}
               placeholder={t("settings_wikiFolderPlaceholder")}
-              className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all font-mono"
+              className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none transition-all font-mono"
             />
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {t("settings_wikiFolderDesc")}
+            </p>
           </div>
 
           <div className="space-y-2 pt-2">
@@ -655,8 +681,11 @@ export const AITab: React.FC<SettingsTabProps> = ({
               placeholder={t("settings_systemPromptPlaceholder")}
               rows={8}
               spellCheck={false}
-              className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all resize-y min-h-[180px]"
+              className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none transition-all resize-y min-h-[180px]"
             />
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {t("settings_systemPromptDesc")}
+            </p>
           </div>
 
           <div className="space-y-2 pt-2">
@@ -692,8 +721,11 @@ export const AITab: React.FC<SettingsTabProps> = ({
               placeholder={t("settings_wikiPromptPlaceholder")}
               rows={12}
               spellCheck={false}
-              className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all resize-y min-h-[260px]"
+              className="w-full px-3 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-sm bg-white dark:bg-white/5 focus:outline-none transition-all resize-y min-h-[260px]"
             />
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {t("settings_wikiPromptDesc")}
+            </p>
           </div>
         </div>
       </div>

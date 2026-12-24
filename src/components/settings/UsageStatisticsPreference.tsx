@@ -54,11 +54,12 @@ export function UsageStatisticsPreference() {
       style={{ borderColor: "var(--workspace-divider)" }}
     >
       <label
-        className="privacy-option"
+        className="flex items-start gap-2 text-sm"
         style={{ color: "var(--workspace-text)" }}
       >
         <input
           type="checkbox"
+          className="mt-1"
           style={{ accentColor: "var(--workspace-accent)" }}
           checked={status?.enabled ?? false}
           disabled={!status || (!status.available && !status.enabled) || busy}
@@ -70,7 +71,7 @@ export function UsageStatisticsPreference() {
         className="mt-2 text-xs leading-5"
         style={{ color: "var(--workspace-muted)" }}
       >
-        {t("guide_statisticsNotice")}
+        {t("statistics_description")}
       </p>
       {status && !status.available && (
         <p className="mt-1 text-xs" style={{ color: "var(--workspace-muted)" }}>

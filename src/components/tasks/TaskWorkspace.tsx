@@ -1,10 +1,10 @@
-import { GuideButton } from "../FeatureGuide";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   X,
   Settings2,
   CalendarDays,
   CheckCheck,
+  FilePenLine,
   List,
   LoaderCircle,
   RefreshCw,
@@ -417,6 +417,10 @@ export function TaskWorkspace({
                   {!selectedTasks.length ? (
                     <p className="task-empty">{t("tasks_dayEmpty")}</p>
                   ) : null}
+                  <p className="task-source-hint">
+                    <FilePenLine size={14} aria-hidden />
+                    {t("tasks_sourceHint")}
+                  </p>
                 </aside>
               </div>
             ) : (
@@ -429,7 +433,7 @@ export function TaskWorkspace({
               />
             )}
             <div className="task-workspace-bottom">
-              <GuideButton topic="tasks" compact />
+              <span>{t("tasks_timeSyntax")}</span>
               <label>
                 <input
                   type="checkbox"
@@ -439,6 +443,18 @@ export function TaskWorkspace({
                 {t("tasks_showCompleted")}
               </label>
             </div>
+            {snapshot &&
+            snapshot.tasks.length === 0 &&
+            !busy &&
+            !snapshot.scanning ? (
+              <div className="task-empty-help">
+                <p>{t("tasks_emptyHint")}</p>
+                <code>
+                  - [ ] {t("tasks_exampleTask")} @
+                  {localDateKey(new Date(now + 86_400_000))} 15:00
+                </code>
+              </div>
+            ) : null}
           </div>
         </>
       )}

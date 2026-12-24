@@ -38,9 +38,10 @@ const QINIU_ZONES: { value: string; labelKey: TranslationKey }[] = [
 ];
 
 const inputClass =
-  "w-full px-3 py-2 border border-gray-200 dark:border-white/10 text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 focus:border-accent-DEFAULT transition-all rounded-xl";
+  "w-full px-3 py-2 border border-gray-200 dark:border-white/10 text-sm bg-white dark:bg-white/5 focus:outline-none transition-all rounded-xl";
 const labelClass =
   "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5";
+const descClass = "mt-1 text-[11px] text-gray-400 dark:text-gray-500";
 
 export const ImageHostingTab: React.FC<SettingsTabProps> = ({
   settings,
@@ -216,6 +217,9 @@ export const ImageHostingTab: React.FC<SettingsTabProps> = ({
                   <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
                     {t("imageHosting_keepLocalCopy")}
                   </label>
+                  <p className={descClass}>
+                    {t("imageHosting_keepLocalCopyDesc")}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -255,6 +259,7 @@ export const ImageHostingTab: React.FC<SettingsTabProps> = ({
               placeholder="owner/repo"
               className={inputClass}
             />
+            <p className={descClass}>{t("imageHosting_repositoryDesc")}</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -294,6 +299,7 @@ export const ImageHostingTab: React.FC<SettingsTabProps> = ({
               placeholder="https://cdn.example.com"
               className={inputClass}
             />
+            <p className={descClass}>{t("imageHosting_githubCdnDesc")}</p>
           </div>
         </div>
       )}
@@ -478,6 +484,7 @@ export const ImageHostingTab: React.FC<SettingsTabProps> = ({
               placeholder="cdn.example.com"
               className={inputClass}
             />
+            <p className={descClass}>{t("imageHosting_qiniuDomainDesc")}</p>
           </div>
           <div>
             <label className={labelClass}>{t("imageHosting_pathPrefix")}</label>
@@ -580,6 +587,9 @@ export const ImageHostingTab: React.FC<SettingsTabProps> = ({
               placeholder="data.url"
               className={inputClass}
             />
+            <p className={descClass}>
+              {t("imageHosting_responseUrlJsonPathDesc")}
+            </p>
           </div>
         </div>
       )}

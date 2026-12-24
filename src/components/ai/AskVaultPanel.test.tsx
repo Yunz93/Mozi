@@ -166,6 +166,28 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("切换小知页签和写作模式只标记当前项，并保留输入内容", () => {
+  renderPanel({ analyze: vi.fn() });
+  const button = (name: string) => screen.getByRole("button", { name });
+  const ask = button("writing_ask");
+  const write = button("writing_tab");
+  expect(ask.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(write);
+  expect(ask.getAttribute("aria-pressed")).toBe("false");
+  expect(write.getAttribute("aria-pressed")).toBe("true");
+  const input = screen.getByRole("textbox", { name: "writing_input" });
+  fireEvent.change(input, { target: { value: "渡口" } });
+  fireEvent.click(button("writing_more"));
+  fireEvent.click(button("writing_full"));
+  expect(
+    button("writing_full · writing_more").getAttribute("aria-pressed"),
+  ).toBe("true");
+  expect(button("writing_write").getAttribute("aria-pressed")).toBe("false");
+  expect(screen.getByText("writing_helpFull")).toBeTruthy();
+  fireEvent.click(button("writing_write"));
+  expect(button("writing_more").getAttribute("aria-pressed")).toBe("false");
+  expect(screen.getByDisplayValue("渡口")).toBeTruthy();
+});
 describe("AskVaultPanel 来源定位视图", () => {
   it.each(["keyword", "semantic"] as const)(
     "未配置生成模型时仍可进行 %s 检索并定位来源",

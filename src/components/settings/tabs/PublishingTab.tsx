@@ -110,7 +110,14 @@ export const PublishingTab: React.FC<
   };
 
   const renderSimpleBlogPanel = () => (
-    <div>
+    <div className="rounded-2xl border border-gray-200/70 bg-white/70 px-4 py-4 dark:border-white/10 dark:bg-white/[0.03]">
+      <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
+        {t("settings_simpleBlogSectionTitle")}
+      </h4>
+      <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
+        {t("settings_simpleBlogSectionDesc")}
+      </p>
+
       <div className="mt-4 space-y-4">
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -127,13 +134,15 @@ export const PublishingTab: React.FC<
               }
             }}
             placeholder={t("settings_blogRepoUrlPlaceholder")}
-            className={`w-full rounded-xl border px-3 py-2 text-sm transition-all focus:border-accent-DEFAULT focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 bg-white dark:bg-white/5 ${
+            className={`w-full rounded-xl border px-3 py-2 text-sm transition-all focus:outline-none bg-white dark:bg-white/5 ${
               isValidOrEmptyBlogRepoUrl(settings.blogRepoUrl)
                 ? "border-gray-200 dark:border-white/10"
                 : "border-red-500 dark:border-red-500"
             }`}
           />
-
+          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+            {t("settings_blogRepoUrlDesc")}
+          </p>
           {settings.blogRepoUrl &&
             !isValidOrEmptyBlogRepoUrl(settings.blogRepoUrl) && (
               <p className="mt-1.5 flex items-center gap-1 text-xs text-red-500">
@@ -167,7 +176,7 @@ export const PublishingTab: React.FC<
               placeholder="github_pat_xxx..."
               autoComplete="off"
               spellCheck={false}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 pr-10 text-sm font-mono transition-all focus:border-accent-DEFAULT focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 dark:border-white/10 dark:bg-white/5"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 pr-10 text-sm font-mono transition-all focus:outline-none dark:border-white/10 dark:bg-white/5"
             />
             <button
               type="button"
@@ -209,7 +218,12 @@ export const PublishingTab: React.FC<
               )}
             </button>
           </div>
-
+          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+            {t("settings_githubTokenDesc")}
+          </p>
+          <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+            {t("settings_githubTokenPermission")}
+          </p>
           {renderSecureSaveState("blogGithubToken")}
         </div>
 
@@ -228,13 +242,15 @@ export const PublishingTab: React.FC<
               }
             }}
             placeholder={t("settings_blogSiteUrlPlaceholder")}
-            className={`w-full rounded-xl border px-3 py-2 text-sm transition-all focus:border-accent-DEFAULT focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 bg-white dark:bg-white/5 ${
+            className={`w-full rounded-xl border px-3 py-2 text-sm transition-all focus:outline-none bg-white dark:bg-white/5 ${
               isValidOrEmptyBlogSiteUrl(settings.blogSiteUrl)
                 ? "border-gray-200 dark:border-white/10"
                 : "border-red-500 dark:border-red-500"
             }`}
           />
-
+          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+            {t("settings_blogSiteUrlDesc")}
+          </p>
           {settings.blogSiteUrl &&
             !isValidOrEmptyBlogSiteUrl(settings.blogSiteUrl) && (
               <p className="mt-1.5 flex items-center gap-1 text-xs text-red-500">
@@ -294,13 +310,23 @@ export const PublishingTab: React.FC<
               </p>
             ) : null}
           </div>
+          <p className="text-xs leading-5 text-gray-500 dark:text-gray-400">
+            {t("publishCheck_readOnlyHint")}
+          </p>
         </div>
       </div>
     </div>
   );
 
   const renderWechatPanel = () => (
-    <div>
+    <div className="rounded-2xl border border-gray-200/70 bg-white/70 px-4 py-4 dark:border-white/10 dark:bg-white/[0.03]">
+      <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
+        {t("settings_wechatSectionTitle")}
+      </h4>
+      <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
+        {t("settings_wechatSectionDesc")}
+      </p>
+
       <div className="mt-4 space-y-4">
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -313,8 +339,11 @@ export const PublishingTab: React.FC<
             placeholder={t("settings_wechatAppIdPlaceholder")}
             autoComplete="off"
             spellCheck={false}
-            className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm font-mono transition-all focus:border-accent-DEFAULT focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 dark:border-white/10 dark:bg-white/5"
+            className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm font-mono transition-all focus:outline-none dark:border-white/10 dark:bg-white/5"
           />
+          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+            {t("settings_wechatAppIdDesc")}
+          </p>
         </div>
 
         <div>
@@ -331,7 +360,7 @@ export const PublishingTab: React.FC<
               placeholder={t("settings_wechatAppSecretPlaceholder")}
               autoComplete="off"
               spellCheck={false}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 pr-10 text-sm font-mono transition-all focus:border-accent-DEFAULT focus:outline-none focus:ring-2 focus:ring-accent-DEFAULT/20 dark:border-white/10 dark:bg-white/5"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 pr-10 text-sm font-mono transition-all focus:outline-none dark:border-white/10 dark:bg-white/5"
             />
             <button
               type="button"
@@ -373,7 +402,12 @@ export const PublishingTab: React.FC<
               )}
             </button>
           </div>
-
+          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+            {t("settings_wechatAppSecretDesc")}
+          </p>
+          <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+            {t("settings_wechatAppSecretHint")}
+          </p>
           {renderSecureSaveState("wechatAppSecret")}
         </div>
 
@@ -410,9 +444,17 @@ export const PublishingTab: React.FC<
               </p>
             ) : null}
           </div>
+          <p className="text-xs leading-5 text-gray-500 dark:text-gray-400">
+            {t("publishCheck_wechatHint")}
+          </p>
         </div>
 
         {desktop && <WechatAccounts primary={settings.wechatAppId.trim()} />}
+        <div className="rounded-2xl border border-gray-200/70 bg-gray-50/80 px-4 py-3 text-xs leading-6 text-gray-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-300">
+          <p>{t("settings_wechatGuide1")}</p>
+          <p className="mt-2">{t("settings_wechatGuide2")}</p>
+          <p className="mt-2">{t("settings_wechatGuide3")}</p>
+        </div>
       </div>
     </div>
   );

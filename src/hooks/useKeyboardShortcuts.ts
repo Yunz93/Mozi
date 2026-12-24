@@ -170,13 +170,7 @@ function useShortcutListener(
 
   return useCallback(
     (event: KeyboardEvent) => {
-      if (
-        isShortcutCaptureActive() ||
-        (event.target as HTMLElement | null)?.closest?.(
-          "dialog.feature-guide[open]",
-        )
-      )
-        return;
+      if (isShortcutCaptureActive()) return;
 
       const shortcutEntries = createShortcutMap(settings.shortcuts, {
         save: saveHandler ?? options.onSave,

@@ -1,4 +1,3 @@
-import { GuideButton } from "../FeatureGuide";
 import React, {
   useCallback,
   useEffect,
@@ -328,7 +327,6 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
 
   return (
     <Dialog
-      headerAction={<GuideButton compact topic="general" />}
       isOpen={isOpen}
       onClose={handleClose}
       title={t("wechatDraftDialog_title")}
@@ -350,7 +348,7 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
             )}
             {defaults?.existingDraftMediaId && (
               <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/80 px-3 py-2 text-xs leading-5 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200">
-                {t("guide_draftUpdate")}
+                {t("wechatDraftDialog_updateHint")}
               </div>
             )}
 
@@ -421,6 +419,9 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
                   <div className="text-sm font-semibold text-gray-900 dark:text-white">
                     {t("wechatDraftDialog_coverLabel")}
                   </div>
+                  <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
+                    {t("wechatDraftDialog_coverDesc")}
+                  </p>
                 </div>
                 <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
                   <input
@@ -465,6 +466,9 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
               <div className="text-sm font-semibold text-gray-900 dark:text-white">
                 {t("wechatDraftDialog_previewTitle")}
               </div>
+              <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
+                {t("wechatDraftDialog_previewHint")}
+              </p>
             </div>
             <div className="wechat-phone-frame" aria-busy={previewLoading}>
               {previewLoading && !previewHtml ? (
@@ -498,13 +502,16 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
         </div>
 
         <div className="wechat-draft-footer mt-2 flex shrink-0 flex-col items-end gap-1.5 border-t border-gray-200/50 pt-2 dark:border-white/10">
-          {unresolvedImages.length > 0 ? (
-            <div className="wechat-draft-tips w-full text-left">
+          <div className="wechat-draft-tips w-full text-left">
+            <p className="text-[11px] leading-4 text-gray-500 dark:text-gray-400">
+              {t("wechatDraftDialog_desc")} {t("wechatDraftDialog_ipHint")}
+            </p>
+            {unresolvedImages.length > 0 ? (
               <p className="mt-1 text-[11px] leading-4 text-amber-700 dark:text-amber-200">
                 {t("wechatDraftDialog_unresolvedImages")}
               </p>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
           {!coverImagePath.trim() ? (
             <p className="w-full text-right text-xs leading-5 text-amber-700 dark:text-amber-200">
               {t("wechatDraftDialog_coverRequired")}

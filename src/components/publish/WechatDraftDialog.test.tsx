@@ -286,7 +286,7 @@ describe("WechatDraftDialog", () => {
     },
   );
 
-  it("opens publishing instructions from the guide without cluttering the form", async () => {
+  it("keeps helper tips below the form fields", async () => {
     render(
       <WechatDraftDialog
         isOpen
@@ -297,16 +297,17 @@ describe("WechatDraftDialog", () => {
       />,
     );
 
-    await screen.findByText("标题");
-    expect(screen.queryByText(/IP 白名单/)).toBeNull();
-    expect(document.querySelector(".wechat-draft-tips")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "功能说明" }));
-    const guide = screen.getByRole("dialog", { name: "功能说明" });
-    expect(guide.textContent).toContain("IP 白名单");
-    expect(guide.textContent).toContain("默认使用正文首图");
-    fireEvent.keyDown(guide, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "功能说明" })).toBeNull();
-    expect(screen.getByDisplayValue("草稿标题")).toBeTruthy();
+    const title = await screen.findByText("标题");
+    const tips = document.querySelector(".wechat-draft-tips");
+    expect(tips).toBeTruthy();
+    expect(tips?.textContent).toContain("IP 不在白名单");
+    expect(tips?.textContent).not.toContain("将上传");
+    expect(tips?.textContent).not.toContain("张正文图片");
+    expect(tips?.querySelector("ul")).toBeNull();
+    expect(
+      title.compareDocumentPosition(tips as Node) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("does not list unresolved image paths in the helper tips", async () => {
@@ -412,7 +413,7 @@ describe("WechatDraftDialog", () => {
     expect(document.querySelector(".wechat-phone-preview img")).toBeNull();
   });
 
-  it("keeps field focus borders inside the form scrollport", () => {
+  it("keeps the neutral field border while typing", () => {
     render(
       <WechatDraftDialog
         isOpen
@@ -433,8 +434,13 @@ describe("WechatDraftDialog", () => {
       "utf8",
     );
     expect(css).toMatch(/\.wechat-draft-form\s*\{[^}]*padding:\s*0\.25rem/);
-    expect(css).toMatch(
-      /\.wechat-draft-field:focus\s*\{[^}]*box-shadow:\s*inset/,
+    expect(css).not.toMatch(
+      /\.wechat-draft-field:focus\s*\{[^}]*(?:box-shadow|border-color):/,
+    );
+    expect(
+      readFileSync(resolve(process.cwd(), "src/styles/workspace.css"), "utf8"),
+    ).toMatch(
+      /\.workspace-dialog\s+:is\([^{}]*textarea[^{}]*\):focus,[^{]*\{[^}]*caret-color:/,
     );
   });
 

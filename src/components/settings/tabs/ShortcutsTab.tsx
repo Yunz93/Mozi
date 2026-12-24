@@ -17,6 +17,7 @@ type ShortcutGroupId = "workspace" | "editing" | "search" | "panels";
 interface ShortcutItemConfig {
   id: string;
   label: string;
+  description: string;
   editable?: boolean;
   settingKey?: keyof AppSettings["shortcuts"];
   shortcuts?: string[];
@@ -25,6 +26,7 @@ interface ShortcutItemConfig {
 interface ShortcutGroupConfig {
   id: ShortcutGroupId;
   label: string;
+  description: string;
   items: ShortcutItemConfig[];
 }
 
@@ -35,69 +37,81 @@ function getShortcutGroups(
     {
       id: "workspace",
       label: t("settings_workspace"),
+      description: t("settings_workspaceDesc"),
       items: [
         {
           id: "save",
           label: t("settings_saveFile"),
+          description: t("settings_saveFileDesc"),
           editable: true,
           settingKey: "save",
         },
         {
           id: "toggleView",
           label: t("settings_toggleView"),
+          description: t("settings_toggleViewDesc"),
           editable: true,
           settingKey: "toggleView",
         },
         {
           id: "toggleOutline",
           label: t("settings_toggleOutline"),
+          description: t("settings_toggleOutlineDesc"),
           editable: true,
           settingKey: "toggleOutline",
         },
         {
           id: "toggleSidebar",
           label: t("settings_toggleSidebar"),
+          description: t("settings_toggleSidebarDesc"),
           editable: true,
           settingKey: "toggleSidebar",
         },
         {
           id: "openKnowledgeBase",
           label: t("settings_openKnowledgeBase"),
+          description: t("settings_openKnowledgeBaseDesc"),
           editable: true,
           settingKey: "openKnowledgeBase",
         },
         {
           id: "locateCurrentFile",
           label: t("settings_locateCurrentFile"),
+          description: t("settings_locateCurrentFileDesc"),
           editable: true,
           settingKey: "locateCurrentFile",
         },
         {
           id: "openSettings",
           label: t("settings_openSettings"),
+          description: t("settings_openSettingsDesc"),
           editable: true,
           settingKey: "settings",
         },
         {
           id: "toggleTheme",
           label: t("settings_toggleTheme"),
+          description: t("settings_toggleThemeDesc"),
           editable: true,
           settingKey: "toggleTheme",
         },
         {
           id: "zoomUiIn",
           label: t("settings_zoomUiIn"),
+          description: t("settings_zoomUiInDesc"),
           shortcuts: ["Cmd+=", "Cmd+Shift+="],
         },
         {
           id: "zoomUiOut",
           label: t("settings_zoomUiOut"),
+          description: t("settings_zoomUiOutDesc"),
           // One chord is enough: Cmd/Ctrl are normalized for display.
           shortcuts: ["Cmd+-"],
         },
         {
           id: "zoomUiReset",
           label: t("settings_zoomUiReset"),
+          description: t("settings_zoomUiResetDesc"),
           shortcuts: ["Cmd+Shift+0"],
         },
       ],
@@ -105,45 +119,53 @@ function getShortcutGroups(
     {
       id: "editing",
       label: t("settings_editing"),
+      description: t("settings_editingDesc"),
       items: [
         {
           id: "newNote",
           label: t("settings_newNote"),
+          description: t("settings_newNoteDesc"),
           editable: true,
           settingKey: "newNote",
         },
         {
           id: "newFolder",
           label: t("settings_newFolder"),
+          description: t("settings_newFolderDesc"),
           editable: true,
           settingKey: "newFolder",
         },
         {
           id: "newWindow",
           label: t("settings_newWindow"),
+          description: t("settings_newWindowDesc"),
           editable: true,
           settingKey: "newWindow",
         },
         {
           id: "closeTab",
           label: t("settings_closeTab"),
+          description: t("settings_closeTabDesc"),
           editable: true,
           settingKey: "closeTab",
         },
         {
           id: "aiAnalyze",
           label: t("settings_aiEnhance"),
+          description: t("settings_aiEnhanceDesc"),
           editable: true,
           settingKey: "aiAnalyze",
         },
         {
           id: "undo",
           label: t("settings_undo"),
+          description: t("settings_undoDesc"),
           shortcuts: ["Ctrl+Z"],
         },
         {
           id: "redo",
           label: t("settings_redo"),
+          description: t("settings_redoDesc"),
           shortcuts: ["Ctrl+Shift+Z"],
         },
       ],
@@ -151,33 +173,39 @@ function getShortcutGroups(
     {
       id: "search",
       label: t("settings_search"),
+      description: t("settings_searchDesc"),
       items: [
         {
           id: "search",
           label: t("settings_openSearch"),
+          description: t("settings_openSearchDesc"),
           editable: true,
           settingKey: "search",
         },
         {
           id: "commandPalette",
           label: t("settings_commandPalette"),
+          description: t("settings_commandPaletteDesc"),
           editable: true,
           settingKey: "commandPalette",
         },
         {
           id: "sidebarSearch",
           label: t("settings_sidebarSearch"),
+          description: t("settings_sidebarSearchDesc"),
           editable: true,
           settingKey: "sidebarSearch",
         },
         {
           id: "nextMatch",
           label: t("settings_nextMatch"),
+          description: t("settings_nextMatchDesc"),
           shortcuts: ["Enter"],
         },
         {
           id: "previousMatch",
           label: t("settings_previousMatch"),
+          description: t("settings_previousMatchDesc"),
           shortcuts: ["Shift+Enter"],
         },
       ],
@@ -185,21 +213,25 @@ function getShortcutGroups(
     {
       id: "panels",
       label: t("settings_panelsAndDialogs"),
+      description: t("settings_panelsAndDialogsDesc"),
       items: [
         {
           id: "closePanel",
           label: t("settings_closeActivePanel"),
+          description: t("settings_closeActivePanelDesc"),
           shortcuts: ["Escape"],
         },
         {
           id: "exportPdf",
           label: t("settings_exportPdf"),
+          description: t("settings_exportPdfDesc"),
           editable: true,
           settingKey: "exportPdf",
         },
         {
           id: "cleanupUnusedAttachments",
           label: t("settings_cleanupUnusedAttachments"),
+          description: t("settings_cleanupUnusedAttachmentsDesc"),
           shortcuts: ["Cmd+Shift+-"],
         },
       ],
@@ -334,6 +366,9 @@ export const ShortcutsTab: React.FC<SettingsTabProps> = ({
         <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
           {t("settings_shortcutsTitle")}
         </h3>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mb-5">
+          {t("settings_shortcutsIntro")}
+        </p>
 
         <div className="space-y-3">
           {shortcutGroups.map((group) => {
@@ -354,7 +389,13 @@ export const ShortcutsTab: React.FC<SettingsTabProps> = ({
                       <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
                         {group.label}
                       </h4>
+                      <span className="inline-flex items-center rounded-full bg-white/80 dark:bg-white/10 px-2 py-0.5 text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                        {group.items.length}
+                      </span>
                     </div>
+                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      {group.description}
+                    </p>
                   </div>
                   <svg
                     className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${isExpanded ? "rotate-90" : ""}`}
@@ -368,8 +409,8 @@ export const ShortcutsTab: React.FC<SettingsTabProps> = ({
                 </button>
 
                 {isExpanded && (
-                  <div className="border-t border-gray-200/70 dark:border-white/10 px-4 py-1">
-                    <div className="divide-y divide-[var(--workspace-divider)]">
+                  <div className="border-t border-gray-200/70 dark:border-white/10 px-4 py-3">
+                    <div className="space-y-2.5">
                       {group.items.map((item) => {
                         const editableValue = item.settingKey
                           ? settings.shortcuts[item.settingKey]
@@ -384,11 +425,24 @@ export const ShortcutsTab: React.FC<SettingsTabProps> = ({
                         return (
                           <div
                             key={item.id}
-                            className="flex items-center justify-between gap-4 py-2"
+                            className="flex items-start justify-between gap-4 rounded-xl bg-white/85 dark:bg-black/20 px-3 py-3 border border-gray-100 dark:border-white/5"
                           >
-                            <span className="text-sm font-medium">
-                              {item.label}
-                            </span>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium text-gray-800 dark:text-gray-100">
+                                  {item.label}
+                                </span>
+                                {item.editable && (
+                                  <span className="inline-flex items-center rounded-md bg-gray-100 dark:bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                    {t("settings_shortcutRecordHint")}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
+                                {item.description}
+                              </p>
+                            </div>
+
                             {item.editable && item.settingKey ? (
                               <div className="flex shrink-0 flex-col items-end gap-1">
                                 <button

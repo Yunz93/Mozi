@@ -93,8 +93,11 @@ export const IndexTab: React.FC<IndexTabProps> = ({
     <div className="space-y-6">
       <div>
         <h3 className="text-base font-semibold text-gray-900 dark:text-white">
-          {t("writing_search")}
+          {t("index_title")}
         </h3>
+        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          {t("index_desc")} {t("index_writingHint")}
+        </p>
       </div>
 
       <div className="rounded-xl border border-gray-200/70 dark:border-white/10 p-4 space-y-2 text-sm text-gray-600 dark:text-gray-300">
@@ -177,7 +180,9 @@ export const IndexTab: React.FC<IndexTabProps> = ({
         <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
           {t("index_excludeTitle")}
         </h4>
-
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          {t("index_excludeDesc")}
+        </p>
         <textarea
           className="mt-1 w-full min-h-[6rem] rounded-xl border border-gray-200 bg-white px-3 py-2 font-mono text-xs dark:border-white/10 dark:bg-black/20"
           value={(
@@ -190,13 +195,18 @@ export const IndexTab: React.FC<IndexTabProps> = ({
           }
           spellCheck={false}
         />
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          {t("index_excludeHint")}
+        </p>
       </div>
 
       <div className="space-y-3">
         <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
           {t("index_embeddingTitle")}
         </h4>
-
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          {t("index_embeddingDesc")}
+        </p>
         <label className="block text-sm">
           <span className="mb-1 block text-gray-600 dark:text-gray-300">
             {t("index_embeddingProvider")}
@@ -276,7 +286,9 @@ export const IndexTab: React.FC<IndexTabProps> = ({
                 }}
               />
             </label>
-
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {t("index_embeddingHubHint")}
+            </p>
             {builtinStatus.phase === "loading" ? (
               <div className="h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-white/10">
                 <div
@@ -290,7 +302,9 @@ export const IndexTab: React.FC<IndexTabProps> = ({
             {builtinStatus.error ? (
               <p className="text-rose-500 text-xs">{builtinStatus.error}</p>
             ) : null}
-
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {t("index_embeddingBuiltinHint")}
+            </p>
             <label className="block text-sm">
               <span className="mb-1 block text-gray-600 dark:text-gray-300">
                 {t("index_embeddingConsentLabel")}
@@ -320,7 +334,9 @@ export const IndexTab: React.FC<IndexTabProps> = ({
                 }
               />
             </label>
-
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {t("index_embeddingConsentHint")}
+            </p>
             <button
               type="button"
               onClick={() =>
@@ -435,6 +451,20 @@ export const IndexTab: React.FC<IndexTabProps> = ({
             }
           />
         </label>
+
+        <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+          <input
+            type="checkbox"
+            checked={settings.privacyMode === true}
+            onChange={(event) =>
+              onUpdateSettings({ privacyMode: event.target.checked })
+            }
+          />
+          {t("index_privacyMode")}
+        </label>
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          {t("index_privacyModeDesc")} {t("pref_privacyNote")}
+        </p>
       </div>
 
       <button

@@ -51,6 +51,7 @@ export const UpdatesTab: React.FC<SettingsTabProps> = ({
   const { t, language } = useI18n();
   const showNotification = useAppStore((state) => state.showNotification);
   const isDesktop = isTauriEnvironment();
+  const isLinux = useMemo(() => isLinuxPlatform(), []);
   const isMac = useMemo(() => isMacOSPlatform(), []);
   const canUpdateInApp = isInAppUpdaterSupported();
   const acceptBetaUpdates = settings.acceptBetaUpdates === true;
@@ -249,6 +250,9 @@ export const UpdatesTab: React.FC<SettingsTabProps> = ({
         <summary className="cursor-pointer font-semibold">
           {t("pref_diag")}
         </summary>
+        <p className="my-2 text-xs text-gray-500 dark:text-gray-400">
+          {t("pref_desc")}
+        </p>
 
         <pre className="whitespace-pre-wrap rounded-lg bg-[var(--workspace-canvas)] p-3">
           {diagnostic}
@@ -316,7 +320,7 @@ export const UpdatesTab: React.FC<SettingsTabProps> = ({
                 </div>
               </div>
 
-              <label className="mt-6 flex items-start gap-3">
+              <label className="mt-6 flex items-start gap-3 rounded-2xl border border-gray-200/70 bg-white/80 px-4 py-4 dark:border-white/10 dark:bg-black/10">
                 <input
                   type="checkbox"
                   checked={settings.autoCheckForUpdates}
@@ -331,10 +335,13 @@ export const UpdatesTab: React.FC<SettingsTabProps> = ({
                   <p className="text-sm font-medium text-gray-900 dark:text-white">
                     {t("settings_updatesAutoCheck")}
                   </p>
+                  <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
+                    {t("settings_updatesAutoCheckDesc")}
+                  </p>
                 </div>
               </label>
 
-              <label className="mt-3 flex items-start gap-3">
+              <label className="mt-3 flex items-start gap-3 rounded-2xl border border-gray-200/70 bg-white/80 px-4 py-4 dark:border-white/10 dark:bg-black/10">
                 <input
                   type="checkbox"
                   checked={acceptBetaUpdates}
@@ -351,7 +358,7 @@ export const UpdatesTab: React.FC<SettingsTabProps> = ({
                     {t("settings_updatesAcceptBeta")}
                   </p>
                   <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
-                    {t("guide_betaNotice")}
+                    {t("settings_updatesAcceptBetaDesc")}
                   </p>
                 </div>
               </label>
@@ -484,8 +491,22 @@ export const UpdatesTab: React.FC<SettingsTabProps> = ({
               </div>
             )}
 
-            <div className="text-sm">
+            <div className="rounded-3xl border border-gray-200/70 bg-gray-50/80 px-6 py-5 text-sm leading-7 text-gray-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-300">
               <p>
+                {isMac
+                  ? t("settings_updatesMacGuide1")
+                  : isLinux
+                    ? t("settings_updatesLinuxGuide1")
+                    : t("settings_updatesGuide1")}
+              </p>
+              <p className="mt-2">
+                {isMac
+                  ? t("settings_updatesMacGuide2")
+                  : isLinux
+                    ? t("settings_updatesLinuxGuide2")
+                    : t("settings_updatesGuide2")}
+              </p>
+              <p className="mt-4">
                 <a
                   href={RELEASES_PAGE_URL}
                   onClick={(event) => {

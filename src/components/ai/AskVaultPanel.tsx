@@ -1,4 +1,3 @@
-import { GuideButton } from "../FeatureGuide";
 import {
   useCallback,
   useEffect,
@@ -370,10 +369,11 @@ export const AskVaultPanel: React.FC<AskVaultPanelProps> = ({
         aria-orientation="vertical"
         onMouseDown={handleResizeStart}
       />
-      <header className="xz-row xw-header">
+      <header className="xw-header">
         {historyOpen ? (
           <>
             <button
+              title={t("xz_back")}
               aria-label={t("xz_back")}
               onClick={() => {
                 setHistoryOpen(false);
@@ -385,32 +385,26 @@ export const AskVaultPanel: React.FC<AskVaultPanelProps> = ({
           </>
         ) : (
           <>
-            <button
-              className="xw-tab"
-              aria-pressed={!writing}
-              onClick={() => setWriting(false)}
-            >
-              {t("writing_ask")}
-            </button>
-            {analyze && (
+            <div className="xw-tabs">
               <button
                 className="xw-tab"
-                aria-pressed={writing}
-                onClick={() => setWriting(true)}
+                aria-pressed={!writing}
+                onClick={() => setWriting(false)}
               >
-                {t("writing_tab")}
+                {t("writing_ask")}
               </button>
-            )}
-            <span className="flex-1" />
-            {!writing && (
-              <>
+              {analyze && (
                 <button
-                  title={t("askVault_history")}
-                  aria-label={t("askVault_history")}
-                  onClick={() => setHistoryOpen(true)}
+                  className="xw-tab"
+                  aria-pressed={writing}
+                  onClick={() => setWriting(true)}
                 >
-                  <History size={16} />
+                  {t("writing_tab")}
                 </button>
+              )}
+            </div>
+            {!writing && (
+              <div className="xw-tools">
                 <button
                   aria-label={t("xz_new")}
                   title={t("xz_new")}
@@ -418,9 +412,15 @@ export const AskVaultPanel: React.FC<AskVaultPanelProps> = ({
                 >
                   <Plus size={17} />
                 </button>
-              </>
+                <button
+                  title={t("askVault_history")}
+                  aria-label={t("askVault_history")}
+                  onClick={() => setHistoryOpen(true)}
+                >
+                  <History size={16} />
+                </button>
+              </div>
             )}
-            <GuideButton compact topic="assistant" />
           </>
         )}
         <button
@@ -516,6 +516,9 @@ export const AskVaultPanel: React.FC<AskVaultPanelProps> = ({
             !q.blocked && (
               <div className="xz-empty">
                 <Lightbulb size={26} strokeWidth={1.5} />
+                <p className="xw-hint">
+                  {t(q.aiReady ? "writing_helpAsk" : "writing_helpLookup")}
+                </p>
 
                 <button
                   onClick={() => {
@@ -557,7 +560,11 @@ export const AskVaultPanel: React.FC<AskVaultPanelProps> = ({
         </div>
         <footer hidden={historyOpen}>
           {previous && !generating && (
-            <button className="xz-follow" onClick={() => setIndependent(true)}>
+            <button
+              className="xz-follow"
+              title={t("askVault_followUpHint")}
+              onClick={() => setIndependent(true)}
+            >
               {t("xz_previous", { question: previous })}
               <X size={13} />
             </button>
@@ -675,7 +682,7 @@ export const AskVaultPanel: React.FC<AskVaultPanelProps> = ({
           <div className="xz-notice">
             {q.remote && (
               <div title={t("askVault_embeddingNotice")}>
-                {t("xz_remote", {
+                {t("xz_remoteHint", {
                   host: hostName(settings.embeddingApiBaseUrl),
                 })}
               </div>

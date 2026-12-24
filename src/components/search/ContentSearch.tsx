@@ -389,7 +389,7 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder={t("search_searchPlaceholder")}
-              className="w-full pl-3 pr-24 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+              className="w-full pl-3 pr-24 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 workspace-text-input outline-none"
             />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
               <button
@@ -511,7 +511,7 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
               value={replaceText}
               onChange={(e) => setReplaceText(e.target.value)}
               placeholder={t("search_replacePlaceholder")}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 workspace-text-input outline-none"
             />
             <div className="flex items-center gap-2">
               <button

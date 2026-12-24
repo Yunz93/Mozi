@@ -1,4 +1,3 @@
-import { GuideButton } from "../FeatureGuide";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { Copy, Download, Settings2 } from "lucide-react";
 import { Dialog } from "../ui/Dialog";
@@ -224,7 +223,6 @@ function DeliveryCenter({
   }
   return (
     <Dialog
-      headerAction={<GuideButton compact topic="general" />}
       isOpen
       onClose={onClose}
       title={t("publish_targetTitle")}
@@ -349,7 +347,7 @@ function DeliveryCenter({
               </select>
             </label>
           )}
-          {blog && <p>{t("guide_publish")}</p>}
+          <p>{t(blog ? "delivery_blogHint" : "delivery_hint")}</p>
           {!connected && <p>{t("delivery_noAccount")}</p>}
           <div className="delivery-row">
             {connected && (
