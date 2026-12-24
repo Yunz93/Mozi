@@ -76,6 +76,26 @@ describe("renderMarkdown", () => {
     expect(html).not.toMatch(/<p>\s*<\/p>/);
   });
 
+  it.each(["- 记录", "1. 有序项", "- [ ] 待办"])(
+    "保留 %s 之后和下一块之间的源码空行",
+    (item) => {
+      const source = [item, "", "", "> 引用"].join("\n");
+      const html = renderMarkdown(source);
+      expect(html.match(/preview-source-blank-line/g)).toHaveLength(2);
+      expect(html).toMatch(
+        /<\/(?:ol|ul)>\s*<div class="preview-source-blank-line"/,
+      );
+      expect(
+        renderMarkdown(source, { preserveSourceBlankLines: false }),
+      ).not.toContain("preview-source-blank-line");
+    },
+  );
+
+  it("列表内的空行不会在列表外重复显示", () => {
+    const html = renderMarkdown("- 甲\n\n- 乙\n\n段落");
+    expect(html.match(/preview-source-blank-line/g)).toHaveLength(1);
+  });
+
   it("renders wiki embed size attributes from pipe syntax", () => {
     const html = renderMarkdown("![[resources/test.pg|300]]");
     expect(html).toContain('data-wiki-embed="true"');

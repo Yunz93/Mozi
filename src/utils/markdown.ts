@@ -395,7 +395,7 @@ const markdownCache = new LRUCache<string, { source: string; html: string }>(
   30,
 );
 const MAX_CACHEABLE_LENGTH = 100000; // Don't cache very large documents
-const MARKDOWN_RENDERER_CACHE_VERSION = 10;
+const MARKDOWN_RENDERER_CACHE_VERSION = 11;
 const PREVIEW_BLANK_LINE_HTML =
   '<div class="preview-source-blank-line"></div>\n';
 
@@ -712,6 +712,18 @@ function preservePreviewSourceBlankLines(
         }
       }
       previousTopLevelEndLine = endLine;
+      // markdown-it 的列表范围包含末尾空行。只退回尾部空行，保留列表内部的松散项。
+      if (
+        token.type === "bullet_list_open" ||
+        token.type === "ordered_list_open"
+      ) {
+        while (
+          previousTopLevelEndLine > startLine &&
+          lines[previousTopLevelEndLine - 1]?.trim() === ""
+        ) {
+          previousTopLevelEndLine--;
+        }
+      }
     }
 
     nextTokens.push(token);

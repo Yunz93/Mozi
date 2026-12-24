@@ -24,6 +24,41 @@ describe("live preview / reading visual parity", () => {
     return declarations;
   }
 
+  it("紧凑模式下编辑器与阅读正文共用行高，标记和正文同时缩进", () => {
+    const styles = sharedStyles(
+      '.editor-pane-layout[data-live-preview="true"][data-density="compact"]',
+      ".preview-pane-document-compact.markdown-body",
+    );
+    expect(styles["--preview-line-height"]).toBe("1.85");
+    expect(editorCss).toMatch(
+      /\.cm-content\s*\{[^}]*line-height:\s*var\(--preview-line-height,/,
+    );
+    expect(editorCss).toMatch(
+      /\.cm-live-preview-list-line\s*\{[^}]*--mp-live-list-step:\s*calc\(2\.35rem \+ 1px\)/,
+    );
+    expect(editorCss).toMatch(
+      /\.cm-live-preview-list-line\s+\.mp-tok-muted\s*\{[^}]*color:\s*var\(--mp-doc-text\)/,
+    );
+  });
+
+  it.each([
+    ["image", "attachment-image", "border-radius"],
+    ["video video", "attachment-video", "max-height"],
+    ["note-embed", "note-embed", "background"],
+    ["note-embed-title", "note-embed-title", "font-weight"],
+    [
+      "note-embed-body.markdown-body",
+      "note-embed-body.markdown-body",
+      "line-height",
+    ],
+  ])("%s 两种模式使用同一套显示规则", (live, reading, prop) => {
+    const styles = sharedStyles(
+      `.editor-pane-layout[data-live-preview="true"] .cm-live-preview-${live}`,
+      `.preview-pane-document.markdown-body .preview-${reading}`,
+    );
+    expect(styles[prop]).toBeTruthy();
+  });
+
   it("两种模式共用草绿色待办框和勾号", () => {
     const live = ".cm-live-preview-task";
     const reading =
@@ -43,6 +78,16 @@ describe("live preview / reading visual parity", () => {
       "background-color": "var(--task-green)",
       "background-image": expect.stringContaining("image/svg+xml"),
     });
+  });
+
+  it("待办文本与续行按复选框字号缩进，放大字号时仍有间距", () => {
+    const reading = preview.toString();
+    expect(reading).toMatch(
+      /\.task-list-item\s*\{[^}]*padding-left:\s*max\(0px, calc\(1\.5em - 1\.18rem\)\)/,
+    );
+    expect(editorCss).toMatch(
+      /:has\(\.cm-live-preview-task\)\s*\{[^}]*calc\(0\.82rem \+ 1\.5em\)/,
+    );
   });
 
   it("表格共用正文行高、单元格间距和表头、隔行及悬停底色", () => {

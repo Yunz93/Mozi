@@ -225,6 +225,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
 
     // Pane layout state
     const [paneWidth, setPaneWidth] = useState(0);
+    const [liveGutter, setLiveGutter] = useState(0);
     const uiFontScale = getUiFontScale(settings.uiFontSize);
     const scaledEditorFontSize = getScaledEditorFontSize(
       settings.fontSize,
@@ -237,10 +238,10 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
     const layoutMetrics = useMemo(
       () =>
         scalePaneLayoutMetrics(
-          getPaneLayoutMetrics(paneWidth, density),
+          getPaneLayoutMetrics(paneWidth - liveGutter, density),
           uiFontScale,
         ),
-      [paneWidth, density, uiFontScale],
+      [paneWidth, liveGutter, density, uiFontScale],
     );
     const [selectionMenu, setSelectionMenu] = useState<{
       x: number;
@@ -732,6 +733,12 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
       if (!layout) return;
 
       const throttledSetPaneWidth = throttle(setPaneWidth, 16);
+      // 阅读模式在正文外预留滚动条，Live 在正文内。按实际占宽换算，兼容浮动滚动条。
+      const scroller = liveWidgetsOn ? codeMirror.view?.scrollDOM : null;
+      const measureGutter = () =>
+        setLiveGutter(
+          scroller ? scroller.offsetWidth - scroller.clientWidth : 0,
+        );
 
       const updatePaneWidth = () => {
         const nextWidth = layout.getBoundingClientRect().width;
@@ -741,16 +748,18 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
       };
 
       updatePaneWidth();
+      measureGutter();
 
       const resizeObserver = new ResizeObserver((entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        throttledSetPaneWidth(entry.contentRect.width);
+        const entry = entries.find((item) => item.target === layout);
+        if (entry) throttledSetPaneWidth(entry.contentRect.width);
+        measureGutter();
       });
 
       resizeObserver.observe(layout);
+      if (scroller) resizeObserver.observe(scroller);
       return () => resizeObserver.disconnect();
-    }, [activeTabId]);
+    }, [activeTabId, liveWidgetsOn, codeMirror.view]);
 
     // Layout style
     const layoutStyle = useMemo(
@@ -758,9 +767,9 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
         ({
           "--pane-backdrop-px": `${layoutMetrics.backdropPaddingX}px`,
           "--pane-backdrop-py": `${layoutMetrics.backdropPaddingY}px`,
-          "--pane-frame-max-width": `${layoutMetrics.frameMaxWidth}px`,
+          "--pane-frame-max-width": `${layoutMetrics.frameMaxWidth + liveGutter}px`,
           "--pane-sheet-max-width": settings.readableLineLength
-            ? `${layoutMetrics.sheetMaxWidth}px`
+            ? `${layoutMetrics.sheetMaxWidth + liveGutter}px`
             : "100%",
           "--pane-sheet-radius": `${layoutMetrics.sheetRadius}px`,
           "--pane-content-px": `${layoutMetrics.contentPaddingX}px`,
@@ -783,6 +792,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
         }) as React.CSSProperties,
       [
         layoutMetrics,
+        liveGutter,
         editorFontFamily,
         previewFontFamily,
         scaledEditorFontSize,

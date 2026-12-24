@@ -62,6 +62,7 @@ import {
 import { renderMermaidDiagrams } from "../../utils/markdown-extensions";
 import { flattenHeadingNodes, parseHeadings } from "../../utils/outline";
 import { applyPreviewBlockSpacing } from "../../utils/previewBlockSpacing";
+import { resolveWikiLinkFile } from "../../utils/wikiLinks";
 import { applyPreviewHeadingAttributes } from "../../utils/previewHeadingAttributes";
 import { parseFrontmatter } from "../../utils/frontmatter";
 import { openExternalUrl } from "../../utils/externalLinks";
@@ -252,7 +253,10 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
     );
 
     // Optimized resize handling
-    const observeResize = useThrottledResize((width) => {
+    const observeResize = useThrottledResize(() => {
+      // 首次测量和 ResizeObserver 对滚动条的计算不同，统一使用实际可排版宽度。
+      const width = layoutRef.current?.clientWidth;
+      if (!width) return;
       const newMetrics = scalePaneLayoutMetrics(
         getPaneLayoutMetrics(width, density),
         uiFontScale,
@@ -294,7 +298,7 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
     // Optimized pane resize tracking
     useLayoutEffect(() => {
       observeResize(layoutRef.current);
-    }, [observeResize]);
+    }, [observeResize, density, uiFontScale, previewLayoutActive]);
 
     // Preview renderer hook
     const renderer = usePreviewRenderer({
@@ -474,6 +478,28 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
       isMarkdownPreview,
       markdownPreviewMarkup,
       previewRenderActive,
+    ]);
+
+    // 与 Live 使用相同的文件索引，在文件重命名或切换知识库后同步未解析状态。
+    useLayoutEffect(() => {
+      if (!isMarkdownPreview || !previewRenderActive || !previewRef.current)
+        return;
+      for (const link of previewRef.current.querySelectorAll<HTMLAnchorElement>(
+        "a.markdown-wikilink[data-wikilink]",
+      )) {
+        const target = link.dataset.wikilink ?? "";
+        link.classList.toggle(
+          "is-unresolved",
+          !resolveWikiLinkFile(files, target, rootFolderPath, currentFilePath),
+        );
+      }
+    }, [
+      isMarkdownPreview,
+      previewRenderActive,
+      markdownPreviewMarkup,
+      files,
+      rootFolderPath,
+      currentFilePath,
     ]);
 
     const mermaidRenderRunningRef = useRef(false);

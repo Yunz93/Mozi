@@ -494,6 +494,29 @@ book:
     },
   );
 
+  it("阅读模式随知识库文件变化同步未解析双链的样式", async () => {
+    render(<PreviewPane previewRenderActive previewLayoutActive />);
+    const link = await screen.findByText("Other");
+    expect(link.classList.contains("is-unresolved")).toBe(true);
+    const files = useAppStore.getState().files;
+    const path = "/vault/notes/Other Note.md";
+    act(() => {
+      useAppStore.setState({
+        files: [
+          ...files,
+          { id: path, path, name: "Other Note.md", type: "file" },
+        ],
+      });
+    });
+    expect(screen.getByText("Other").classList.contains("is-unresolved")).toBe(
+      false,
+    );
+    act(() => useAppStore.setState({ files }));
+    expect(screen.getByText("Other").classList.contains("is-unresolved")).toBe(
+      true,
+    );
+  });
+
   it("routes click events to wikilink, external, local, and hash handlers", async () => {
     mockResolveAttachmentTarget.mockResolvedValue({
       path: "/vault/papers/local.pdf",

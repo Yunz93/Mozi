@@ -473,8 +473,7 @@ export const livePreviewTheme = EditorView.baseTheme({
     borderRadius: "0 14px 14px 0",
     borderInlineStart:
       "4px solid var(--mp-doc-accent, rgba(124, 58, 237, 0.28))",
-    background:
-      "color-mix(in srgb, var(--mp-doc-quote-bg, rgba(124, 58, 237, 0.04)) 70%, transparent)",
+    background: "var(--mp-doc-quote-bg, rgba(124, 58, 237, 0.04))",
     color: "var(--mp-doc-quote-text, #5b21b6)",
     whiteSpace: "normal",
   },
@@ -531,12 +530,12 @@ export const livePreviewTheme = EditorView.baseTheme({
     border: "none",
     borderTop: "1px solid var(--mp-doc-border, rgba(124, 58, 237, 0.18))",
     marginInline: "var(--pane-content-px)",
-    // Prefer padding — CM block height maps ignore vertical margins.
-    paddingBlock: "1em",
+    paddingBlock: 0,
   },
   ".cm-live-preview-list-marker": {
     display: "inline-block",
-    minWidth: "1.1em",
+    minWidth: "calc(var(--mp-live-list-marker-em, 2rem) - 0.35em)",
+    textIndent: "0",
     marginInlineEnd: "0.35em",
     color: "var(--mp-doc-list-marker, #8b5cf6)",
     textAlign: "right",

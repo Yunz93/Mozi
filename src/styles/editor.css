@@ -1240,15 +1240,17 @@
   }
 }
 
-/* Live Preview: match Reading tokens, but keep CM line-box metrics stable.
-   Heading font-size is OK; do NOT set a tighter line-height than .cm-content
-   (that desyncs CodeMirror's height map → click/caret vertical offset). */
+/* 滚动容器和正文共用行高，避免 CodeMirror 的光标测量与渲染错位。 */
+.editor-pane-layout[data-live-preview="true"] .cm-scroller {
+  line-height: var(--preview-line-height, 1.95);
+}
+
 .editor-pane-layout[data-live-preview="true"] .cm-content {
   font-family: var(--preview-font-family, var(--editor-font-family));
   font-size: var(--preview-font-size, var(--editor-font-size));
-  line-height: 1.95;
+  line-height: var(--preview-line-height, 1.95);
   color: var(--mp-doc-text, #312e81);
-  letter-spacing: 0.01em;
+  letter-spacing: normal;
 }
 
 /* Nested lists: hide source indent/`-` (replaced by widgets) and indent by
@@ -1256,9 +1258,21 @@
    source-mode hang-indent inline padding so inactive nested items don't sit
    on the same column as the parent bullet. */
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-list-line {
-  --mp-live-list-step: 1.5em;
-  --mp-live-list-marker-em: 1.15em;
+  --mp-live-list-step: calc(2.35rem + 1px);
+  --mp-live-list-marker-em: 2rem;
+  margin-inline-start: 0;
   text-indent: calc(-1 * var(--mp-live-list-marker-em)) !important;
+}
+
+.editor-pane-layout[data-live-preview="true"]
+  .cm-live-preview-list-line
+  .mp-tok-muted {
+  color: var(--mp-doc-text);
+}
+
+.editor-pane-layout[data-live-preview="true"]
+  .cm-live-preview-list-line:has(.cm-live-preview-task) {
+  --mp-live-list-marker-em: max(2rem, calc(0.82rem + 1.5em));
 }
 
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-list-level-1 {
@@ -1309,6 +1323,7 @@
   top: 0;
   bottom: 0;
   width: 1px;
+  margin-inline-start: 2.35rem;
   pointer-events: none;
   background: var(--mp-doc-border, rgba(148, 163, 184, 0.28));
 }
@@ -1394,7 +1409,7 @@
 
 .editor-pane-layout[data-live-preview="true"] .tok-strong,
 .editor-pane-layout[data-live-preview="true"] .mp-tok-strong {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--mp-doc-strong, inherit);
 }
 
@@ -1459,7 +1474,7 @@
 
 /* 普通引文与阅读视图保持一致，左侧细线和折行文字都限制在正文区域。 */
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-blockquote {
-  --mp-live-quote-inline-pad: 1rem;
+  --mp-live-quote-inline-pad: calc(1rem + 1px);
   color: var(--mp-doc-quote-text, #5b21b6);
   padding-left: calc(
     var(--pane-content-px) + var(--mp-live-quote-inline-pad) *
@@ -1499,11 +1514,11 @@
 
 .editor-pane-layout[data-live-preview="true"]
   .cm-live-preview-blockquote-first {
-  border-top-right-radius: 14px;
+  padding-top: 0.15rem !important;
 }
 
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-blockquote-last {
-  border-bottom-right-radius: 14px;
+  padding-bottom: 0.15rem !important;
 }
 
 .dark .editor-pane-layout[data-live-preview="true"] .cm-content {
@@ -1535,41 +1550,9 @@
   color: var(--mp-doc-quote-text, #ddd6fe);
 }
 
-.dark
-  .editor-pane-layout[data-live-preview="true"]
-  .cm-live-preview-note-embed {
-  border-color: var(--mp-doc-border, rgba(148, 163, 184, 0.14));
-  background: color-mix(in srgb, #0f172a 55%, transparent);
-  box-shadow:
-    0 18px 44px rgba(0, 0, 0, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-.dark
-  .editor-pane-layout[data-live-preview="true"]
-  .cm-live-preview-note-embed-title {
-  border-bottom-color: var(--mp-doc-border, rgba(148, 163, 184, 0.14));
-  color: var(--mp-doc-muted, #cbd5e1);
-}
-
-.dark
-  .editor-pane-layout[data-live-preview="true"]
-  .cm-live-preview-note-embed-body.markdown-body {
-  color: var(--mp-doc-text, #dbeafe);
-}
-
 .dark .editor-pane-layout[data-live-preview="true"] .tok-inline-code,
 .dark .editor-pane-layout[data-live-preview="true"] .mp-tok-inline-code {
   background: var(--mp-doc-accent-soft, rgba(255, 255, 255, 0.08));
-}
-
-.editor-pane-layout[data-live-preview="true"] .cm-live-preview-image {
-  max-width: 100%;
-}
-
-.editor-pane-layout[data-live-preview="true"] .cm-live-preview-video video {
-  display: block;
-  max-width: 100%;
 }
 
 /* Block widgets are siblings of `.cm-line`; inset them to the text column. */
@@ -1586,6 +1569,7 @@
 
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-mermaid {
   width: fit-content;
+  min-width: calc(100% - 2 * var(--pane-content-px));
   max-width: calc(100% - 2 * var(--pane-content-px));
   overflow-x: auto;
   text-align: center;
@@ -1634,14 +1618,19 @@
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-callout {
   white-space: normal;
   padding: 0.9rem 1rem;
+  color: var(--mp-doc-quote-text, inherit);
 }
 
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-callout-title {
   margin: 0;
+  color: inherit;
 }
 
 .editor-pane-layout[data-live-preview="true"]
   .cm-live-preview-callout-body.markdown-body {
+  /* 覆盖全局非阅读区的 markdown-body 强制黑色。 */
+  color: inherit !important;
+  font-family: inherit;
   font-size: inherit;
   line-height: inherit;
   margin: 0;
@@ -1681,6 +1670,7 @@
 .editor-pane-layout[data-live-preview="true"] .cm-fenced-code-line {
   font-family: var(--preview-code-font-family, var(--editor-code-font-family));
   font-size: var(--preview-code-font-size, var(--editor-code-font-size));
+  padding-inline: calc(var(--pane-content-px) + 1px + 1.1rem) !important;
 }
 
 /* Live table: same column width as headings/paragraphs; wrap cells inside. */
@@ -1878,11 +1868,6 @@
       var(--mp-doc-border, rgba(148, 163, 184, 0.35)) 80%,
       transparent
     );
-}
-
-.editor-pane-layout[data-live-preview="true"] .cm-live-preview-math .katex {
-  font-size: 1.05em;
-  line-height: 1.2;
 }
 
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-math .katex,
