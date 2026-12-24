@@ -1,4 +1,10 @@
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { HeadingNode } from "../../utils/outline";
 import { OutlinePanel } from "../outline/OutlinePanel";
 import { LinksPanel } from "../backlinks/LinksPanel";
@@ -36,6 +42,10 @@ export const RightRail: React.FC<RightRailProps> = ({
   const progress = useAppStore((s) => s.linkIndexProgress);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) setIsCollapsed(false);
+  }, [isOpen]);
 
   const handleResizeStart = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
@@ -79,6 +89,7 @@ export const RightRail: React.FC<RightRailProps> = ({
       ref={panelRef}
       style={panelStyle}
       aria-hidden={!isOpen}
+      inert={!isOpen}
       className={`outline-panel right-rail ui-scaled relative bg-transparent ${
         isOpen ? "" : "is-closed"
       } ${isCollapsed ? "collapsed" : ""}`}
@@ -121,11 +132,15 @@ export const RightRail: React.FC<RightRailProps> = ({
         </div>
         <button
           className="collapse-btn"
+          aria-expanded={!isCollapsed}
           onClick={() => setIsCollapsed(!isCollapsed)}
           title={isCollapsed ? t("outline_expand") : t("outline_collapse")}
           tabIndex={isOpen ? undefined : -1}
         >
           <svg
+            width="16"
+            height="16"
+            aria-hidden="true"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -162,7 +177,7 @@ export const RightRail: React.FC<RightRailProps> = ({
         </div>
       )}
 
-      {isOpen ? (
+      {isOpen && !isCollapsed ? (
         <div
           className="workspace-resize-handle absolute inset-y-0 left-0 hidden w-1 cursor-col-resize md:block opacity-0 hover:opacity-100 transition-opacity"
           onMouseDown={handleResizeStart}

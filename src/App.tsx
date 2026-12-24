@@ -460,6 +460,7 @@ const App: React.FC = () => {
   } = useWorkspaceLayout({
     activeTabId,
     isSidebarOpen,
+    isAskVaultOpen,
     viewMode,
   });
   useActiveFileWatch({
@@ -1547,34 +1548,41 @@ const App: React.FC = () => {
                 )}
 
                 <div className="flex-1 min-w-0 flex overflow-hidden relative">
-                  {!activeTabId ? (
-                    <KnowledgeBaseOnboarding
-                      {...startActions}
-                      vault={!!rootFolderPath}
-                      embedded
-                      uiScaleStyle={{}}
-                      uiFontFamily={uiFontFamily}
-                    />
-                  ) : (
-                    <DocumentWorkspace
-                      highlighter={highlighter}
-                      onContentChange={handleContentChange}
-                      onGenerateWikiFromSelection={
-                        handleGenerateWikiFromSelection
-                      }
-                      isOutlineOpen={isOutlineOpen && !isAskVaultOpen}
-                      canShowOutlineToggle={canShowOutlineToggle}
-                      contentDensity={contentDensity}
-                      onToggleOutline={() => {
-                        if (isAskVaultOpen) {
-                          setIsAskVaultOpen(false);
-                          setIsOutlineOpen(true);
-                          return;
+                  <div className="workspace-document-column relative flex min-w-0 flex-1 flex-col">
+                    {!activeTabId ? (
+                      <KnowledgeBaseOnboarding
+                        {...startActions}
+                        vault={!!rootFolderPath}
+                        embedded
+                        uiScaleStyle={{}}
+                        uiFontFamily={uiFontFamily}
+                      />
+                    ) : (
+                      <DocumentWorkspace
+                        highlighter={highlighter}
+                        onContentChange={handleContentChange}
+                        onGenerateWikiFromSelection={
+                          handleGenerateWikiFromSelection
                         }
-                        setIsOutlineOpen(!isOutlineOpen);
-                      }}
-                    />
-                  )}
+                        isOutlineOpen={isOutlineOpen && !isAskVaultOpen}
+                        canShowOutlineToggle={canShowOutlineToggle}
+                        contentDensity={contentDensity}
+                        onToggleOutline={() => {
+                          if (isAskVaultOpen) {
+                            setIsAskVaultOpen(false);
+                            setIsOutlineOpen(true);
+                            return;
+                          }
+                          setIsOutlineOpen(!isOutlineOpen);
+                        }}
+                      />
+                    )}
+                    {isSearchBarOpen && !isFocusModeActive && (
+                      <ContentSearch
+                        onClose={() => setIsSearchBarOpen(false)}
+                      />
+                    )}
+                  </div>
                   {activeTabId ? (
                     <RightRail
                       isOpen={
@@ -1608,9 +1616,6 @@ const App: React.FC = () => {
                     onOpenFile={fileOps.handleFileSelect}
                     readFile={readFile}
                   />
-                  {isSearchBarOpen && !isFocusModeActive && (
-                    <ContentSearch onClose={() => setIsSearchBarOpen(false)} />
-                  )}
                 </div>
               </div>
               {isCommandPaletteOpen && !isFocusModeActive ? (

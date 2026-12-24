@@ -30,6 +30,7 @@
   "save-notification-keeps-toolbar-and-trash-accessible",
   "background-tree-refresh-keeps-editor-selection-and-focus",
   "task-calendar-badge-is-compact-and-selectable",
+  "docked-find-keeps-both-sidebars-accessible",
   "normal-window-close-saves-unsaved-edits",
   "failed-close-save-can-be-cancelled-and-retried",
   "native-fullscreen-close-saves-and-keeps-other-window-responsive",

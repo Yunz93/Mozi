@@ -309,6 +309,42 @@ export async function editorFlows(context, check) {
       return geometry;
     },
   );
+  await check(context, "docked-find-keeps-both-sidebars-accessible", () =>
+    checkDockedSearch(d),
+  );
+}
+
+export async function checkDockedSearch(d) {
+  await d.request("POST", d.path("/window/rect"), { width: 960, height: 680 });
+  const assistant = 'button[aria-label="小知助手"]';
+  await d.click(assistant);
+  await until(
+    () =>
+      d.execute(
+        "return !!document.querySelector('.ask-vault-module:not([hidden])')",
+      ),
+    "Assistant did not open",
+  );
+  await d.shortcut("f", true);
+  const bounds = await until(
+    () =>
+      d.execute(`
+      const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
+      const left = rect('.sidebar-shell');
+      const right = rect('.ask-vault-module:not([hidden])');
+      const find = rect('.workspace-find');
+      const editor = rect('.cm-scroller');
+      if (![left, right, find, editor].every(r => r?.width > 0 && r.height > 0)) return false;
+      if (find.left < left.right - 1 || find.right > right.left + 1 ||
+          find.bottom > editor.top + 1 || editor.left < left.right - 1 ||
+          editor.right > right.left + 1 || right.right > innerWidth + 1) return false;
+      return { left: left.width, search: find.width, editor: editor.width, right: right.width };
+    `),
+    "Document search or editor overlaps a sidebar or the first line",
+  );
+  await d.chord(["\uE00C"]);
+  await d.click(assistant);
+  return bounds;
 }
 
 export async function closingFlows(context, check) {

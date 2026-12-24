@@ -728,3 +728,43 @@ it("生成中切到阅读再返回，旧请求完成也不会恢复失效建议"
   expect(screen.getByDisplayValue("渡口")).toBeTruthy();
   expect(screen.getByText("writing_preview")).toBeTruthy();
 });
+
+it("小知优先缩窄到能与正文并排，放宽后恢复原宽度", () => {
+  const key = "markdown-press.ask-vault-width";
+  window.localStorage.setItem(key, "500");
+  let resize!: () => void;
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        resize = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const { container } = renderPanel();
+  const panel = container.querySelector<HTMLElement>(".ask-vault-module")!;
+  const measure = (width: number) => {
+    Object.defineProperty(container, "clientWidth", {
+      value: width,
+      configurable: true,
+    });
+    act(() => resize());
+  };
+  try {
+    measure(680);
+    expect(panel.style.width).toBe("320px");
+    expect(panel.classList.contains("xz-overlay")).toBe(false);
+    measure(760);
+    expect(panel.style.width).toBe("400px");
+    expect(window.localStorage.getItem(key)).toBe("500");
+    measure(600);
+    expect(panel.classList.contains("xz-overlay")).toBe(true);
+    measure(940);
+    expect(panel.classList.contains("xz-overlay")).toBe(false);
+    expect(panel.style.width).toBe("500px");
+  } finally {
+    window.localStorage.removeItem(key);
+  }
+});

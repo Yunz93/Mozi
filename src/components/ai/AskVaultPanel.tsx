@@ -94,7 +94,7 @@ export const AskVaultPanel: React.FC<AskVaultPanelProps> = ({
   const input = useRef<HTMLTextAreaElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const launch = useRef<HTMLElement | null>(null);
-  const [overlay, setOverlay] = useState(false);
+  const [availableWidth, setAvailableWidth] = useState<number>();
   const { draft, turns, scope, origin } = task;
   const last = turns.at(-1);
   const setActiveTurn = workspace?.setActiveTurn;
@@ -308,12 +308,16 @@ export const AskVaultPanel: React.FC<AskVaultPanelProps> = ({
     if (!open) return;
     const parent = panelRef.current?.parentElement;
     if (!parent || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() =>
-      setOverlay(parent.clientWidth < width + LAYOUT.WORKSPACE.SINGLE_VIEW_MIN),
-    );
+    const measure = () => setAvailableWidth(parent.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(parent);
     return () => observer.disconnect();
-  }, [width, open]);
+  }, [open]);
+  // 优先缩窄助手。只有两栏的最小宽度也放不下时才覆盖正文。
+  const room = (availableWidth ?? Infinity) - LAYOUT.WORKSPACE.SINGLE_VIEW_MIN;
+  const overlay = room < LAYOUT.ASK_VAULT.MIN_WIDTH;
+  const displayWidth = overlay ? width : Math.min(width, room);
   useLayoutEffect(() => {
     if (!input.current || !open) return;
     input.current.style.height = "auto";
@@ -347,7 +351,7 @@ export const AskVaultPanel: React.FC<AskVaultPanelProps> = ({
       className={
         "ask-vault-module xz ui-scaled" + (overlay ? " xz-overlay" : "")
       }
-      style={{ width }}
+      style={{ width: displayWidth }}
       aria-label={t("askVault_title")}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || isImeComposingEvent(event)) return;

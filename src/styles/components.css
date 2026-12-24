@@ -219,8 +219,30 @@
 }
 
 /* Right rail tabs + links panel */
+.right-rail {
+  container-type: inline-size;
+}
+
 .right-rail-header {
   gap: 8px;
+}
+
+.right-rail-header .collapse-btn {
+  flex: none;
+  border-radius: 6px;
+}
+
+.right-rail.collapsed:not(.is-closed) {
+  width: 36px;
+}
+
+.right-rail.collapsed .right-rail-tabs {
+  display: none;
+}
+
+.right-rail.collapsed .right-rail-header {
+  justify-content: center;
+  padding-inline: 0;
 }
 
 .right-rail-tabs {
@@ -244,6 +266,23 @@
   opacity: 0.65;
 }
 
+@container (max-width: 245px) {
+  .right-rail-header {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .right-rail-tab {
+    padding-inline: 5px;
+  }
+}
+
+@container (max-width: 205px) {
+  .right-rail-tab {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+}
+
 .right-rail-tab.active {
   opacity: 1;
   background: rgba(15, 23, 42, 0.06);
@@ -254,10 +293,11 @@
 }
 
 .right-rail-tab-dot {
-  display: inline-block;
+  position: absolute;
+  top: 0;
+  right: 0;
   width: 6px;
   height: 6px;
-  margin-left: 4px;
   border-radius: 999px;
   background: #3b82f6;
   vertical-align: middle;

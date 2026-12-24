@@ -14,13 +14,20 @@ import { ViewMode } from "../types";
 import { useSidebarResize } from "../components/sidebar/hooks/useSidebarResize";
 import { useWorkspaceLayout } from "./useWorkspaceLayout";
 
-function Harness() {
+function Harness({
+  assistant = false,
+  mounted = true,
+}: {
+  assistant?: boolean;
+  mounted?: boolean;
+}) {
   const [activeTabId, setActiveTabId] = useState<string | null>(
     "/test/note.md",
   );
   const layout = useWorkspaceLayout({
     activeTabId,
     isSidebarOpen: true,
+    isAskVaultOpen: assistant,
     viewMode: ViewMode.LIVE,
   });
   const resize = useSidebarResize({ onWidthChange: layout.setSidebarWidth });
@@ -29,7 +36,7 @@ function Harness() {
       <aside data-testid="sidebar" data-width={layout.responsiveSidebarWidth}>
         <div data-testid="resize" onMouseDown={resize.handleResizeStart} />
       </aside>
-      <main ref={layout.mainContentRef} />
+      {mounted && <main ref={layout.mainContentRef} />}
       <button onClick={() => layout.setIsOutlineOpen((value) => !value)}>
         大纲
       </button>
@@ -77,6 +84,53 @@ afterEach(() => {
 });
 
 describe("sidebar resizing in windowed layouts", () => {
+  it("小知打开时为正文和助手同时保留空间，关闭和放大窗口后恢复原宽度", () => {
+    setViewport(960);
+    const { rerender } = render(<Harness assistant />);
+    dragSidebar(390);
+    expect(sidebarWidth()).toBe(280);
+    expect(localStorage.getItem(LAYOUT.STORAGE_KEYS.SIDEBAR_WIDTH)).toBe("390");
+    fireEvent.click(screen.getByText("大纲"));
+    expect(sidebarWidth()).toBe(280);
+    fireEvent.click(screen.getByText("关闭笔记"));
+    expect(sidebarWidth()).toBe(280);
+    setViewport(1250);
+    expect(sidebarWidth()).toBe(390);
+    setViewport(960);
+    rerender(<Harness />);
+    expect(sidebarWidth()).toBe(390);
+  });
+
+  it("工作区晚于加载页挂载时仍按主栏宽度调整目录并释放监听", () => {
+    let measure!: (width: number) => void;
+    const disconnect = vi.fn();
+    const observe = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = observe;
+        disconnect = disconnect;
+        constructor(
+          callback: (entries: { contentRect: { width: number } }[]) => void,
+        ) {
+          measure = (width) => callback([{ contentRect: { width } }]);
+        }
+      },
+    );
+    setViewport(1320);
+    localStorage.setItem(LAYOUT.STORAGE_KEYS.OUTLINE_WIDTH, "340");
+    const { rerender } = render(<Harness mounted={false} />);
+    expect(observe).not.toHaveBeenCalled();
+    rerender(<Harness />);
+    expect(observe).toHaveBeenCalledWith(screen.getByRole("main"));
+    act(() => measure(760));
+    expect(screen.getByTestId("outline-width").textContent).toBe("180");
+    act(() => measure(1120));
+    expect(screen.getByTestId("outline-width").textContent).toBe("246");
+    rerender(<Harness mounted={false} />);
+    expect(disconnect).toHaveBeenCalledOnce();
+  });
+
   it("can resize at the native minimum window width", () => {
     setViewport(960);
     render(<Harness />);

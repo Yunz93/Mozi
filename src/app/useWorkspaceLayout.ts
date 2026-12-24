@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   LAYOUT,
   clamp,
@@ -6,13 +6,13 @@ import {
   getMinimumWorkspaceWidthWithOutline,
   getStoredPanelWidth,
 } from "../config/layout";
-import { throttle } from "../utils/throttle";
 import { ViewMode } from "../types";
 import type { PaneDensity } from "../components/editor/paneLayout";
 
 interface UseWorkspaceLayoutOptions {
   activeTabId: string | null;
   isSidebarOpen: boolean;
+  isAskVaultOpen?: boolean;
   viewMode: ViewMode;
 }
 
@@ -22,7 +22,7 @@ interface UseWorkspaceLayoutResult {
   canShowOutlineToggle: boolean;
   isOutlineOpen: boolean;
   isOutlineVisible: boolean;
-  mainContentRef: React.RefObject<HTMLElement | null>;
+  mainContentRef: React.RefCallback<HTMLElement>;
   responsiveOutlineWidth: number;
   responsiveSidebarWidth: number;
   setIsOutlineOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -33,7 +33,7 @@ interface UseWorkspaceLayoutResult {
 export function useWorkspaceLayout(
   options: UseWorkspaceLayoutOptions,
 ): UseWorkspaceLayoutResult {
-  const { activeTabId, isSidebarOpen, viewMode } = options;
+  const { activeTabId, isSidebarOpen, isAskVaultOpen, viewMode } = options;
 
   const [isOutlineOpen, setIsOutlineOpen] = useState(false);
   const [mainContentWidth, setMainContentWidth] = useState(() =>
@@ -58,21 +58,14 @@ export function useWorkspaceLayout(
       LAYOUT.OUTLINE.MAX_WIDTH,
     ),
   );
-  const mainContentRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    const mainEl = mainContentRef.current;
-    if (!mainEl) return;
-
-    const throttledSetMainContentWidth = throttle(setMainContentWidth, 16);
-    const resizeObserver = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry) return;
-      throttledSetMainContentWidth(entry.contentRect.width);
+  // 加载页和欢迎页没有主工作区，等实际节点挂载后再监听尺寸。
+  const mainContentRef = useCallback((main: HTMLElement | null) => {
+    if (!main) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setMainContentWidth(entry.contentRect.width);
     });
-
-    resizeObserver.observe(mainEl);
-    return () => resizeObserver.disconnect();
+    observer.observe(main);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -116,24 +109,15 @@ export function useWorkspaceLayout(
     [mainContentWidth, outlineWidth],
   );
 
-  const outlineReservationWidth = useMemo(
-    () =>
-      activeTabId && isOutlineOpen
+  // 右栏和小知互斥。只限制显示宽度，保留用户拖拽设置，窗口变宽时再恢复。
+  const rightReservation = isAskVaultOpen
+    ? LAYOUT.ASK_VAULT.MIN_WIDTH
+    : (activeTabId && isOutlineOpen
         ? responsiveOutlineWidth + LAYOUT.GAP.OUTLINE_PANEL
-        : 0,
-    [activeTabId, isOutlineOpen, responsiveOutlineWidth],
-  );
-
-  const maxSidebarWidthForViewport = useMemo(
-    () =>
-      Math.max(
-        LAYOUT.SIDEBAR.RESPONSIVE_MIN_WIDTH,
-        viewportWidth -
-          minimumWorkspaceWidth -
-          outlineReservationWidth -
-          LAYOUT.GAP.SHELL_EDGE,
-      ),
-    [minimumWorkspaceWidth, outlineReservationWidth, viewportWidth],
+        : 0) + LAYOUT.GAP.SHELL_EDGE;
+  const maxSidebarWidthForViewport = Math.max(
+    LAYOUT.SIDEBAR.RESPONSIVE_MIN_WIDTH,
+    viewportWidth - minimumWorkspaceWidth - rightReservation,
   );
 
   const responsiveSidebarWidth = useMemo(

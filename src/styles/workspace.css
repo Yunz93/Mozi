@@ -490,6 +490,42 @@
   color: var(--workspace-muted);
   background: var(--workspace-canvas);
 }
+.workspace-document-column {
+  container-type: inline-size;
+}
+
+/* 当查找框会遮住大半行文字时，将它排在正文上方。 */
+@container (max-width: 620px) {
+  .workspace-document-column > .workspace-find {
+    position: relative;
+    order: -1;
+    flex: none;
+    width: 100%;
+    border-left: 0;
+    border-radius: 0;
+    border-color: var(--workspace-divider);
+    background: var(--workspace-canvas);
+    box-shadow: none;
+  }
+}
+
+/* 窄栏中的一级标题沿用正文字号比例，避免单字落行。 */
+@container (max-width: 440px) {
+  .workspace-document-column .preview-pane-document.markdown-body h1,
+  .workspace-document-column
+    .editor-pane-layout[data-live-preview="true"]
+    :is(.mp-tok-heading-1, .tok-heading-1) {
+    font-size: 2em;
+  }
+
+  .workspace-document-column .preview-pane-document.markdown-body h1,
+  .workspace-document-column
+    .editor-pane-layout[data-live-preview="true"]
+    .cm-line:has(.mp-tok-heading-1) {
+    text-wrap-style: balance;
+  }
+}
+
 .workspace-document-footer {
   background: var(--workspace-canvas);
   border-color: transparent;
