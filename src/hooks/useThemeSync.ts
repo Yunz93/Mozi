@@ -1,5 +1,8 @@
 import { useLayoutEffect } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import darkIcon from "../app-icon.png";
+import lightIcon from "../app-icon-light.png";
 import type { ThemeMode } from "../types";
 import { isTauriEnvironment } from "../types/filesystem";
 
@@ -20,7 +23,10 @@ export function useThemeSync(
   }
 
   useLayoutEffect(() => {
+    const dark = themeMode === "dark";
     if (typeof document !== "undefined") {
+      const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+      if (icon) icon.href = dark ? darkIcon : lightIcon;
       const root = document.documentElement;
       root.setAttribute("data-theme-switching", "true");
       const raf1 = requestAnimationFrame(() => {
@@ -37,15 +43,13 @@ export function useThemeSync(
 
     void (async () => {
       try {
-        await getCurrentWindow().setTheme(
-          themeFollowSystem ? null : themeMode === "dark" ? "dark" : "light",
-        );
+        await Promise.all([
+          getCurrentWindow().setTheme(themeFollowSystem ? null : themeMode),
+          invoke("sync_app_icon", { dark }),
+        ]);
       } catch (error) {
         if (import.meta.env.DEV) {
-          console.warn(
-            "[useThemeSync] Native window theme sync failed.",
-            error,
-          );
+          console.warn("[useThemeSync] 窗口主题或应用图标同步失败", error);
         }
       }
     })();

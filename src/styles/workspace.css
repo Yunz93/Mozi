@@ -52,8 +52,15 @@
   ) {
   display: none !important;
 }
-.workspace-startup-brand {
-  color: var(--workspace-accent);
+.app-logo {
+  display: inline-block;
+  flex-shrink: 0;
+  background: center / contain no-repeat url("../app-icon-light.png");
+  border-radius: 20.703125%;
+  box-shadow: 0 0 0 1px var(--workspace-divider);
+}
+.dark .app-logo {
+  background-image: url("../app-icon.png");
 }
 .workspace-startup-description {
   color: var(--workspace-muted);
@@ -105,9 +112,6 @@
   letter-spacing: 0.02em;
 }
 
-.workspace-brand svg {
-  color: var(--workspace-accent);
-}
 .workspace-brand span {
   font-family: inherit;
 }

@@ -1,4 +1,51 @@
 <svg width="2048" height="2048" viewBox="0 0 2048 2048" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="2048" height="2048" rx="424" fill="#05070B"/>
-  <path d="M442 1606V442H752L1024 1124L1296 442H1606V1606H1366V874L1136 1606H912L682 874V1606H442Z" fill="white"/>
+  <title>墨知 · 轻墨</title>
+  <style>
+    svg { color: #fff; }
+    rect { fill: #05070b; }
+    @media (prefers-color-scheme: light) {
+      svg { color: #0c1114; }
+      rect { fill: #fffefb; }
+    }
+  </style>
+  <defs>
+    <path id="m" d="M146 1595
+      C375 1391 507 781 681 538
+      C780 399 999 423 951 657
+      C911 852 814 1291 900 1276
+      C953 1267 1266 517 1454 394
+      C1590 305 1705 399 1638 613
+      C1422 1303 1373 1747 1902 1174
+      C1671 1669 1245 1829 1228 1409
+      C1216 1119 1489 482 1398 615
+      C1221 874 1050 1369 948 1496
+      C840 1630 610 1525 639 1243
+      C664 1002 776 535 688 710
+      C560 964 447 1641 146 1595Z"/>
+    <linearGradient id="ink" x2="0" y2="1">
+      <stop offset=".55" stop-color="currentColor"/>
+      <stop offset="1" stop-color="currentColor" stop-opacity=".82"/>
+    </linearGradient>
+    <filter id="edge" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".058" numOctaves="3" seed="91" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="33" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <mask id="brush">
+      <use href="#m" fill="white"/>
+      <g stroke="black" stroke-width="6" opacity=".48">
+        <path d="M218 1579 Q341 1519 459 1152 M235 1581 Q363 1500 431 1286"/>
+        <path d="M786 888 Q701 1220 780 1381 M762 934 Q680 1213 749 1370"/>
+        <path d="M1446 823 C1180 1653 1390 1748 1780 1350 M1418 948 C1267 1498 1347 1734 1713 1402 M1443 904 C1314 1340 1280 1740 1737 1374 M1414 1089 Q1288 1725 1746 1362"/>
+      </g>
+    </mask>
+  </defs>
+  <rect width="2048" height="2048" rx="424"/>
+  <g filter="url(#edge)">
+    <use href="#m" fill="url(#ink)" mask="url(#brush)"/>
+  </g>
+  <g fill="currentColor" opacity=".6">
+    <circle cx="333" cy="1640" r="10"/>
+    <circle cx="322" cy="1679" r="7"/>
+    <circle cx="711" cy="458" r="6"/>
+  </g>
 </svg>

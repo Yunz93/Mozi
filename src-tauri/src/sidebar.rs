@@ -86,7 +86,7 @@ pub async fn sidebar_start_file_drag(
                 #[cfg(not(target_os = "linux"))]
                 &source,
                 drag::DragItem::Files(vec![path]),
-                drag::Image::Raw(include_bytes!("../icons/32x32.png").to_vec()),
+                drag::Image::Raw(crate::native_icon::drag_icon().to_vec()),
                 move |result, _| {
                     let _ = on_end.send(matches!(result, drag::DragResult::Cancel));
                 },

@@ -7,7 +7,7 @@ import React, {
   useLayoutEffect,
 } from "react";
 import { createPortal } from "react-dom";
-import { BookOpen, Plus, FolderOpen } from "lucide-react";
+import { Plus, FolderOpen } from "lucide-react";
 import { useSidebarSorting } from "./hooks/useSidebarSorting";
 import { VirtualFileTree } from "./VirtualFileTree";
 import { getFileSystem } from "../../types/filesystem";
@@ -490,7 +490,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
           <div className="workspace-sidebar-header px-4 pt-3 pb-4 flex flex-col gap-3">
             <div className="workspace-brand-row">
               <div className="workspace-brand">
-                <BookOpen size={21} aria-hidden />
+                <span className="app-logo size-[21px]" aria-hidden />
                 <span>{t("app_brandName")}</span>
               </div>
               <button

@@ -392,12 +392,8 @@ pub fn ensure(app: &AppHandle, _language: &str) -> Result<(), String> {
     }
     let snapshot = app.state::<super::TaskManager>().snapshot()?;
     let menu = native_menu(app, &snapshot)?;
-    let icon = app
-        .default_window_icon()
-        .ok_or("Missing application icon")?
-        .clone();
     TrayIconBuilder::with_id("task-calendar")
-        .icon(icon)
+        .icon(crate::native_icon::tray_icon())
         .tooltip("墨知 · Mozi")
         .menu(&menu)
         .show_menu_on_left_click(true)

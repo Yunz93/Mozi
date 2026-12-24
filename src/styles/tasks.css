@@ -807,12 +807,9 @@
   border-radius: 6px;
   font-size: 0.8125em;
 }
-.task-tray-footer span {
+.task-tray-footer span:not(.app-logo) {
   flex: 1;
   text-align: left;
-}
-.task-tray-footer button svg:first-child {
-  color: var(--workspace-accent);
 }
 .task-tray-header button:hover,
 .task-tray-footer button:hover {

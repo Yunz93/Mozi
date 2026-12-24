@@ -1,5 +1,4 @@
 import React from "react";
-import { BookOpen } from "lucide-react";
 import { useI18n } from "../hooks/useI18n";
 
 export const KnowledgeBaseLoadingScreen: React.FC<{
@@ -17,9 +16,7 @@ export const KnowledgeBaseLoadingScreen: React.FC<{
     >
       <div className="workspace-startup-panel w-full max-w-xl p-8">
         <div className="flex items-center gap-3 mb-5">
-          <div className="workspace-startup-brand w-10 h-10 flex items-center justify-center">
-            <BookOpen size={24} aria-hidden />
-          </div>
+          <span className="app-logo size-10" aria-hidden />
           <div>
             <h1 className="text-xl font-semibold">
               {standaloneDocument

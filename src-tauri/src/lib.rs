@@ -2,6 +2,7 @@ mod ai_provider;
 mod ask_history;
 mod image_hosting;
 mod macos_update;
+mod native_icon;
 mod native_new_window;
 mod native_window_close;
 #[cfg(target_os = "macos")]
@@ -911,6 +912,7 @@ pub fn run() {
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
+            native_icon::sync_app_icon,
             local_history::local_history,
             ping,
             usage_statistics::usage_statistics_status,

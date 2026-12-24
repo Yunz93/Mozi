@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import { ArrowUpRight, BookOpen, ListTodo, X } from "lucide-react";
+import { ArrowUpRight, ListTodo, X } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -155,7 +155,7 @@ export function TrayTaskPopover() {
             );
           }}
         >
-          <BookOpen size={16} aria-hidden />
+          <span className="app-logo size-4" aria-hidden />
           <span>{t("tasks_openApp")}</span>
           <ArrowUpRight size={15} aria-hidden />
         </button>
