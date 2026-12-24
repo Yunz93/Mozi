@@ -674,6 +674,7 @@
   background: var(--workspace-canvas);
 }
 .start-sheet {
+  container-type: inline-size;
   background: var(--workspace-menu);
   width: min(100%, 680px);
   padding: clamp(18px, 3vw, 38px);
@@ -712,9 +713,18 @@
 }
 .start-actions {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
+}
+@container (max-width: 460px) {
+  .start-actions {
+    flex-direction: column;
+    width: min(100%, 240px);
+    margin-inline: auto;
+  }
+  .start-actions button {
+    justify-content: center;
+  }
 }
 .start-actions button,
 .start-list button {

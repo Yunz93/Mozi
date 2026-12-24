@@ -19,6 +19,8 @@ export default {
   writing_input: "写作要求",
   writing_subject: "想写什么？",
   writing_optional: "补充要求（可选）",
+  writing_retry: "重新预览",
+  writing_readOnly: "切换到编辑模式后即可辅助写作。",
   writing_preview: "预览建议",
   writing_scope: "{scope} · {count} 字",
   writing_selection: "选区",
@@ -142,6 +144,13 @@ export default {
   tasks_openSource: "打开原文",
   tasks_returnNote: "返回笔记",
   tasks_toggleSidebar: "显示或隐藏侧边栏",
+  tasks_partialFailure: "部分同步失败",
+  tasks_failed: "同步失败",
+  tasks_vaultUnavailable:
+    "知识库暂不可用。请检查目录位置和访问权限，然后刷新日程。",
+  tasks_calendarCheck: "请在「待办与日程」中刷新日历列表，选择可写日历后重试。",
+  tasks_calendarRetry: "无法连接系统日历，请稍后刷新日历列表。",
+  tasks_calendarReadOnly: "已同步的事件变为只读，请检查原日历的写入权限。",
   tasks_synced: "已同步",
   tasks_syncing: "正在同步",
   tasks_waitingSave: "待保存",
@@ -626,6 +635,10 @@ export default {
   sidebar_dropToAddFiles: "也可以把文件拖到这里，添加到知识库。",
   sidebar_openKnowledgeBaseDisabledStandalone:
     "当前是通过系统打开单个文件启动的，无法切换知识库。请从应用内打开知识库。",
+  sidebar_semanticPending:
+    "正在检索语义，首次加载可能较慢。可切换到关键词搜索。",
+  sidebar_semanticUnavailable: "语义检索暂不可用，已改用关键词搜索。",
+  sidebar_unreadable: "有 {count} 篇笔记无法读取，结果可能不完整。",
   sidebar_searchingNotes: "正在搜索笔记…",
   sidebar_noMatchingFiles: "没有找到匹配的文件",
   sidebar_tryAnotherKeyword: "换个关键词试试。",

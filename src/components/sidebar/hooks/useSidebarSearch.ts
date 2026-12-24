@@ -49,6 +49,9 @@ export interface UseSidebarSearchReturn {
   setSearchMode: (mode: SearchMode) => void;
   searchResults: SidebarSearchResult[];
   isSearching: boolean;
+  semanticPending: boolean;
+  semanticUnavailable: boolean;
+  unreadableCount: number;
   filteredFiles: FileNode[];
   hasSearchQuery: boolean;
   hasVisibleFiles: boolean;
@@ -56,6 +59,13 @@ export interface UseSidebarSearchReturn {
     file: FileNode,
     snippet?: SidebarSearchSnippet,
   ) => Promise<void>;
+}
+
+export function searchResultPath(path: string, root?: string) {
+  if (!root) return path;
+  const normalized = path.replace(/\\/g, "/");
+  const prefix = root.replace(/\\/g, "/").replace(/\/+$/, "") + "/";
+  return normalized.startsWith(prefix) ? normalized.slice(prefix.length) : path;
 }
 
 const normalizeSearchTarget = (text: string): string => {
@@ -137,6 +147,9 @@ export function useSidebarSearch(
     ready && settings.embeddingProvider !== "none" ? requestedMode : "keyword";
   const [searchResults, setSearchResults] = useState<SidebarSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [semanticPending, setSemanticPending] = useState(false);
+  const [semanticUnavailable, setSemanticUnavailable] = useState(false);
+  const [unreadableCount, setUnreadableCount] = useState(0);
   const contentCacheRef = useRef(new Map<string, string>());
   const cacheCharsRef = useRef(0);
   const cacheContent = useCallback((id: string, content: string) => {
@@ -202,6 +215,7 @@ export function useSidebarSearch(
     const result: FileNode[] = [];
     const walk = (nodes: FileNode[]) => {
       for (const node of nodes) {
+        if (node.isTrash) continue;
         if (node.type === "folder" && node.children) {
           walk(node.children);
         } else if (node.type === "file" && isMarkdownFile(node.name)) {
@@ -209,9 +223,15 @@ export function useSidebarSearch(
         }
       }
     };
-    walk(files);
+    walk(
+      files.filter(
+        (node) =>
+          !node.isTrash &&
+          !isTrashRootName(node.name, sanitizeTrashFolder(trashFolder)),
+      ),
+    );
     return result;
-  }, [files]);
+  }, [files, trashFolder]);
 
   const filesByPath = useMemo(() => {
     const map = new Map<string, FileNode>();
@@ -228,130 +248,75 @@ export function useSidebarSearch(
   }, [searchableFiles, chunkIndex]);
 
   useEffect(() => {
-    if (!normalizedQuery) {
-      setSearchResults([]);
-      setIsSearching(false);
-      return;
-    }
+    setSearchResults([]);
+    setIsSearching(!!normalizedQuery);
+    setSemanticPending(false);
+    setSemanticUnavailable(false);
+    setUnreadableCount(0);
+    if (!normalizedQuery) return;
 
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      void (async () => {
-        setIsSearching(true);
-        const byPath = new Map<string, SidebarSearchResult>();
-        let usedRetrieval = false;
-
-        if (searchMode !== "keyword" && chunkIndex) {
-          try {
-            const hits = await retrieve({
-              query: searchQuery.trim(),
-              chunkIndex,
-              vectorStore: getActiveVectorStore(),
-              embeddingProvider: createEmbeddingProvider(settings),
-              retrieve: { mode: searchMode, topK: 30 },
-            });
-            if (cancelled) return;
-
-            for (const hit of hits) {
-              const file =
-                filesByPath.get(hit.chunk.path.replace(/\\/g, "/")) ||
-                filesByPath.get(hit.chunk.path);
-              if (!file) continue;
-              const existing = byPath.get(file.path);
-              const snippet: SidebarSearchSnippet = {
-                line: hit.chunk.startLine,
-                start: 0,
-                end: 0,
-                text: hit.chunk.text.slice(0, 160),
-              };
-              if (!existing) {
-                byPath.set(file.path, {
-                  file,
-                  filenameMatched: false,
-                  snippets: [snippet],
-                });
-              } else if (existing.snippets.length < 3) {
-                existing.snippets.push(snippet);
-              }
-            }
-
-            for (const file of searchableFiles) {
-              const filenameMatched =
-                normalizeSearchTarget(file.name).includes(normalizedQuery) ||
-                file.name.toLowerCase().includes(normalizedQuery);
-              if (!filenameMatched) continue;
-              if (!byPath.has(file.path)) {
-                byPath.set(file.path, {
-                  file,
-                  filenameMatched: true,
-                  snippets: [],
-                });
-              } else {
-                byPath.get(file.path)!.filenameMatched = true;
-              }
-            }
-
-            if (searchMode === "semantic") {
-              const nextResults = [...byPath.values()].sort((left, right) => {
-                if (left.filenameMatched !== right.filenameMatched) {
-                  return left.filenameMatched ? -1 : 1;
-                }
-                return left.file.name.localeCompare(
-                  right.file.name,
-                  "zh-Hans-CN",
-                );
-              });
-              setSearchResults(nextResults);
-              setIsSearching(false);
-              return;
-            }
-            usedRetrieval = true;
-          } catch {
-            // Fall through to keyword search.
-          }
+    const controller = new AbortController();
+    const { signal } = controller;
+    const search = async () => {
+      // 文件名、正文、索引分别收集，慢查询返回时保留正文的精确跳转位置。
+      const local = new Map<string, SidebarSearchResult>();
+      const indexed = new Map<string, SidebarSearchResult>();
+      for (const file of searchableFiles) {
+        if (
+          normalizeSearchTarget(file.name).includes(normalizedQuery) ||
+          file.name.toLowerCase().includes(normalizedQuery)
+        )
+          local.set(file.path, { file, filenameMatched: true, snippets: [] });
+      }
+      const publish = () => {
+        if (signal.aborted) return;
+        const merged = new Map(indexed);
+        for (const [path, result] of local) {
+          const hit = indexed.get(path);
+          merged.set(
+            path,
+            hit && !result.snippets.length
+              ? { ...result, snippets: hit.snippets }
+              : result,
+          );
         }
+        setSearchResults(
+          [...merged.values()].sort((left, right) => {
+            if (left.filenameMatched !== right.filenameMatched)
+              return left.filenameMatched ? -1 : 1;
+            if (!indexed.size && left.snippets.length !== right.snippets.length)
+              return right.snippets.length - left.snippets.length;
+            return left.file.name.localeCompare(right.file.name, "zh-Hans-CN");
+          }),
+        );
+      };
+      if (local.size) publish();
 
-        // Hybrid search must include literal contents too: semantic chunks omit
-        // short notes and may exclude sections of a document. Bound reads and
-        // cached text instead of reading serially or retaining the entire vault.
+      const searchContents = async () => {
         let cursor = 0;
+        let unreadable = 0;
         const worker = async () => {
-          while (!cancelled && cursor < searchableFiles.length) {
+          while (!signal.aborted && cursor < searchableFiles.length) {
             const file = searchableFiles[cursor++];
-
-            const filenameMatched =
-              normalizeSearchTarget(file.name).includes(normalizedQuery) ||
-              file.name.toLowerCase().includes(normalizedQuery);
-            let snippets: SidebarSearchSnippet[] = [];
-
-            if (isMarkdownFile(file.name)) {
-              let content =
-                fileContents[file.id] ?? contentCacheRef.current.get(file.id);
-              if (content === undefined) {
-                try {
-                  content = await readFileFn(file);
-                  if (cancelled) return;
-                  cacheContent(file.id, content);
-                } catch {
-                  content = undefined;
-                }
-              }
-
-              if (content !== undefined) {
-                snippets = collectParagraphMatches(content, normalizedQuery);
+            let content =
+              fileContents[file.id] ?? contentCacheRef.current.get(file.id);
+            if (content === undefined) {
+              try {
+                content = await readFileFn(file);
+                if (signal.aborted) return;
+                cacheContent(file.id, content);
+              } catch {
+                unreadable++;
+                continue;
               }
             }
-
-            if (filenameMatched || snippets.length > 0) {
-              const existing = byPath.get(file.path);
-              byPath.set(file.path, {
+            const snippets = collectParagraphMatches(content, normalizedQuery);
+            if (snippets.length)
+              local.set(file.path, {
                 file,
-                filenameMatched: filenameMatched || !!existing?.filenameMatched,
-                snippets: snippets.length
-                  ? snippets
-                  : (existing?.snippets ?? []),
+                filenameMatched: local.has(file.path),
+                snippets,
               });
-            }
           }
         };
         await Promise.all(
@@ -362,30 +327,66 @@ export function useSidebarSearch(
             worker,
           ),
         );
-        const nextResults = [...byPath.values()];
+        if (signal.aborted) return;
+        setUnreadableCount(unreadable);
+        publish();
+      };
 
-        nextResults.sort((left, right) => {
-          if (left.filenameMatched !== right.filenameMatched) {
-            return left.filenameMatched ? -1 : 1;
+      const searchIndex = async () => {
+        if (searchMode === "keyword") return;
+        let unavailable = !chunkIndex;
+        if (chunkIndex) {
+          setSemanticPending(true);
+          try {
+            const hits = await retrieve({
+              query: searchQuery.trim(),
+              chunkIndex,
+              signal,
+              vectorStore: getActiveVectorStore(),
+              embeddingProvider: createEmbeddingProvider(settings),
+              retrieve: { mode: searchMode, topK: 30 },
+              onSemanticUnavailable: () => {
+                unavailable = true;
+              },
+            });
+            if (signal.aborted) return;
+            for (const hit of hits) {
+              const file = filesByPath.get(hit.chunk.path.replace(/\\/g, "/"));
+              if (!file) continue;
+              const result = indexed.get(file.path) ?? {
+                file,
+                filenameMatched: false,
+                snippets: [],
+              };
+              if (result.snippets.length < 3)
+                result.snippets.push({
+                  line: hit.chunk.startLine,
+                  start: 0,
+                  end: 0,
+                  text: hit.chunk.text.slice(0, 160),
+                });
+              indexed.set(file.path, result);
+            }
+          } catch {
+            unavailable = true;
           }
-          if (
-            !usedRetrieval &&
-            left.snippets.length !== right.snippets.length
-          ) {
-            return right.snippets.length - left.snippets.length;
-          }
-          return left.file.name.localeCompare(right.file.name, "zh-Hans-CN");
-        });
-
-        if (!cancelled) {
-          setSearchResults(nextResults);
-          setIsSearching(false);
         }
-      })();
-    }, 150);
+        if (signal.aborted) return;
+        setSemanticPending(false);
+        setSemanticUnavailable(unavailable);
+        if (indexed.size) publish();
+        if (unavailable && searchMode === "semantic") await searchContents();
+      };
 
+      await Promise.all([
+        searchMode !== "semantic" && searchContents(),
+        searchIndex(),
+      ]);
+      if (!signal.aborted) setIsSearching(false);
+    };
+    const timer = window.setTimeout(() => void search(), 150);
     return () => {
-      cancelled = true;
+      controller.abort();
       window.clearTimeout(timer);
     };
   }, [
@@ -442,6 +443,9 @@ export function useSidebarSearch(
     setSearchMode,
     searchResults,
     isSearching,
+    semanticPending,
+    semanticUnavailable,
+    unreadableCount,
     filteredFiles,
     hasSearchQuery,
     hasVisibleFiles,

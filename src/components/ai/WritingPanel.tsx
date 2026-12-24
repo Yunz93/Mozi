@@ -25,6 +25,7 @@ import type { VaultFiles } from "./vaultNavigation";
 import {
   actions,
   writingTarget,
+  writingBlocker,
   stillCurrent,
   propose,
   proposedFields,
@@ -87,9 +88,31 @@ export function WritingPanel({
   const path = useAppStore((s) => s.currentFilePath);
   const viewMode = useAppStore((s) => s.viewMode);
   const root = useAppStore((s) => s.rootFolderPath);
+  const blocked = useAppStore(writingBlocker);
+  const currentReview = useAppStore(
+    (s) =>
+      !review ||
+      (matchesDocumentSession(s, review.target.token, true) &&
+        s.fileContents[review.target.token.documentId] ===
+          review.target.content),
+  );
+  const canUndo = useAppStore(
+    (s) => !!undo && matchesDocumentSession(s, undo, true),
+  );
   const [range, setRange] = useState<{ from: number; to: number }>();
   const menu = useRef<HTMLDivElement>(null);
   const generation = useRef(0);
+  useLayoutEffect(() => {
+    generation.current++;
+    setBusy(false);
+    setError(undefined);
+  }, [path, root, viewMode, blocked]);
+  useLayoutEffect(() => {
+    if (review && (blocked || !currentReview)) {
+      setReview(undefined);
+      if (!blocked) setError("writing_recheck");
+    }
+  }, [review, blocked, currentReview]);
   const selected = range && range.from !== range.to;
   const mode = choice ?? (selected ? "polish" : "write");
   const secondaryMode = actions.indexOf(mode) >= 3;
@@ -202,7 +225,10 @@ export function WritingPanel({
             ? "writing_selection"
             : "writing_paragraph";
   const canRun =
-    !analyzing && !busy && (mode !== "write" || !!draft.trim() || !!source);
+    !blocked &&
+    !analyzing &&
+    !busy &&
+    (mode !== "write" || !!draft.trim() || !!source);
   async function run() {
     if (!canRun || useAppStore.getState().isAnalyzing) return;
     flushActiveEditorPendingChanges();
@@ -279,7 +305,8 @@ export function WritingPanel({
       view.composing ||
       !stillCurrent(target)
     ) {
-      setError("notifications_aiApplyStale");
+      setReview(undefined);
+      setError("writing_recheck");
       return;
     }
     const before = selectDocumentSession(useAppStore.getState());
@@ -293,7 +320,8 @@ export function WritingPanel({
         edits,
       })
     ) {
-      setError("notifications_aiApplyStale");
+      setReview(undefined);
+      setError("writing_recheck");
       return;
     }
     recordBeforeAI(before);
@@ -347,7 +375,7 @@ export function WritingPanel({
         }
       }}
     >
-      {error && (
+      {error && !blocked && (
         <p className="xw-error" role="alert">
           {t(error)}
         </p>
@@ -363,7 +391,7 @@ export function WritingPanel({
         />
       ) : (
         <>
-          {undo && path === undo.path && (
+          {canUndo && !blocked && (
             <div className="xz-row xw-applied">
               <span>{t("writing_applied")}</span>
               <button onClick={revert}>{t("settings_undo")}</button>
@@ -400,9 +428,11 @@ export function WritingPanel({
               )}
             </div>
           </div>
-          <p className="xw-hint mb-3">{t(actionHints[mode])}</p>
+          <p className="xw-hint mb-3" role="status">
+            {t(blocked ?? actionHints[mode])}
+          </p>
           <div className="xz-composer xw-input">
-            {scope !== "writing_prompt" && (
+            {!blocked && scope !== "writing_prompt" && (
               <div className="xw-scope">
                 {scope === "writing_selection" && range
                   ? t("writing_scope", {
@@ -414,15 +444,16 @@ export function WritingPanel({
             )}
             <textarea
               rows={3}
-              disabled={busy}
+              disabled={busy || !!blocked}
               value={draft}
               aria-label={t("writing_input")}
               placeholder={t(
                 mode === "write" ? "writing_subject" : "writing_optional",
               )}
-              onChange={(event) =>
-                setDrafts({ ...drafts, [mode]: event.target.value })
-              }
+              onChange={(event) => {
+                setError(undefined);
+                setDrafts({ ...drafts, [mode]: event.target.value });
+              }}
               onKeyDown={(e) => {
                 if (
                   (e.metaKey || e.ctrlKey) &&
@@ -465,7 +496,7 @@ export function WritingPanel({
                   ))}
                 </select>
               )}
-              {mode === "write" && root && !source && (
+              {!blocked && mode === "write" && root && !source && (
                 <button className="xz-row" onClick={ask} disabled={busy}>
                   <Plus size={13} />
                   {t("writing_reference")}
@@ -487,14 +518,22 @@ export function WritingPanel({
                   className="xz-primary xw-run"
                   aria-keyshortcuts="Meta+Enter Control+Enter"
                   title={
-                    t("writing_preview") +
+                    t(
+                      error === "writing_recheck"
+                        ? "writing_retry"
+                        : "writing_preview",
+                    ) +
                     " · " +
                     formatShortcutForDisplay("Ctrl+Enter")
                   }
                   disabled={!canRun}
                   onClick={() => void run()}
                 >
-                  {t("writing_preview")}
+                  {t(
+                    error === "writing_recheck"
+                      ? "writing_retry"
+                      : "writing_preview",
+                  )}
                 </button>
               ) : (
                 <button
@@ -508,7 +547,7 @@ export function WritingPanel({
               )}
             </div>
           </div>
-          {ready && (
+          {ready && !blocked && (
             <div className="xz-notice xw-privacy">
               {busy
                 ? t("writing_running")

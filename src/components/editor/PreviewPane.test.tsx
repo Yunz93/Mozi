@@ -443,6 +443,7 @@ book:
         ".editor-pane-sheet",
         ".editor-pane-width-constrained",
         ".preview-pane-properties-layout",
+        ".preview-pane-properties-cell:first-child",
         ".preview-pane-document.markdown-body",
       ]);
       // 只检查横向布局，排除模拟器不支持的选择器与底部留白嵌套变量。
@@ -480,6 +481,13 @@ book:
         await screen.findByText("Properties");
         const properties = document.querySelector(".preview-pane-properties")!;
         const article = document.querySelector(".preview-pane-document")!;
+        const label = properties.querySelector(
+          ".preview-pane-properties-cell",
+        )!;
+        // 日期标签需预留文字和左右内边距，避免回退到原来的窄列。
+        expect(
+          parseFloat(getComputedStyle(label).width),
+        ).toBeGreaterThanOrEqual(110);
         const propertiesLayout = getComputedStyle(properties.parentElement!);
         const sheetLayout = getComputedStyle(article.parentElement!);
         const proseLayout = getComputedStyle(article);

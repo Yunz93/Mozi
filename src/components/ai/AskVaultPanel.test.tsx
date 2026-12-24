@@ -1,5 +1,8 @@
 // @vitest-environment happy-dom
 import React from "react";
+import { EditorState } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
+import { registerActiveEditorView } from "../../utils/editorSelectionBridge";
 import {
   act,
   cleanup,
@@ -161,6 +164,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  registerActiveEditorView(null, null);
   vi.restoreAllMocks();
   __resetPreviewNavigationBridgeForTests();
   vi.unstubAllGlobals();
@@ -629,4 +633,98 @@ describe("AskVaultPanel 检索身份", () => {
     expect(screen.getByRole("button", { name: /first/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /also more/ })).toBeTruthy();
   });
+});
+
+it("阅读或无笔记时提前引导，回到编辑后保留要求并清除过期错误", () => {
+  const analyze = vi.fn();
+  renderPanel({ analyze });
+  fireEvent.click(screen.getByText("writing_tab"));
+  const input = screen.getByRole<HTMLTextAreaElement>("textbox", {
+    name: "writing_input",
+  });
+  const preview = screen.getByRole<HTMLButtonElement>("button", {
+    name: "writing_preview",
+  });
+  fireEvent.change(input, { target: { value: "渡口的清晨" } });
+  fireEvent.click(preview);
+  expect(screen.getByRole("alert").textContent).toBe("writing_open");
+  act(() => useAppStore.setState({ viewMode: ViewMode.PREVIEW }));
+  expect(input.disabled).toBe(true);
+  expect(preview.disabled).toBe(true);
+  expect(screen.getByText("writing_readOnly")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+  act(() =>
+    useAppStore.setState({
+      viewMode: ViewMode.LIVE,
+      currentFilePath: null,
+      activeTabId: null,
+    }),
+  );
+  expect(input.disabled).toBe(true);
+  expect(preview.disabled).toBe(true);
+  expect(screen.getByText("writing_open")).toBeTruthy();
+  act(() =>
+    useAppStore.setState({
+      currentFilePath: "/vault/a.md",
+      activeTabId: "/vault/a.md",
+    }),
+  );
+  expect(input.disabled).toBe(false);
+  expect(preview.disabled).toBe(false);
+  expect(input.value).toBe("渡口的清晨");
+  expect(screen.queryByText("writing_open")).toBeNull();
+  expect(analyze).not.toHaveBeenCalled();
+});
+
+it("审阅期间改动笔记会撤下插入按钮，并允许带原要求重新预览", async () => {
+  const path = "/vault/a.md";
+  function load(doc: string) {
+    registerActiveEditorView(
+      { state: EditorState.create({ doc }) } as EditorView,
+      path,
+    );
+    act(() => useAppStore.setState({ fileContents: { [path]: doc } }));
+  }
+  load("原文");
+  const analyze = vi.fn(async () => ({ optimizedMarkdown: "建议内容" }));
+  renderPanel({ analyze });
+  fireEvent.click(screen.getByText("writing_tab"));
+  fireEvent.change(screen.getByRole("textbox", { name: "writing_input" }), {
+    target: { value: "渡口的清晨" },
+  });
+  fireEvent.click(screen.getByText("writing_preview"));
+  expect(await screen.findByText("xz_atCursor")).toBeTruthy();
+  load("改动后的正文");
+  expect(screen.queryByText("xz_atCursor")).toBeNull();
+  expect(screen.getByText("writing_recheck")).toBeTruthy();
+  expect(screen.getByDisplayValue("渡口的清晨")).toBeTruthy();
+  expect(analyze).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByText("writing_retry"));
+  expect(await screen.findByText("xz_atCursor")).toBeTruthy();
+  expect(analyze).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText("writing_recheck")).toBeNull();
+});
+
+it("生成中切到阅读再返回，旧请求完成也不会恢复失效建议", async () => {
+  const path = "/vault/a.md";
+  registerActiveEditorView(
+    { state: EditorState.create({ doc: "原文" }) } as EditorView,
+    path,
+  );
+  useAppStore.setState({ fileContents: { [path]: "原文" } });
+  const pending = deferred<{ optimizedMarkdown: string }>();
+  const analyze = vi.fn(() => pending.promise);
+  renderPanel({ analyze });
+  fireEvent.click(screen.getByText("writing_tab"));
+  fireEvent.change(screen.getByRole("textbox", { name: "writing_input" }), {
+    target: { value: "渡口" },
+  });
+  fireEvent.click(screen.getByText("writing_preview"));
+  expect(analyze).toHaveBeenCalledOnce();
+  act(() => useAppStore.setState({ viewMode: ViewMode.PREVIEW }));
+  act(() => useAppStore.setState({ viewMode: ViewMode.LIVE }));
+  await act(async () => pending.resolve({ optimizedMarkdown: "过期建议" }));
+  expect(screen.queryByText("xz_atCursor")).toBeNull();
+  expect(screen.getByDisplayValue("渡口")).toBeTruthy();
+  expect(screen.getByText("writing_preview")).toBeTruthy();
 });

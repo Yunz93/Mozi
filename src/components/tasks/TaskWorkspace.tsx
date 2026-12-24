@@ -4,6 +4,7 @@ import {
   Settings2,
   CalendarDays,
   CheckCheck,
+  TriangleAlert,
   FilePenLine,
   List,
   LoaderCircle,
@@ -22,6 +23,7 @@ import {
   refreshTaskCalendar,
   registerTaskCalendarVault,
 } from "../../services/taskCalendarService";
+import { taskSyncState } from "./taskSync";
 import { TaskCalendarView } from "./TaskCalendarView";
 import { TaskItem } from "./TaskItem";
 import { TASK_FILTER_LABELS, TaskListView } from "./TaskListView";
@@ -194,7 +196,11 @@ export function TaskWorkspace({
     macCalendar: false,
     calendarId: "",
   };
-  const issue = actionError || error || snapshot?.error;
+  const { issue, calendarIssue, failure } = taskSyncState(
+    snapshot,
+    actionError || error,
+    t,
+  );
   const notIncluded =
     !!rootPath &&
     snapshot &&
@@ -220,19 +226,35 @@ export function TaskWorkspace({
       <header className="task-workspace-header">
         <div className="task-workspace-heading">
           <h1>{t("tasks_button")}</h1>
-          <span className="task-sync" role="status">
-            {busy || loading || snapshot?.scanning ? (
-              <>
-                <LoaderCircle size={13} className="task-spinner" aria-hidden />
-                {t("tasks_syncing")}
-              </>
-            ) : (
-              <>
-                <CheckCheck size={13} aria-hidden />
-                {t(hasUnsavedChanges ? "tasks_waitingSave" : "tasks_synced")}
-              </>
-            )}
-          </span>
+          {desktop && (
+            <span className="task-sync" role="status">
+              {busy ||
+              loading ||
+              snapshot?.scanning ||
+              (!snapshot && !failure) ? (
+                <>
+                  <LoaderCircle
+                    size={13}
+                    className="task-spinner"
+                    aria-hidden
+                  />
+                  {t("tasks_syncing")}
+                </>
+              ) : failure ? (
+                <>
+                  <TriangleAlert size={13} aria-hidden />
+                  {t(failure)}
+                </>
+              ) : hasUnsavedChanges ? (
+                t("tasks_waitingSave")
+              ) : (
+                <>
+                  <CheckCheck size={13} aria-hidden />
+                  {t("tasks_synced")}
+                </>
+              )}
+            </span>
+          )}
         </div>
         <div className="task-workspace-actions">
           <div className="task-view-switch" aria-label={t("tasks_view")}>
@@ -363,9 +385,9 @@ export function TaskWorkspace({
                 {t("tasks_syncError")} {issue}
               </p>
             ) : null}
-            {snapshot?.preferences.macCalendar && snapshot.calendarError ? (
+            {calendarIssue ? (
               <p className="task-error" role="alert">
-                {t("tasks_calendarSyncError")} {snapshot.calendarError}
+                {t("tasks_calendarSyncError")} {calendarIssue}
               </p>
             ) : null}
             {notIncluded ? (

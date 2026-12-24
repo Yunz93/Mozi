@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AppSettings } from "../../../types";
+import { taskSyncState } from "../../tasks/taskSync";
 import { useI18n } from "../../../hooks/useI18n";
 import { useTaskCalendarLanguage } from "../../../hooks/useTaskCalendar";
 import { useAppStore } from "../../../store/appStore";
@@ -45,7 +46,7 @@ export function TasksTab({ settings }: { settings: AppSettings }) {
     },
     [reload],
   );
-  const issue = actionError || error || snapshot?.error || null;
+  const { issue } = taskSyncState(snapshot, actionError || error, t);
   const notIncluded =
     rootPath &&
     snapshot &&

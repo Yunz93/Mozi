@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import { taskErrorMessage } from "./taskSync";
 import { useI18n } from "../../hooks/useI18n";
 import { getMacCalendarAccess } from "../../services/taskCalendarService";
 import type {
@@ -88,6 +89,8 @@ export function MacCalendarSettings({
     }
   }
   const issue = error || (preferences.macCalendar ? syncError : null);
+  const message = issue && taskErrorMessage(issue, t);
+  const denied = access && !pending && access.permission !== "granted";
   const calendarId = choosing ? selectedId : preferences.calendarId;
   const targetUnknown =
     calendarId &&
@@ -152,16 +155,16 @@ export function MacCalendarSettings({
               ]}
             />
           </div>
-          {!choosing && (
+          {!choosing && !issue && !denied && !missing && (
             <p className="task-settings-note" role="status">
               {pending
                 ? t("tasks_syncing")
-                : syncedAt && !syncError
+                : syncedAt
                   ? t("tasks_calendarSynced")
                   : t("tasks_calendarPending")}
             </p>
           )}
-          {access && !pending && access.permission !== "granted" ? (
+          {denied && message !== t("tasks_calendarPermissionHint") ? (
             <p className="task-error">{t("tasks_calendarPermissionHint")}</p>
           ) : null}
         </>
@@ -199,9 +202,9 @@ export function MacCalendarSettings({
         </div>
       ) : null}
       <p className="task-settings-note">{t("tasks_calendarBoundary")}</p>
-      {issue ? (
+      {message ? (
         <p className="task-error" role="alert">
-          {issue}
+          {message}
         </p>
       ) : null}
     </div>

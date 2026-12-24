@@ -152,3 +152,54 @@ it("不同语言窗口接收同一份日程快照时不会反复写回语言或�
     useTaskCalendarStore.getState().snapshot?.preferences.notifications,
   ).toBe(true);
 });
+
+it("同步结果与知识库、日历错误一致，重新同步后清除过期提示", async () => {
+  const base = useTaskCalendarStore.getState().snapshot!;
+  const vault = {
+    path: "/test",
+    name: "墨知示例",
+    trashFolder: ".trash",
+    unavailable: true,
+  };
+  const working = { ...vault, path: "/ok", name: "笔记", unavailable: false };
+  const partial = {
+    ...base,
+    vaults: [vault, working],
+    error: "墨知示例: Knowledge base is unavailable",
+    preferences: { ...base.preferences, macCalendar: true },
+    calendarError:
+      "Calendar access is unavailable. Allow full access in System Settings > Privacy & Security > Calendars.",
+  };
+  useTaskCalendarStore.setState({ snapshot: partial });
+  const panel = render(
+    <TaskWorkspace
+      rootPath={null}
+      trashFolder=".trash"
+      hasUnsavedChanges={false}
+      onOpenTask={vi.fn()}
+      onClose={vi.fn()}
+    />,
+  );
+  await panel.findByText("tasks_partialFailure");
+  const status = () => panel.container.querySelector(".task-sync")!.textContent;
+  expect(panel.container.textContent).toContain(
+    "墨知示例: tasks_vaultUnavailable",
+  );
+  expect(panel.container.textContent).toContain("tasks_calendarPermissionHint");
+  expect(panel.container.textContent).not.toContain("unavailable");
+  expect(panel.queryByText("tasks_synced")).toBeNull();
+  const update = (snapshot: TaskCalendarSnapshot) =>
+    act(() => useTaskCalendarStore.setState({ snapshot }));
+  update({ ...partial, vaults: [vault] });
+  expect(status()).toBe("tasks_failed");
+  update({ ...partial, vaults: [working], error: null });
+  expect(status()).toBe("tasks_partialFailure");
+  update({ ...partial, scanning: true });
+  expect(status()).toBe("tasks_syncing");
+  update({ ...base, vaults: [working], calendarError: partial.calendarError });
+  expect(status()).toBe("tasks_synced");
+  expect(panel.queryAllByRole("alert")).toHaveLength(0);
+  act(() => useTaskCalendarStore.setState({ error: "offline" }));
+  expect(status()).toBe("tasks_failed");
+  expect(panel.container.textContent).toContain("offline");
+});

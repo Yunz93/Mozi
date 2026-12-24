@@ -1082,7 +1082,7 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
                           key={key}
                           className="table-row hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                         >
-                          <div className="preview-pane-properties-cell table-cell py-1.5 px-2 w-32 whitespace-nowrap text-gray-500 dark:text-gray-400 font-medium align-top">
+                          <div className="preview-pane-properties-cell table-cell py-1.5 px-2 text-gray-500 dark:text-gray-400 font-medium align-top">
                             {key}
                           </div>
                           <div className="preview-pane-properties-cell table-cell py-1.5 px-2 text-gray-800 dark:text-gray-200 align-top">

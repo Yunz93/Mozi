@@ -5,7 +5,10 @@ import type { FileNode } from "../../../types";
 import { defaultSettings, useAppStore } from "../../../store/appStore";
 import { createEmptyChunkIndex } from "../../../services/vault/chunkIndexService";
 import { chunkMarkdownFile } from "../../../services/vault/chunkService";
-import { useSidebarSearch } from "./useSidebarSearch";
+import * as providers from "../../../services/vault/embeddingProvider";
+import * as runtime from "../../../services/vault/semanticIndexRuntime";
+import { VectorStore } from "../../../services/vault/vectorStore";
+import { searchResultPath, useSidebarSearch } from "./useSidebarSearch";
 
 const node = (name: string): FileNode => ({
   id: `/vault/${name}.md`,
@@ -16,6 +19,7 @@ const node = (name: string): FileNode => ({
 beforeEach(() =>
   useAppStore.setState({
     rootFolderPath: "/vault",
+    semanticReady: false,
     settings: {
       ...defaultSettings,
       embeddingProvider: "none",
@@ -146,9 +150,9 @@ it("invalidates cached disk text after an index update and isolates read failure
   act(() =>
     useAppStore.setState({ chunkIndex: createEmptyChunkIndex("/vault") }),
   );
-  await waitFor(() =>
-    expect(hook.result.current.searchResults).toHaveLength(0),
-  );
+  await waitFor(() => expect(hook.result.current.isSearching).toBe(false));
+  expect(hook.result.current.searchResults).toHaveLength(0);
+  expect(hook.result.current.unreadableCount).toBe(1);
   expect(
     readFile.mock.calls.filter(([file]) => file === files[0]),
   ).toHaveLength(2);
@@ -170,4 +174,130 @@ it("未就绪时显示关键词，向量可用后再显示混合", () => {
   act(() => useAppStore.setState({ semanticReady: true }));
   expect(hook.result.current.searchMode).toBe("hybrid");
   act(() => useAppStore.setState({ semanticReady: false }));
+});
+
+it("同名文件保留可区分的目录，兼容 Windows 和相邻目录", () => {
+  expect(searchResultPath("/vault/本周/待办.md", "/vault/")).toBe(
+    "本周/待办.md",
+  );
+  expect(searchResultPath("C:\\vault\\下周\\待办.md", "C:\\vault")).toBe(
+    "下周/待办.md",
+  );
+  expect(searchResultPath("/vault-2/待办.md", "/vault")).toBe(
+    "/vault-2/待办.md",
+  );
+});
+
+function delayedSearch() {
+  vi.useFakeTimers();
+  const files = [
+    node("待办"),
+    node("正文"),
+    node("向量"),
+    { ...node("已删除待办"), isTrash: true },
+  ];
+  const index = createEmptyChunkIndex("/vault");
+  const chunk = chunkMarkdownFile({
+    path: files[2].path,
+    vaultRoot: "/vault",
+    content: "# 计划\n\n安排下周的创作计划和具体行动。",
+  })[0]!;
+  index.byPath[chunk.path] = [chunk];
+  const vectors = new VectorStore();
+  vectors.upsert([
+    {
+      id: chunk.id,
+      contentHash: chunk.contentHash,
+      values: Float32Array.of(1, 0),
+    },
+  ]);
+  vi.spyOn(runtime, "getActiveVectorStore").mockReturnValue(vectors);
+  const embed = vi
+    .fn<providers.EmbeddingProvider["embed"]>()
+    .mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 6000));
+      return [Float32Array.of(1, 0)];
+    });
+  vi.spyOn(providers, "createEmbeddingProvider").mockReturnValue({
+    id: "builtin",
+    dims: 2,
+    embed,
+  });
+  useAppStore.setState({
+    chunkIndex: index,
+    semanticReady: true,
+    settings: {
+      ...defaultSettings,
+      embeddingProvider: "builtin",
+      searchModeDefault: "hybrid",
+    },
+  });
+  const readFile = vi.fn(async () => "");
+  const opts = {
+    files,
+    fileContents: { [files[1].id]: "序\n我的待办" },
+    readFile,
+  };
+  const hook = renderHook(() =>
+    useSidebarSearch(opts, { onFileSelect: vi.fn(), onClose: vi.fn() }),
+  );
+  act(() => hook.result.current.setSearchQuery("待办"));
+  return { result: hook.result, embed, readFile, files };
+}
+it("混合检索等待六秒时先给出文件名和正文，完成后合并语义结果且不读取回收站", async () => {
+  const { result, readFile, files } = delayedSearch();
+  await act(() => vi.advanceTimersByTimeAsync(5200));
+  expect(result.current.semanticPending).toBe(true);
+  expect(result.current.semanticUnavailable).toBe(false);
+  expect(result.current.searchResults.map((r) => r.file)).toEqual(
+    files.slice(0, 2),
+  );
+  expect(readFile).not.toHaveBeenCalledWith(files[3]);
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(result.current.isSearching).toBe(false);
+  expect(result.current.searchResults).toHaveLength(3);
+  expect(
+    result.current.searchResults.find((r) => r.file === files[1])?.snippets[0]
+      .start,
+  ).toBe(2);
+});
+it("切换关键词搜索后中止旧请求，延迟结果不覆盖新查询", async () => {
+  const { result, embed } = delayedSearch();
+  await act(() => vi.advanceTimersByTimeAsync(300));
+  act(() => {
+    result.current.setSearchMode("keyword");
+    result.current.setSearchQuery("正文");
+  });
+  expect(embed.mock.calls[0][1]?.aborted).toBe(true);
+  await act(() => vi.advanceTimersByTimeAsync(6500));
+  expect(result.current.searchResults.map((r) => r.file.name)).toEqual([
+    "正文.md",
+  ]);
+  expect(result.current.semanticUnavailable).toBe(false);
+});
+it.each(["semantic", "hybrid"] as const)(
+  "只有 %s 检索不可用时才提示降级，并保留正文命中",
+  async (mode) => {
+    const { result, embed } = delayedSearch();
+    embed.mockRejectedValueOnce(new Error("unavailable"));
+    act(() => result.current.setSearchMode(mode));
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(result.current.semanticUnavailable).toBe(true);
+    expect(result.current.isSearching).toBe(false);
+    expect(result.current.searchResults).toHaveLength(2);
+  },
+);
+
+it("语义检索正常返回空结果时不误报失败或偷偷切到正文搜索", async () => {
+  const { result, readFile } = delayedSearch();
+  act(() => {
+    result.current.setSearchMode("semantic");
+    result.current.setSearchQuery("正文以外");
+    useAppStore.setState({ chunkIndex: createEmptyChunkIndex("/vault") });
+  });
+  await act(() => vi.advanceTimersByTimeAsync(6500));
+  expect(result.current.searchResults).toEqual([]);
+  expect(result.current.semanticUnavailable).toBe(false);
+  expect(result.current.isSearching).toBe(false);
+  expect(readFile).not.toHaveBeenCalled();
 });

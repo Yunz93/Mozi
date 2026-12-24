@@ -16,6 +16,7 @@ import { getFileSystem } from "../../types/filesystem";
 import { readBackgroundFile } from "../../services/filesystem/readBackgroundFile";
 import { useAppStore } from "../../store/appStore";
 
+import { searchResultPath } from "./hooks/useSidebarSearch";
 import type { FileNode } from "../../types";
 
 import {
@@ -323,6 +324,9 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
       setSearchMode,
       searchResults,
       isSearching,
+      semanticPending,
+      semanticUnavailable,
+      unreadableCount,
       filteredFiles,
       hasSearchQuery,
       hasVisibleFiles,
@@ -716,80 +720,110 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                 </p>
               </div>
             ) : hasSearchQuery ? (
-              isSearching ? (
-                <div className="flex h-40 items-center justify-center px-6 text-sm text-gray-500 dark:text-gray-400">
-                  {t("sidebar_searchingNotes")}
-                </div>
-              ) : searchResults.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-40 px-6 text-center text-gray-400 dark:text-gray-600">
-                  <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
-                    {t("sidebar_noMatchingFiles")}
-                  </p>
-                  <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
-                    {t("sidebar_tryAnotherKeyword")}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-2 px-3">
-                  {searchResults.map(({ file, filenameMatched, snippets }) => (
-                    <div
-                      key={file.id}
-                      className="workspace-search-result rounded-2xl border border-gray-200/70 bg-white/72 p-3 shadow-sm transition-colors hover:border-gray-300 hover:bg-white/90 dark:border-white/10 dark:bg-[#121923] dark:hover:border-white/20 dark:hover:bg-[#18212e]"
-                    >
-                      <button
-                        onClick={() => void handleSearchResultSelect(file)}
-                        className="flex w-full min-w-0 flex-col items-start gap-1.5 text-left"
-                      >
-                        <div className="min-w-0 w-full">
-                          <div
-                            className="truncate text-sm font-semibold text-gray-800 dark:text-gray-100"
-                            title={file.name.replace(/\.md$/i, "")}
-                          >
-                            {highlightSearchText(
-                              file.name.replace(/\.md$/i, ""),
-                              searchQuery,
-                            )}
-                          </div>
-                          <div
-                            className="truncate text-xs text-gray-500 dark:text-gray-400"
-                            title={file.path}
-                          >
-                            {file.path}
-                          </div>
-                        </div>
-                        {filenameMatched && (
-                          <span className="workspace-search-match shrink-0 px-2 py-0.5 text-[11px] font-semibold">
-                            {t("sidebar_filenameMatched")}
-                          </span>
-                        )}
-                      </button>
-
-                      {snippets.length > 0 && (
-                        <div className="mt-3 space-y-2">
-                          {snippets.map((snippet, index) => (
-                            <button
-                              key={`${file.id}-${snippet.start}-${index}`}
-                              onClick={() =>
-                                void handleSearchResultSelect(file, snippet)
-                              }
-                              className="w-full min-w-0 rounded-xl border border-gray-200/70 bg-white/55 px-3 py-2 text-left transition-colors hover:border-amber-300 hover:bg-amber-50/70 dark:border-white/10 dark:bg-[#0f151f] dark:hover:border-amber-400/40 dark:hover:bg-amber-400/10"
-                            >
-                              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
-                                {t("sidebar_paragraphAroundLine", {
-                                  line: snippet.line,
-                                })}
-                              </div>
-                              <div className="min-w-0 overflow-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-6 text-gray-700 dark:text-gray-200 line-clamp-2">
-                                {highlightSearchText(snippet.text, searchQuery)}
-                              </div>
-                            </button>
-                          ))}
-                        </div>
+              <>
+                <div
+                  role="status"
+                  className="space-y-1 px-4 text-xs text-gray-500 dark:text-gray-400"
+                >
+                  {isSearching && (
+                    <p className="pb-2">
+                      {t(
+                        semanticPending
+                          ? "sidebar_semanticPending"
+                          : "sidebar_searchingNotes",
                       )}
-                    </div>
-                  ))}
+                    </p>
+                  )}
+                  {semanticUnavailable && (
+                    <p className="pb-2">{t("sidebar_semanticUnavailable")}</p>
+                  )}
+                  {unreadableCount > 0 && (
+                    <p className="pb-2">
+                      {t("sidebar_unreadable", { count: unreadableCount })}
+                    </p>
+                  )}
                 </div>
-              )
+                {!isSearching &&
+                !unreadableCount &&
+                searchResults.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-40 px-6 text-center text-gray-400 dark:text-gray-600">
+                    <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                      {t("sidebar_noMatchingFiles")}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+                      {t("sidebar_tryAnotherKeyword")}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2 px-3">
+                    {searchResults.map(
+                      ({ file, filenameMatched, snippets }) => (
+                        <div
+                          key={file.id}
+                          className="workspace-search-result rounded-2xl border border-gray-200/70 bg-white/72 p-3 shadow-sm transition-colors hover:border-gray-300 hover:bg-white/90 dark:border-white/10 dark:bg-[#121923] dark:hover:border-white/20 dark:hover:bg-[#18212e]"
+                        >
+                          <button
+                            onClick={() => void handleSearchResultSelect(file)}
+                            className="flex w-full min-w-0 flex-col items-start gap-1.5 text-left"
+                          >
+                            <div className="min-w-0 w-full">
+                              <div
+                                className="truncate text-sm font-semibold text-gray-800 dark:text-gray-100"
+                                title={file.name.replace(/\.md$/i, "")}
+                              >
+                                {highlightSearchText(
+                                  file.name.replace(/\.md$/i, ""),
+                                  searchQuery,
+                                )}
+                              </div>
+                              <div
+                                className="whitespace-normal [overflow-wrap:anywhere] text-xs text-gray-500 dark:text-gray-400"
+                                title={file.path}
+                              >
+                                {searchResultPath(
+                                  file.path,
+                                  currentKnowledgeBasePath,
+                                )}
+                              </div>
+                            </div>
+                            {filenameMatched && (
+                              <span className="workspace-search-match shrink-0 px-2 py-0.5 text-[11px] font-semibold">
+                                {t("sidebar_filenameMatched")}
+                              </span>
+                            )}
+                          </button>
+
+                          {snippets.length > 0 && (
+                            <div className="mt-3 space-y-2">
+                              {snippets.map((snippet, index) => (
+                                <button
+                                  key={`${file.id}-${snippet.start}-${index}`}
+                                  onClick={() =>
+                                    void handleSearchResultSelect(file, snippet)
+                                  }
+                                  className="w-full min-w-0 rounded-xl border border-gray-200/70 bg-white/55 px-3 py-2 text-left transition-colors hover:border-amber-300 hover:bg-amber-50/70 dark:border-white/10 dark:bg-[#0f151f] dark:hover:border-amber-400/40 dark:hover:bg-amber-400/10"
+                                >
+                                  <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                                    {t("sidebar_paragraphAroundLine", {
+                                      line: snippet.line,
+                                    })}
+                                  </div>
+                                  <div className="min-w-0 overflow-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-6 text-gray-700 dark:text-gray-200 line-clamp-2">
+                                    {highlightSearchText(
+                                      snippet.text,
+                                      searchQuery,
+                                    )}
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ),
+                    )}
+                  </div>
+                )}
+              </>
             ) : !hasVisibleFiles ? (
               <div className="flex flex-col items-center justify-center h-40 px-6 text-center text-gray-400 dark:text-gray-600">
                 <p className="text-sm font-medium text-gray-500 dark:text-gray-400">

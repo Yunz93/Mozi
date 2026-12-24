@@ -44,15 +44,36 @@ export const inserting = (mode: WritingMode) =>
 const headerPattern =
   /^(?:\uFEFF)?---[ \t]*\r?\n(?:[^\n]*\n)*?---[ \t]*(?:\r?\n|$)/;
 
+export function writingBlocker(state: ReturnType<typeof useAppStore.getState>) {
+  const { activeTabId, currentFilePath: path, viewMode } = state;
+  if (
+    !activeTabId ||
+    !path ||
+    !/\.(md|markdown)$/i.test(path) ||
+    isExcalidrawWorkspaceFile(path, state.fileContents[activeTabId])
+  )
+    return "writing_open";
+  if (viewMode === ViewMode.PREVIEW) return "writing_readOnly";
+  if (
+    state.rootFolderPath &&
+    pathMatchesAnyGlob(
+      path,
+      state.settings.indexExcludeGlobs,
+      state.rootFolderPath,
+    )
+  )
+    return "writing_excluded";
+}
+
 export function writingTarget(mode: WritingMode) {
   const state = useAppStore.getState();
+  const blocked = writingBlocker(state);
+  if (blocked) return { error: blocked } as const;
   const token = captureDocumentSession(state);
   const view = getActiveEditorView(),
     range = getActiveEditorSelection();
   if (
     !token?.path ||
-    !/\.(md|markdown)$/i.test(token.path) ||
-    state.viewMode === ViewMode.PREVIEW ||
     !view ||
     view.state.readOnly ||
     range?.tabId !== token.documentId
@@ -63,15 +84,6 @@ export function writingTarget(mode: WritingMode) {
   const content = view.state.doc.toString();
   if (isExcalidrawWorkspaceFile(token.path, content))
     return { error: "writing_open" } as const;
-  if (
-    token.vaultRoot &&
-    pathMatchesAnyGlob(
-      token.path,
-      state.settings.indexExcludeGlobs,
-      token.vaultRoot,
-    )
-  )
-    return { error: "writing_excluded" } as const;
   const header = content.match(headerPattern)?.[0] ?? "";
   const start = header.length;
   let { from, to } = range;

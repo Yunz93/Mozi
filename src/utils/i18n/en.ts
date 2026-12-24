@@ -20,6 +20,8 @@ export default {
   writing_input: "Writing instructions",
   writing_subject: "What would you like to write?",
   writing_optional: "Instructions (optional)",
+  writing_retry: "Preview again",
+  writing_readOnly: "Switch to edit mode to use writing assistance.",
   writing_preview: "Preview",
   writing_scope: "{scope} · {count} characters",
   writing_selection: "Selection",
@@ -155,6 +157,16 @@ export default {
   tasks_openSource: "Open source note",
   tasks_returnNote: "Return to note",
   tasks_toggleSidebar: "Toggle sidebar",
+  tasks_partialFailure: "Partially synced",
+  tasks_failed: "Sync failed",
+  tasks_vaultUnavailable:
+    "Knowledge base unavailable. Check the folder location and access, then refresh tasks.",
+  tasks_calendarCheck:
+    "Refresh calendars in Tasks & Calendar, select a writable calendar and try again.",
+  tasks_calendarRetry:
+    "Could not reach Calendar. Refresh the calendar list later.",
+  tasks_calendarReadOnly:
+    "A synced event is now read-only. Check write access to its calendar.",
   tasks_synced: "Synced",
   tasks_syncing: "Syncing",
   tasks_waitingSave: "Unsaved changes",
@@ -684,6 +696,12 @@ export default {
   sidebar_dropToAddFiles: "You can also drop files here to add them.",
   sidebar_openKnowledgeBaseDisabledStandalone:
     "This window was opened from a single file in the system file browser, so switching vaults is disabled. Open a vault from inside the app instead.",
+  sidebar_semanticPending:
+    "Searching by meaning. First use may take longer. You can switch to keywords.",
+  sidebar_semanticUnavailable:
+    "Semantic search unavailable. Using keyword search.",
+  sidebar_unreadable:
+    "Could not read {count} notes. Results may be incomplete.",
   sidebar_searchingNotes: "Searching notes…",
   sidebar_noMatchingFiles: "No matching files",
   sidebar_tryAnotherKeyword: "Try another keyword.",

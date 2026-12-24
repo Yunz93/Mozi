@@ -171,3 +171,25 @@ it("reports a failed calendar query as retryable and does not leave an endless l
   expect(screen.queryByRole("alert")).toBeNull();
   expect(props.onChange).not.toHaveBeenCalled();
 });
+
+it("日历权限不足时不展示上次成功状态，且引导只显示一次", async () => {
+  vi.mocked(getMacCalendarAccess).mockResolvedValue({
+    ...granted,
+    permission: "denied",
+    calendars: [],
+  });
+  const { rerender } = render(
+    <MacCalendarSettings {...props} syncedAt={1234} />,
+  );
+  await screen.findByText("tasks_calendarPermissionHint");
+  expect(screen.queryByText("tasks_calendarSynced")).toBeNull();
+  rerender(
+    <MacCalendarSettings
+      {...props}
+      syncedAt={1234}
+      syncError="Calendar access is unavailable. Allow full access in System Settings > Privacy & Security > Calendars."
+    />,
+  );
+  expect(screen.getAllByText("tasks_calendarPermissionHint")).toHaveLength(1);
+  expect(screen.queryByText("tasks_calendarPending")).toBeNull();
+});

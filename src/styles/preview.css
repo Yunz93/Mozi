@@ -62,7 +62,7 @@
 }
 
 .preview-pane-properties-cell:first-child {
-  width: 5rem !important;
+  width: 10em;
   white-space: normal;
 }
 

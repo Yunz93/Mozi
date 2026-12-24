@@ -12,6 +12,7 @@ import { useTaskCalendar } from "../../hooks/useTaskCalendar";
 import { useThemeSync } from "../../hooks/useThemeSync";
 import { useSystemThemeFollow } from "../../hooks/useSystemThemeFollow";
 import { useUiAccentColor } from "../../hooks/useUiAccentColor";
+import { taskSyncState } from "./taskSync";
 import { useI18n } from "../../hooks/useI18n";
 import { useCloseGuard } from "../../app/useCloseGuard";
 import { UpdateInstallGuard } from "../../app/UpdateInstallGuard";
@@ -88,6 +89,7 @@ export function TrayTaskPopover() {
     return () => document.removeEventListener("keydown", escape);
   }, [hide]);
   const tasks = snapshot?.tasks.filter((task) => !task.completed) ?? [];
+  const { issue } = taskSyncState(snapshot, actionError || error, t);
   const pending =
     (!snapshot && !error) || (snapshot?.scanning && tasks.length === 0);
 
@@ -112,9 +114,9 @@ export function TrayTaskPopover() {
         </button>
       </header>
       <div className="task-tray-content">
-        {actionError || error || snapshot?.error ? (
+        {issue ? (
           <p className="task-action-error" role="alert">
-            {actionError || error || snapshot?.error}
+            {issue}
           </p>
         ) : null}
         {pending ? (

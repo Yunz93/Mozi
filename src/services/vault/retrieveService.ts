@@ -233,6 +233,8 @@ export async function retrieve(options: {
   chunkIndex: ChunkIndexSnapshot | null;
   vectorStore: VectorStore | null;
   embeddingProvider: EmbeddingProvider | null;
+  signal?: AbortSignal;
+  onSemanticUnavailable?: () => void;
   retrieve: RetrieveOptions;
 }): Promise<RetrieveHit[]> {
   const topK = options.retrieve.topK ?? 12;
@@ -275,6 +277,7 @@ export async function retrieve(options: {
     options.vectorStore.size() > 0;
 
   if (!canEmbed) {
+    options.onSemanticUnavailable?.();
     return finalizeHits(
       keywordHits,
       options.chunkIndex,
@@ -289,8 +292,11 @@ export async function retrieve(options: {
         ? [queries[0]!, queries[queries.length - 1]!]
         : queries;
     const uniqueEmbedQueries = [...new Set(embedQueries)];
-    const queryVectors =
-      await options.embeddingProvider!.embed(uniqueEmbedQueries);
+    const queryVectors = await options.embeddingProvider!.embed(
+      uniqueEmbedQueries,
+      options.signal,
+    );
+    if (options.signal?.aborted) return [];
     const chunkById = new Map(chunks.map((chunk) => [chunk.id, chunk]));
     const vectorLists: RetrieveHit[][] = [];
 
@@ -332,6 +338,8 @@ export async function retrieve(options: {
       topK,
     );
   } catch {
+    if (options.signal?.aborted) return [];
+    options.onSemanticUnavailable?.();
     return finalizeHits(
       keywordHits,
       options.chunkIndex,
