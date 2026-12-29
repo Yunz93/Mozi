@@ -136,6 +136,7 @@ vi.mock("./hooks", async (importOriginal) => {
           <p><a class="markdown-wikilink" href="#" data-wikilink="Other Note">Other</a></p>
           <p><a href="https://example.com/page">External</a></p>
           <p><a href="../papers/local.pdf">Local PDF</a></p>
+          <p><a href="#" data-wikilink="项目%23附件.docx#章节">Wiki Doc</a></p>
           <p><a href="#Section">Section</a></p>
           <a class="preview-attachment-file" data-attachment-path="/vault/data.zip" data-attachment-name="data.zip">
             <span class="preview-attachment-file-name">data.zip</span>
@@ -550,6 +551,65 @@ book:
 
     fireEvent.click(screen.getByText("Section"));
     expect(mockNavigateToHashLink).toHaveBeenCalledWith("Section");
+  });
+
+  it("Command 或 Ctrl 点击本地附件时用系统打开原文件，不切换笔记", async () => {
+    const invoke = vi.fn(async () => {});
+    vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+    mockResolveAttachmentTarget
+      .mockResolvedValueOnce({
+        path: "/vault/papers/local.pdf",
+        name: "local.pdf",
+      })
+      .mockResolvedValueOnce({
+        path: "/vault/项目#附件.docx",
+        name: "项目#附件.docx",
+      });
+    render(<PreviewPane previewRenderActive previewLayoutActive />);
+    fireEvent.click(await screen.findByText("Local PDF"), { metaKey: true });
+    fireEvent.click(screen.getByText("Wiki Doc"), { ctrlKey: true });
+    fireEvent.click(screen.getByText("data.zip"), { metaKey: true });
+    await waitFor(() => expect(invoke).toHaveBeenCalledTimes(3));
+    for (const path of [
+      "/vault/papers/local.pdf",
+      "/vault/项目#附件.docx",
+      "/vault/data.zip",
+    ]) {
+      expect(invoke).toHaveBeenCalledWith(
+        "open_local_attachment",
+        { path },
+        undefined,
+      );
+    }
+    expect(mockResolveAttachmentTarget).toHaveBeenCalledWith(
+      expect.anything(),
+      "项目%23附件.docx",
+    );
+    expect(mockHandleFileSelect).not.toHaveBeenCalled();
+    expect(mockNavigateToWikilink).not.toHaveBeenCalled();
+    expect(mockHandleRevealInExplorer).not.toHaveBeenCalled();
+  });
+
+  it("附件打开失败时提示，普通双链和外链继续正常导航", async () => {
+    const invoke = vi
+      .fn()
+      .mockRejectedValue(new Error("Unsupported attachment"));
+    vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+    render(<PreviewPane previewRenderActive previewLayoutActive />);
+    fireEvent.click(await screen.findByText("data.zip"), { metaKey: true });
+    await waitFor(() =>
+      expect(useAppStore.getState().showNotification).toHaveBeenCalledWith(
+        "Could not open attachment",
+        "error",
+      ),
+    );
+    fireEvent.click(screen.getByText("Other"), { metaKey: true });
+    fireEvent.click(screen.getByText("External"), { metaKey: true });
+    expect(mockNavigateToWikilink).toHaveBeenCalledWith("Other Note");
+    expect(mockOpenExternalUrl).toHaveBeenCalledWith(
+      "https://example.com/page",
+    );
+    expect(invoke).toHaveBeenCalledTimes(1);
   });
 
   it("reveals attachments on double-click", async () => {

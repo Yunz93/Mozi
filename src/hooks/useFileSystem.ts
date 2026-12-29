@@ -18,7 +18,10 @@ import {
   getPathBasename,
   getPathDirname,
 } from "../utils/pathHelpers";
-import { openKnowledgeBaseWorkspace } from "../services/filesystem/knowledgeBaseService";
+import {
+  findWorkspaceFile,
+  openKnowledgeBaseWorkspace,
+} from "../services/filesystem/knowledgeBaseService";
 import {
   flushActiveDocumentIfDirty,
   flushAllDirtyOpenTabs,
@@ -46,11 +49,38 @@ import {
   writeFileContent,
 } from "../services/filesystem/ioService";
 import { offerDraftRestore } from "../services/documents/documentSession";
+import { notifyVaultPathMove } from "../services/filesystem/vaultPathEvents";
 import { isMarkdownFile } from "../utils/fileTypes";
 import { findFileInTree, preserveOpenTabNodes } from "../utils/fileTree";
 
 const TRASH_ROOT_MARKER = "__root__";
 let knowledgeBaseOpenGeneration = 0;
+
+/** 打开文档只替换编辑缓冲。知识库里的文件沿用目录树的路径和元数据。 */
+function commitOpenedFile(
+  result: { file: FileNode; content: string },
+  rootAtStart: string | null,
+  fromPicker: boolean,
+): string | null {
+  const state = useAppStore.getState();
+  if (state.rootFolderPath !== rootAtStart) return null;
+
+  const existing = findWorkspaceFile(
+    state.files,
+    result.file.path,
+    findFileInTree,
+  );
+  const file = existing ?? result.file;
+  if (!rootAtStart && fromPicker) {
+    state.setFiles([file]);
+  } else if (!existing) {
+    state.addFile(file);
+  }
+  state.addTab(file.id, result.content);
+  state.setCurrentFilePath(file.path);
+  offerDraftRestore(file);
+  return file.path;
+}
 
 /** 目标等于自身，或仅大小写不同时不视为同名冲突。 */
 export function isSamePathAllowingCaseChange(
@@ -335,6 +365,7 @@ export function useFileSystem() {
    */
   const openFile = useCallback(async () => {
     try {
+      const rootAtStart = useAppStore.getState().rootFolderPath;
       const flushed = await flushActiveDocumentIfDirty();
       if (!flushed) {
         showNotification(
@@ -350,11 +381,7 @@ export function useFileSystem() {
         getPathBasename,
         withErrorHandling,
       );
-      if (result) {
-        setFiles([result.file]);
-        addTab(result.file.id, result.content);
-        setCurrentFilePath(result.file.path);
-        offerDraftRestore(result.file);
+      if (result && commitOpenedFile(result, rootAtStart, true)) {
         showNotification(
           t(settings.language, "notifications_fileOpenedSuccessfully"),
           "success",
@@ -363,14 +390,7 @@ export function useFileSystem() {
     } catch (error) {
       handleFileSystemError(error, "Failed to open file");
     }
-  }, [
-    setFiles,
-    addTab,
-    setCurrentFilePath,
-    showNotification,
-    handleFileSystemError,
-    settings.language,
-  ]);
+  }, [showNotification, handleFileSystemError, settings.language]);
 
   const openFilePath = useCallback(
     async (
@@ -402,18 +422,12 @@ export function useFileSystem() {
           getPathBasename,
           withErrorHandling,
         );
-        const state = useAppStore.getState();
-        const fileExistsInTree = Boolean(
-          findFileInTree(state.files, result.file.id),
+        const openedPath = commitOpenedFile(
+          result,
+          existingState.rootFolderPath,
+          false,
         );
-
-        if (!fileExistsInTree) {
-          setFiles([...state.files, result.file]);
-        }
-
-        addTab(result.file.id, result.content);
-        setCurrentFilePath(result.file.path);
-        offerDraftRestore(result.file);
+        if (!openedPath) return null;
 
         if (!options?.silentSuccess) {
           showNotification(
@@ -422,7 +436,7 @@ export function useFileSystem() {
           );
         }
 
-        return result.file.path;
+        return openedPath;
       } catch (error) {
         if (!options?.suppressErrors) {
           handleFileSystemError(error, "Failed to open file");
@@ -432,15 +446,7 @@ export function useFileSystem() {
         return null;
       }
     },
-    [
-      activateTab,
-      setFiles,
-      addTab,
-      setCurrentFilePath,
-      showNotification,
-      handleFileSystemError,
-      settings.language,
-    ],
+    [activateTab, showNotification, handleFileSystemError, settings.language],
   );
 
   const initializeSampleNotes = useCallback(
@@ -760,6 +766,7 @@ export function useFileSystem() {
   const renameFile = useCallback(
     async (file: FileNode, newName: string): Promise<string | null> => {
       try {
+        const root = useAppStore.getState().rootFolderPath;
         const fs = await getFileSystem();
         const targetPath = joinFsPath(getPathDirname(file.path), newName);
         await assertTargetPathAvailable(fs, targetPath, file.path);
@@ -771,6 +778,7 @@ export function useFileSystem() {
           `Failed to rename ${file.type}`,
         );
         if (newPath) {
+          notifyVaultPathMove(root, file.path, newPath);
           const normalizedName =
             file.type === "file"
               ? newName.trim() || file.name
@@ -1003,6 +1011,7 @@ export function useFileSystem() {
       targetFolderPath: string,
     ): Promise<string | null> => {
       try {
+        const root = useAppStore.getState().rootFolderPath;
         const fs = await getFileSystem();
         const targetPath = joinFsPath(
           targetFolderPath,
@@ -1015,6 +1024,7 @@ export function useFileSystem() {
           targetFolderPath,
           withErrorHandling,
         );
+        if (newPath) notifyVaultPathMove(root, sourceFile.path, newPath);
         return newPath;
       } catch (error) {
         if (error instanceof FileSystemError && error.code === "FILE_EXISTS") {

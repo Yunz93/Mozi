@@ -38,6 +38,8 @@ const PANE_TRANSITION_MS = 200;
 const SCROLLBAR_HIDE_DELAY_MS = 700;
 
 interface DocumentWorkspaceProps {
+  drawingFullscreen?: boolean;
+  onToggleDrawingFullscreen?: () => void;
   highlighter?: ShikiHighlighter | null;
   onContentChange?: (
     content: string,
@@ -55,6 +57,8 @@ interface DocumentWorkspaceProps {
 }
 
 export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
+  drawingFullscreen,
+  onToggleDrawingFullscreen,
   highlighter,
   onContentChange,
   onGenerateWikiFromSelection,
@@ -310,7 +314,9 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
               }
             >
               <ExcalidrawPane
-                onContentChange={(next) => onContentChange?.(next)}
+                fullscreen={drawingFullscreen}
+                onToggleFullscreen={onToggleDrawingFullscreen}
+                onContentChange={onContentChange}
               />
             </Suspense>
           </div>

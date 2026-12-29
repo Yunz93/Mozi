@@ -1749,6 +1749,8 @@ export default {
   preview_htmlZoomReset: "Reset to 100%",
   preview_unsupported: "Preview is not supported for this file type.",
   excalidraw_loading: "Loading drawing…",
+  excalidraw_fullscreen: "View drawing in full screen",
+  excalidraw_exitFullscreen: "Exit full screen",
   excalidraw_loadFailed: "Failed to load the Excalidraw editor",
   excalidraw_invalidDocument: "Could not parse this Excalidraw file",
   notifications_fileEncodingReadOnly:

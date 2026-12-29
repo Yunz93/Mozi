@@ -8,36 +8,50 @@ import { useI18n } from "../hooks/useI18n";
 
 const NO_OVERLAYS: Readonly<Record<string, boolean>> = {};
 
+function exitWritingFocus() {
+  useAppStore.getState().updateSettings({ focusMode: false });
+}
+
 export function useFocusMode(
   enabled: boolean,
   // 新增弹层入口时登记其打开状态，让用户请求的界面能退出专注并立即显示。
   overlays: Readonly<Record<string, boolean>> = NO_OVERLAYS,
+  exitDrawingFullscreen?: () => void,
 ): void {
   const transition = useRef<Promise<void>>(Promise.resolve());
   const previousOverlays = useRef(overlays);
   const { t } = useI18n();
+  const exit = exitDrawingFullscreen ?? exitWritingFocus;
   useEffect(() => {
     const opened = Object.keys(overlays).some(
       (key) => overlays[key] && !previousOverlays.current[key],
     );
     previousOverlays.current = overlays;
-    if (enabled && opened)
-      useAppStore.getState().updateSettings({ focusMode: false });
-  }, [enabled, overlays]);
+    if (enabled && opened) exit();
+  }, [enabled, overlays, exit]);
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
     let exitedNatively = false;
     let unlisten: (() => void) | undefined;
     let restore: (() => Promise<void>) | undefined;
-    const exit = () =>
-      useAppStore.getState().updateSettings({ focusMode: false });
     const handleKeyDown = (event: KeyboardEvent) => {
-      const view = getActiveEditorView();
+      const view = exitDrawingFullscreen ? null : getActiveEditorView();
       if (
         !["Escape", "F8"].includes(event.key) ||
         event.isComposing ||
+        event.keyCode === 229 ||
         (view && isEditorImeComposing(view))
+      )
+        return;
+      // 编辑画板文字或打开画板对话框时，先让画板处理 Esc。
+      if (
+        exitDrawingFullscreen &&
+        event.key === "Escape" &&
+        event.target instanceof Element &&
+        event.target.closest(
+          'textarea, input:not([type="radio"], [type="checkbox"]), [contenteditable="true"], [role="dialog"]',
+        )
       )
         return;
       event.preventDefault();
@@ -46,7 +60,7 @@ export function useFocusMode(
     };
     document.addEventListener("keydown", handleKeyDown, true);
     useAppStore.getState().setSettingsOpen(false);
-    getActiveEditorView()?.focus();
+    if (!exitDrawingFullscreen) getActiveEditorView()?.focus();
 
     if (isTauriEnvironment()) {
       const appWindow = getCurrentWindow();
@@ -93,5 +107,5 @@ export function useFocusMode(
           console.error("Failed to restore focus mode window", error),
         );
     };
-  }, [enabled, t]);
+  }, [enabled, t, exit, exitDrawingFullscreen]);
 }

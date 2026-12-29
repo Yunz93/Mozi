@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -46,6 +47,39 @@ it("新建笔记只显示图标，保留按钮名称、悬停提示和新建入�
   expect(button.title).toBe("新建笔记");
   fireEvent.click(button);
   expect(await screen.findByRole("dialog")).toBeTruthy();
+});
+
+it("长摘要与短摘要按列紧排，只有关键词使用主题高亮", async () => {
+  const path = "/vault/海边.md";
+  useAppStore.setState({
+    fileContents: { [path]: "海边" + "很长的段落".repeat(24) + "\n\n海边的风" },
+  });
+  const { container } = render(
+    <>
+      <style>{readFileSync("src/styles/workspace.css", "utf8")}</style>
+      <Sidebar
+        {...sidebarProps()}
+        files={[{ id: path, path, name: "海边.md", type: "file" }]}
+      />
+    </>,
+  );
+  fireEvent.change(screen.getByPlaceholderText("搜索"), {
+    target: { value: "海边" },
+  });
+  await screen.findByText("第 3 行附近");
+  const result = container.querySelector(".workspace-search-result")!;
+  expect(getComputedStyle(result).display).toBe("flex");
+  expect(getComputedStyle(result).flexDirection).toBe("column");
+  const rows = result.querySelectorAll("button");
+  expect(rows).toHaveLength(3);
+  for (const row of rows) {
+    expect(row.parentElement).toBe(result);
+    expect(row.className).not.toContain("bg-");
+    expect(row.querySelector("mark.workspace-search-match")?.textContent).toBe(
+      "海边",
+    );
+  }
+  expect(result.querySelectorAll(".line-clamp-2")).toHaveLength(2);
 });
 
 it("keeps the sidebar on its normal file tree without exposing deleted files or a Trash section", () => {

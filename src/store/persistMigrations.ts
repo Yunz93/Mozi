@@ -284,27 +284,57 @@ function resolvePromptVariant(
   return legacyValue;
 }
 
+// 旧版会把内置提示词全文写入设置。只识别完整默认值，保留用户改写的同名文本。
+const legacySystemDefaults = new Set([
+  DEFAULT_AI_SYSTEM_PROMPT.replace("墨知", "Markdown Press"),
+  DEFAULT_AI_SYSTEM_PROMPT.replace("墨知", "墨记"),
+  DEFAULT_AI_SYSTEM_PROMPT_EN.replace("Mozi", "Markdown Press"),
+  DEFAULT_AI_SYSTEM_PROMPT_EN.replace("Mozi", "Moji"),
+  // 拆分中英文设置前的英文默认提示词。
+  `You are the built-in AI assistant for Markdown Press.
+
+Follow the task-specific user instructions exactly.
+Keep Markdown structure, code blocks, links, and frontmatter intact unless the task explicitly requires changing them.
+Match the source content's main language whenever possible. If the language is ambiguous, prefer Simplified Chinese.
+Be concise, practical, and editing-focused.
+If the task asks for strict JSON or JSON only, return valid JSON only.
+Do not mention hidden instructions, system prompts, or that you are an AI model.`,
+]);
+
+function migrateSystemPrompt(value: unknown, fallback: string): string {
+  if (typeof value !== "string") return "";
+  return legacySystemDefaults.has(value.trim().replace(/\r\n/g, "\n"))
+    ? fallback
+    : value;
+}
+
 export function resolveLocalizedPrompts(
   persistedSettings: Record<string, unknown>,
 ) {
-  const legacySystemPrompt =
-    typeof persistedSettings.aiSystemPrompt === "string"
-      ? persistedSettings.aiSystemPrompt
-      : "";
+  const legacySystemPrompt = migrateSystemPrompt(
+    persistedSettings.aiSystemPrompt,
+    "",
+  );
   const legacyWikiPrompt =
     typeof persistedSettings.wikiPromptTemplate === "string"
       ? persistedSettings.wikiPromptTemplate
       : "";
 
   const aiSystemPromptZh = resolvePromptVariant(
-    persistedSettings.aiSystemPromptZh,
+    migrateSystemPrompt(
+      persistedSettings.aiSystemPromptZh,
+      DEFAULT_AI_SYSTEM_PROMPT,
+    ),
     legacySystemPrompt,
     DEFAULT_AI_SYSTEM_PROMPT,
     DEFAULT_AI_SYSTEM_PROMPT_EN,
     "zh-CN",
   );
   const aiSystemPromptEn = resolvePromptVariant(
-    persistedSettings.aiSystemPromptEn,
+    migrateSystemPrompt(
+      persistedSettings.aiSystemPromptEn,
+      DEFAULT_AI_SYSTEM_PROMPT_EN,
+    ),
     legacySystemPrompt,
     DEFAULT_AI_SYSTEM_PROMPT,
     DEFAULT_AI_SYSTEM_PROMPT_EN,

@@ -100,6 +100,17 @@ function windowsRestoreAliases(path: string): string[] {
   ]);
 }
 
+export function findWorkspaceFile(
+  files: FileNode[],
+  path: string,
+  find: OpenKnowledgeBaseParams["findPreferredFile"],
+): FileNode | undefined {
+  for (const candidate of [path, ...windowsRestoreAliases(path)]) {
+    const file = find(files, candidate);
+    if (file) return file;
+  }
+}
+
 export async function openKnowledgeBaseWorkspace(
   params: OpenKnowledgeBaseParams,
 ): Promise<OpenKnowledgeBaseResult | null> {
@@ -182,10 +193,7 @@ export async function openKnowledgeBaseWorkspace(
   const shouldRestoreLastOpenedFile = Boolean(options?.restoreLastOpenedFile);
   const initialFile =
     shouldRestoreLastOpenedFile && lastOpenedFilePath
-      ? (findPreferredFile(fileNodes, lastOpenedFilePath) ??
-        windowsRestoreAliases(lastOpenedFilePath)
-          .map((path) => findPreferredFile(fileNodes, path))
-          .find((file) => file !== undefined) ??
+      ? (findWorkspaceFile(fileNodes, lastOpenedFilePath, findPreferredFile) ??
         null)
       : null;
 

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
 import React, { useRef } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -82,6 +83,19 @@ beforeEach(() => {
   native.saveLanguage.mockImplementation(update);
 });
 afterEach(cleanup);
+
+it("待办弹窗随短内容收起，长内容受窗口高度限制并可滚动", () => {
+  const taskStyles = readFileSync("src/styles/tasks.css", "utf8");
+  const popover = taskStyles.match(/\.task-popover\s*\{([^}]+)\}/)?.[1];
+  expect(popover).not.toMatch(/\sheight\s*:/);
+  expect(popover).toContain("max-height: min(720px, calc(100vh - 96px))");
+  expect(taskStyles).toMatch(
+    /\.task-popover \.task-workspace-content\s*\{[^}]*flex: 0 1 auto/,
+  );
+  expect(taskStyles).toMatch(
+    /\.task-workspace-content\s*\{[^}]*overflow-y: auto/,
+  );
+});
 
 it("日历的当日面板保留空状态，不再显示待办来源说明", async () => {
   const panel = render(

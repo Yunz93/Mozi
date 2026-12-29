@@ -10,9 +10,9 @@
   --mp-doc-code-border: rgba(76, 86, 106, 0.18);
   --mp-doc-quote-bg: rgba(166, 95, 67, 0.06);
   --mp-doc-quote-text: #746f67;
-  --mp-doc-table-header-bg: rgba(94, 129, 172, 0.16);
-  --mp-doc-table-row-alt-bg: rgba(236, 239, 244, 0.86);
-  --mp-doc-table-hover-bg: rgba(216, 222, 233, 0.82);
+  --mp-doc-table-header-bg: rgba(92, 74, 48, 0.07);
+  --mp-doc-table-row-alt-bg: rgba(92, 74, 48, 0.022);
+  --mp-doc-table-hover-bg: rgba(166, 95, 67, 0.08);
   --mp-doc-heading-1: #2c2b28;
   --mp-doc-heading-2: #2c2b28;
   --mp-doc-heading-3: #2c2b28;
@@ -35,7 +35,7 @@
   --mp-doc-mark-bg: rgba(235, 203, 139, 0.52);
   --mp-doc-mark-text: #2c2b28;
   --mp-doc-list-marker: #a65f43;
-  --mp-doc-task-border: #8fbcbb;
+  --mp-doc-task-border: #8c8c8c;
   --mp-doc-task-checked: #8fbcbb;
   --mp-doc-tag-bg: rgba(166, 95, 67, 0.1);
   --mp-doc-tag-text: #a65f43;
@@ -66,9 +66,9 @@
   --mp-doc-code-border: rgba(216, 222, 233, 0.16);
   --mp-doc-quote-bg: rgba(212, 155, 126, 0.07);
   --mp-doc-quote-text: #aaa79e;
-  --mp-doc-table-header-bg: rgba(46, 52, 64, 0.92);
-  --mp-doc-table-row-alt-bg: rgba(59, 66, 82, 0.72);
-  --mp-doc-table-hover-bg: rgba(76, 86, 106, 0.82);
+  --mp-doc-table-header-bg: rgba(255, 245, 225, 0.075);
+  --mp-doc-table-row-alt-bg: rgba(255, 245, 225, 0.025);
+  --mp-doc-table-hover-bg: rgba(212, 155, 126, 0.11);
   --mp-doc-heading-1: #e4e1d9;
   --mp-doc-heading-2: #e4e1d9;
   --mp-doc-heading-3: #e4e1d9;
@@ -91,7 +91,7 @@
   --mp-doc-mark-bg: rgba(214, 160, 65, 0.32);
   --mp-doc-mark-text: #f3e9d6;
   --mp-doc-list-marker: #d49b7e;
-  --mp-doc-task-border: #8fbcbb;
+  --mp-doc-task-border: #a3a3a3;
   --mp-doc-task-checked: #8fbcbb;
   --mp-doc-tag-bg: rgba(212, 155, 126, 0.14);
   --mp-doc-tag-text: #d49b7e;

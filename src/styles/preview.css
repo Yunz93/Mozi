@@ -1,3 +1,5 @@
+@import "./markdownTables.css";
+
 .preview-pane-layout {
   scrollbar-gutter: stable;
 }
@@ -1013,60 +1015,6 @@
   line-height: 1.15;
 }
 
-.editor-pane-layout[data-live-preview="true"] .cm-live-preview-table,
-.preview-pane-document.markdown-body table {
-  display: table;
-  width: 100%;
-  max-width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-  line-height: var(--preview-line-height, 1.95);
-  letter-spacing: normal;
-  color: var(--mp-doc-text, #1f2937);
-}
-
-.editor-pane-layout[data-live-preview="true"] .cm-live-preview-table tr,
-.preview-pane-document.markdown-body table tr {
-  background: rgba(255, 255, 255, 0.92);
-  border-top: 1px solid var(--mp-doc-border, rgba(148, 163, 184, 0.26));
-}
-
-.editor-pane-layout[data-live-preview="true"]
-  .cm-live-preview-table
-  tr:nth-child(2n),
-.preview-pane-document.markdown-body table tr:nth-child(2n) {
-  background: var(--mp-doc-table-row-alt-bg, rgba(248, 250, 252, 0.96));
-}
-
-.editor-pane-layout[data-live-preview="true"] .cm-live-preview-table tr:hover,
-.preview-pane-document.markdown-body table tr:hover {
-  background: var(
-    --mp-doc-table-hover-bg,
-    var(--mp-doc-table-row-alt-bg, rgba(248, 250, 252, 0.96))
-  );
-}
-
-.editor-pane-layout[data-live-preview="true"] .cm-live-preview-table th,
-.preview-pane-document.markdown-body table th {
-  background: var(--mp-doc-table-header-bg, rgba(241, 245, 249, 0.96));
-  color: var(--mp-doc-text, #334155);
-  font-weight: 600;
-}
-
-.editor-pane-layout[data-live-preview="true"] .cm-live-preview-table th,
-.editor-pane-layout[data-live-preview="true"] .cm-live-preview-table td,
-.preview-pane-document.markdown-body table th,
-.preview-pane-document.markdown-body table td {
-  padding: 6px 13px;
-  vertical-align: middle;
-  border: 1px solid var(--mp-doc-border, rgba(148, 163, 184, 0.26));
-  color: inherit;
-  text-align: left;
-  min-width: 0;
-  overflow-wrap: break-word;
-  word-break: break-word;
-}
-
 .preview-pane-document.markdown-body ul,
 .preview-pane-document.markdown-body ol {
   margin: 0.5rem 0;
@@ -1128,7 +1076,7 @@
   margin: 0;
 }
 
-/* 两种模式共用勾号和草绿色，仅保留各自的定位与点击行为。 */
+/* 编辑和阅读共用灰色空框，勾选后边框与底色一起变绿。 */
 .cm-live-preview-task,
 .preview-pane-document.markdown-body .task-list-item-checkbox {
   --task-green: #568f2e;
@@ -1138,7 +1086,7 @@
   width: 1em;
   height: 1em;
   padding: 0;
-  border: 1.5px solid var(--task-green);
+  border: 1.5px solid var(--mp-doc-task-border, #8c8c8c);
   border-radius: 0.28rem;
   background: transparent;
   box-shadow: none;
@@ -1171,6 +1119,7 @@
 
 .cm-live-preview-task[data-checked="true"],
 .preview-pane-document.markdown-body .task-list-item-checkbox:checked {
+  border-color: var(--task-green);
   background-color: var(--task-green);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round' d='M3 8l3.3 3.3L13 4.7'/%3E%3C/svg%3E");
   background-position: center;
@@ -1344,38 +1293,6 @@
 .dark .preview-pane-document.markdown-body .preview-note-embed-title {
   border-bottom-color: var(--mp-doc-border, rgba(148, 163, 184, 0.14));
   color: var(--mp-doc-muted, #cbd5e1);
-}
-
-.dark .editor-pane-layout[data-live-preview="true"] .cm-live-preview-table,
-.dark .preview-pane-document.markdown-body table {
-  color: var(--mp-doc-text, #e5eef9);
-}
-
-.dark .editor-pane-layout[data-live-preview="true"] .cm-live-preview-table tr,
-.dark .preview-pane-document.markdown-body table tr {
-  background: rgba(15, 23, 42, 0.78);
-  border-top-color: var(--mp-doc-border, rgba(148, 163, 184, 0.16));
-}
-
-.dark
-  .editor-pane-layout[data-live-preview="true"]
-  .cm-live-preview-table
-  tr:nth-child(2n),
-.dark .preview-pane-document.markdown-body table tr:nth-child(2n) {
-  background: var(--mp-doc-table-row-alt-bg, rgba(30, 41, 59, 0.82));
-}
-
-.dark .editor-pane-layout[data-live-preview="true"] .cm-live-preview-table th,
-.dark .preview-pane-document.markdown-body table th {
-  background: var(--mp-doc-table-header-bg, rgba(30, 41, 59, 0.94));
-  color: var(--mp-doc-text, #cbd5e1);
-}
-
-.dark .editor-pane-layout[data-live-preview="true"] .cm-live-preview-table th,
-.dark .editor-pane-layout[data-live-preview="true"] .cm-live-preview-table td,
-.dark .preview-pane-document.markdown-body table th,
-.dark .preview-pane-document.markdown-body table td {
-  border-color: var(--mp-doc-border, rgba(148, 163, 184, 0.18));
 }
 
 @media (max-width: 960px) {

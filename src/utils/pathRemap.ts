@@ -11,6 +11,10 @@ export function remapPathBoundarySafe(
   if (path === oldBase) {
     return nextBase;
   }
+  // 同一目录树内沿用原生分隔符，保证子文件 ID 与磁盘扫描结果一致。
+  if (path.startsWith(oldBase + "/") || path.startsWith(oldBase + "\\")) {
+    return nextBase + path.slice(oldBase.length);
+  }
   const normalizedPath = path.replace(/\\/g, "/");
   const normalizedOld = oldBase.replace(/\\/g, "/");
   const prefix = normalizedOld.endsWith("/")

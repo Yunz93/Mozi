@@ -1,3 +1,4 @@
+import markdownTablesCss from "../../styles/markdownTables.css?raw";
 import katexCss from "katex/dist/katex.min.css?inline";
 import githubMarkdownCss from "github-markdown-css/github-markdown.css?inline";
 import { escapeHtml } from "./core";
@@ -800,43 +801,7 @@ ${exportDelStrikeBlock}
       line-height: 1.75;
     }
 
-    .export-document .markdown-body table {
-      display: table;
-      width: 100%;
-      max-width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-      color: var(--mp-doc-text);
-    }
-
-    .export-document .markdown-body table th,
-    .export-document .markdown-body table td {
-      border: 1px solid var(--mp-doc-border);
-      color: inherit;
-      text-align: left;
-      min-width: 0;
-      overflow-wrap: break-word;
-      word-break: break-word;
-    }
-
-    .export-document .markdown-body table tr {
-      background-color: ${theme === "dark" ? "rgba(15, 23, 42, 0.72)" : "rgba(255, 255, 255, 0.92)"};
-      border-top: 1px solid var(--mp-doc-border);
-    }
-
-    .export-document .markdown-body table tr:nth-child(2n) {
-      background-color: var(--mp-doc-table-row-alt-bg);
-    }
-
-    .export-document .markdown-body table tr:hover {
-      background-color: var(--mp-doc-table-hover-bg);
-    }
-
-    .export-document .markdown-body table th {
-      background-color: var(--mp-doc-table-header-bg);
-      color: var(--mp-doc-text);
-      font-weight: 600;
-    }
+${markdownTablesCss}
 
     .export-document .markdown-body ul li::marker,
     .export-document .markdown-body ol li::marker {

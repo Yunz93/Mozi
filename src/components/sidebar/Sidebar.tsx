@@ -755,20 +755,17 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-2 px-3">
+                  <div className="px-2">
                     {searchResults.map(
                       ({ file, filenameMatched, snippets }) => (
-                        <div
-                          key={file.id}
-                          className="workspace-search-result rounded-2xl border border-gray-200/70 bg-white/72 p-3 shadow-sm transition-colors hover:border-gray-300 hover:bg-white/90 dark:border-white/10 dark:bg-[#121923] dark:hover:border-white/20 dark:hover:bg-[#18212e]"
-                        >
+                        <div key={file.id} className="workspace-search-result">
                           <button
                             onClick={() => void handleSearchResultSelect(file)}
-                            className="flex w-full min-w-0 flex-col items-start gap-1.5 text-left"
+                            className="flex min-w-0 flex-col items-start gap-0.5"
                           >
                             <div className="min-w-0 w-full">
                               <div
-                                className="truncate text-sm font-semibold text-gray-800 dark:text-gray-100"
+                                className="truncate text-sm font-semibold leading-snug"
                                 title={file.name.replace(/\.md$/i, "")}
                               >
                                 {highlightSearchText(
@@ -777,7 +774,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                                 )}
                               </div>
                               <div
-                                className="whitespace-normal [overflow-wrap:anywhere] text-xs text-gray-500 dark:text-gray-400"
+                                className="text-xs leading-snug text-[var(--workspace-muted)] [overflow-wrap:anywhere]"
                                 title={file.path}
                               >
                                 {searchResultPath(
@@ -787,37 +784,30 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                               </div>
                             </div>
                             {filenameMatched && (
-                              <span className="workspace-search-match shrink-0 px-2 py-0.5 text-[11px] font-semibold">
+                              <span className="text-[11px] font-medium leading-normal text-[var(--workspace-accent)]">
                                 {t("sidebar_filenameMatched")}
                               </span>
                             )}
                           </button>
 
-                          {snippets.length > 0 && (
-                            <div className="mt-3 space-y-2">
-                              {snippets.map((snippet, index) => (
-                                <button
-                                  key={`${file.id}-${snippet.start}-${index}`}
-                                  onClick={() =>
-                                    void handleSearchResultSelect(file, snippet)
-                                  }
-                                  className="w-full min-w-0 rounded-xl border border-gray-200/70 bg-white/55 px-3 py-2 text-left transition-colors hover:border-amber-300 hover:bg-amber-50/70 dark:border-white/10 dark:bg-[#0f151f] dark:hover:border-amber-400/40 dark:hover:bg-amber-400/10"
-                                >
-                                  <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
-                                    {t("sidebar_paragraphAroundLine", {
-                                      line: snippet.line,
-                                    })}
-                                  </div>
-                                  <div className="min-w-0 overflow-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-6 text-gray-700 dark:text-gray-200 line-clamp-2">
-                                    {highlightSearchText(
-                                      snippet.text,
-                                      searchQuery,
-                                    )}
-                                  </div>
-                                </button>
-                              ))}
-                            </div>
-                          )}
+                          {snippets.map((snippet, index) => (
+                            <button
+                              key={`${file.id}-${snippet.start}-${index}`}
+                              onClick={() =>
+                                void handleSearchResultSelect(file, snippet)
+                              }
+                              className="min-w-0"
+                            >
+                              <div className="mb-0.5 text-[11px] leading-normal text-[var(--workspace-muted)]">
+                                {t("sidebar_paragraphAroundLine", {
+                                  line: snippet.line,
+                                })}
+                              </div>
+                              <div className="line-clamp-2 text-sm leading-normal [overflow-wrap:anywhere]">
+                                {highlightSearchText(snippet.text, searchQuery)}
+                              </div>
+                            </button>
+                          ))}
                         </div>
                       ),
                     )}

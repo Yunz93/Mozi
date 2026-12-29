@@ -155,6 +155,50 @@ describe("persisted font settings migration", () => {
 });
 
 describe("resolveLocalizedPrompts", () => {
+  it.each([
+    ["Markdown Press", "Markdown Press"],
+    ["墨记", "Moji"],
+  ])("将 %s 的内置系统提示词更新为当前中英文默认值", (zh, en) => {
+    const prompts = resolveLocalizedPrompts({
+      aiSystemPromptZh: DEFAULT_AI_SYSTEM_PROMPT.replace("墨知", zh),
+      aiSystemPromptEn: DEFAULT_AI_SYSTEM_PROMPT_EN.replace(
+        "Mozi",
+        en,
+      ).replaceAll("\n", "\r\n"),
+    });
+    expect(prompts.aiSystemPromptZh).toBe(DEFAULT_AI_SYSTEM_PROMPT);
+    expect(prompts.aiSystemPromptEn).toBe(DEFAULT_AI_SYSTEM_PROMPT_EN);
+  });
+
+  it("识别早期共用的英文默认提示词，包括已复制到中文设置的版本", () => {
+    const legacy = DEFAULT_AI_SYSTEM_PROMPT_EN.replace(
+      "Mozi",
+      "Markdown Press",
+    ).replace(/Prefer a neutral[\s\S]*?Be concise/, "Be concise");
+    const prompts = resolveLocalizedPrompts({
+      aiSystemPrompt: legacy,
+      aiSystemPromptZh: legacy,
+    });
+    expect(prompts.aiSystemPrompt).toBe("");
+    expect(prompts.aiSystemPromptZh).toBe(DEFAULT_AI_SYSTEM_PROMPT);
+    expect(prompts.aiSystemPromptEn).toBe(DEFAULT_AI_SYSTEM_PROMPT_EN);
+  });
+
+  it("保留提到旧名称的自定义提示词和 Wiki 模板", () => {
+    const custom =
+      DEFAULT_AI_SYSTEM_PROMPT.replace("墨知", "Markdown Press") +
+      "\n请保留原文语气。";
+    const prompts = resolveLocalizedPrompts({
+      aiSystemPrompt: custom,
+      aiSystemPromptZh: custom,
+      wikiPromptTemplateEn: "Document Markdown Press.",
+    });
+    expect(prompts.aiSystemPrompt).toBe(custom);
+    expect(prompts.aiSystemPromptZh).toBe(custom);
+    expect(prompts.aiSystemPromptEn).toBe(custom);
+    expect(prompts.wikiPromptTemplateEn).toBe("Document Markdown Press.");
+  });
+
   it("maps legacy built-in English prompts back to localized defaults", () => {
     const prompts = resolveLocalizedPrompts({
       aiSystemPrompt: DEFAULT_AI_SYSTEM_PROMPT_EN,

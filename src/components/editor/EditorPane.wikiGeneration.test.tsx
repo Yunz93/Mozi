@@ -96,6 +96,7 @@ beforeEach(() => {
     openTabs: [a.id, b.id],
     fileContents: { [a.id]: sourceText, [b.id]: "B must remain unchanged" },
     viewMode: ViewMode.EDITOR,
+    liveSourceMarkdown: false,
     showNotification: mocks.showNotification,
   });
   view = new EditorView({
@@ -116,6 +117,59 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   view.destroy();
+  vi.unstubAllGlobals();
+});
+
+it("切换到源码模式后不再用系统打开附件", async () => {
+  const invoke = vi.fn(async () => {});
+  vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+  useAppStore.setState({ viewMode: ViewMode.LIVE, liveSourceMarkdown: false });
+  render(<EditorPane />);
+  act(() => useAppStore.getState().toggleLiveSourceMarkdown());
+  const options = mocks.useCodeMirror.mock.calls.at(
+    -1,
+  )![0] as UseCodeMirrorOptions;
+  expect(options.livePreviewEnabled).toBe(false);
+  await options.livePreviewContext!.onOpenLink!("./资料.pdf");
+  await options.livePreviewContext!.onOpenWiki!("附件.docx");
+  expect(mocks.resolveAttachmentTarget).not.toHaveBeenCalled();
+  expect(invoke).not.toHaveBeenCalledWith(
+    "open_local_attachment",
+    expect.anything(),
+    undefined,
+  );
+});
+
+it("实时编辑时打开本地附件，解析失败时保留原笔记", async () => {
+  useAppStore.setState({ viewMode: ViewMode.LIVE, liveSourceMarkdown: false });
+  const invoke = vi.fn(async () => {});
+  vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+  mocks.resolveAttachmentTarget
+    .mockResolvedValueOnce({ path: "/vault/附件 1.pdf", name: "附件 1.pdf" })
+    .mockResolvedValueOnce(null);
+  render(<EditorPane />);
+  const options = mocks.useCodeMirror.mock.calls.at(
+    -1,
+  )![0] as UseCodeMirrorOptions;
+  expect(options.livePreviewEnabled).toBe(true);
+  await act(async () => {
+    await options.livePreviewContext!.onOpenLink!(
+      "./附件%201.pdf?download=1#page=2",
+    );
+    await options.livePreviewContext!.onOpenWiki!("丢失.pdf");
+  });
+  expect(mocks.resolveAttachmentTarget).toHaveBeenCalledWith(
+    expect.anything(),
+    "./附件%201.pdf",
+  );
+  expect(invoke).toHaveBeenCalledWith(
+    "open_local_attachment",
+    { path: "/vault/附件 1.pdf" },
+    undefined,
+  );
+  expect(mocks.showNotification).toHaveBeenCalledWith("无法打开附件", "error");
+  expect(mocks.wikiNavigation.navigateToWikilink).not.toHaveBeenCalled();
+  expect(useAppStore.getState().activeTabId).toBe(a.id);
 });
 
 function beginGeneration(beforeClick?: () => void) {

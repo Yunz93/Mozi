@@ -26,6 +26,22 @@ afterEach(() => {
   invoke.mockReset();
 });
 
+it("发布页的两个检查按钮在默认状态下都有主题边框", () => {
+  const settings = { ...defaultSettings, language: "zh-CN" as const };
+  useAppStore.setState({ settings });
+  render(<PublishingTab settings={settings} onUpdateSettings={vi.fn()} />);
+
+  for (const name of ["检查连接", "检查配置"]) {
+    if (name === "检查配置")
+      fireEvent.click(screen.getByRole("tab", { name: "微信公众号" }));
+    const button = screen.getByRole("button", { name });
+    expect(button.classList.contains("border")).toBe(true);
+    expect(button.classList.contains("border-[var(--workspace-border)]")).toBe(
+      true,
+    );
+  }
+});
+
 describe("公众号配置检查的安全存储一致性", () => {
   it("只提供一组公众号配置，不请求旧版附加账号", () => {
     const settings = { ...defaultSettings, language: "zh-CN" as const };

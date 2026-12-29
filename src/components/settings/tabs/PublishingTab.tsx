@@ -37,7 +37,7 @@ export const PublishingTab: React.FC<
   const checkGenerationRef = useRef(0);
   const desktop = isTauriEnvironment();
   const checkButtonClass =
-    "inline-flex min-h-10 items-center rounded-xl bg-accent-DEFAULT/10 px-4 py-2 text-sm font-medium text-gray-900 hover:bg-accent-DEFAULT/20 active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-DEFAULT dark:text-gray-100 disabled:cursor-not-allowed disabled:opacity-50 transition-colors";
+    "inline-flex min-h-10 items-center rounded-md border border-[var(--workspace-border)] bg-[var(--workspace-menu)] px-4 py-2 text-sm font-medium text-[var(--workspace-text)] enabled:hover:bg-[var(--workspace-hover)] active:opacity-80 disabled:cursor-not-allowed disabled:opacity-50 transition-colors";
 
   useEffect(() => {
     checkGenerationRef.current += 1;

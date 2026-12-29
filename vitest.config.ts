@@ -9,6 +9,8 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    // 导出直接读取共享表格样式，测试时也要保留这段 CSS。
+    css: { include: [/markdownTables\.css\?raw$/] },
     environmentMatchGlobs: [
       ["src/components/**", "happy-dom"],
       ["src/hooks/**", "happy-dom"],

@@ -1,7 +1,13 @@
 /** @vitest-environment happy-dom */
 
 import React from "react";
-import { act, cleanup, render, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAppStore, defaultSettings } from "../store/appStore";
 import { useFocusMode } from "./useFocusMode";
@@ -29,6 +35,11 @@ function Harness({ overlays = {} }: { overlays?: Record<string, boolean> }) {
   return null;
 }
 
+function DrawingHarness({ onExit }: { onExit: () => void }) {
+  useFocusMode(true, {}, onExit);
+  return <textarea />;
+}
+
 describe("focus fullscreen session", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -41,6 +52,26 @@ describe("focus fullscreen session", () => {
     });
   });
   afterEach(cleanup);
+
+  it("画板全屏保留专注偏好，编辑文本时优先让画板处理 Esc", async () => {
+    useAppStore.getState().updateSettings({ focusMode: true });
+    const onExit = vi.fn();
+    const pane = render(<DrawingHarness onExit={onExit} />);
+    await waitFor(() =>
+      expect(native.setFullscreen).toHaveBeenCalledWith(true),
+    );
+    expect(native.focus).not.toHaveBeenCalled();
+    fireEvent.keyDown(pane.getByRole("textbox"), { key: "Escape" });
+    fireEvent.keyDown(document, { key: "Escape", isComposing: true });
+    expect(onExit).not.toHaveBeenCalled();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(useAppStore.getState().settings.focusMode).toBe(true);
+    pane.unmount();
+    await waitFor(() =>
+      expect(native.setFullscreen).toHaveBeenLastCalledWith(false),
+    );
+  });
 
   it("enters fullscreen and exits on Escape without changing the saved sidebar", async () => {
     render(<Harness />);

@@ -6,7 +6,11 @@
  * provided via StateField (CodeMirror forbids linebreak replaces from plugins).
  */
 
-import { RangeSetBuilder, type EditorState } from "@codemirror/state";
+import {
+  RangeSetBuilder,
+  type EditorState,
+  type Line,
+} from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -15,11 +19,9 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from "@codemirror/view";
-import type { SyntaxNode, SyntaxNodeRef } from "@lezer/common";
 import {
   BLOCKQUOTE_REGEX,
   ORDERED_LIST_REGEX,
-  TASK_LIST_REGEX,
   UNORDERED_LIST_REGEX,
   getIndentColumnWidth,
   isInsideFencedCode,
@@ -43,6 +45,8 @@ import {
 
 /** Hide `- ` / `* ` / `1. ` on task lines so only the checkbox remains. */
 const hideTaskListMarkDecoration = Decoration.replace({});
+const listSource = Decoration.mark({ class: "cm-live-list-source" });
+const taskSource = Decoration.mark({ class: "cm-live-list-source is-task" });
 
 class BulletWidget extends WidgetType {
   /** `replacedLength`：被替换的源码长度（缩进 + 标记 + 空格），点击后光标落在列表内容起点 */
@@ -110,7 +114,6 @@ type LivePreviewListLineParts = {
   marker: string;
   ordered: boolean;
   label: string;
-  isTask: boolean;
 };
 
 function livePreviewListLineParts(
@@ -124,18 +127,6 @@ function livePreviewListLineParts(
     rest = quoteMatch[3];
   }
 
-  const task = rest.match(TASK_LIST_REGEX);
-  if (task) {
-    return {
-      quoteLen,
-      indent: task[1] ?? "",
-      marker: task[2] ?? "-",
-      ordered: false,
-      label: "",
-      isTask: true,
-    };
-  }
-
   const ordered = rest.match(ORDERED_LIST_REGEX);
   if (ordered) {
     return {
@@ -144,7 +135,6 @@ function livePreviewListLineParts(
       marker: `${ordered[2] ?? ""}${ordered[3] ?? "."}`,
       ordered: true,
       label: ordered[2] ?? "1",
-      isTask: false,
     };
   }
 
@@ -156,7 +146,6 @@ function livePreviewListLineParts(
     marker: unordered[2] ?? "-",
     ordered: false,
     label: "",
-    isTask: false,
   };
 }
 
@@ -169,33 +158,6 @@ export function livePreviewListNestLevelFromIndent(indent: string): number {
     1,
     Math.min(Math.floor(cols / step) + 1, MAX_LIVE_LIST_LEVEL),
   );
-}
-
-function subtreeHasName(node: SyntaxNode | null, name: string): boolean {
-  let current = node;
-  while (current) {
-    if (current.name === name) return true;
-    if (subtreeHasName(current.firstChild, name)) return true;
-    current = current.nextSibling;
-  }
-  return false;
-}
-
-function listMarkIsTaskItem(
-  state: EditorState,
-  listMark: SyntaxNodeRef,
-  lineTo: number,
-  markTo: number,
-): boolean {
-  let item: SyntaxNode | null = listMark.node.parent;
-  while (item && item.name !== "ListItem") {
-    item = item.parent;
-  }
-  if (item && subtreeHasName(item.firstChild, "TaskMarker")) {
-    return true;
-  }
-  const after = state.doc.sliceString(markTo, Math.min(lineTo, markTo + 6));
-  return /^\s*\[[ xX]\]/.test(after);
 }
 
 /** 1 = top-level list, 2 = nested, … */
@@ -416,6 +378,55 @@ export function buildLivePreviewListMarkerDecorations(
   const ranges: Array<{ from: number; to: number; deco: Decoration }> = [];
   const decoratedLines = new Set<number>();
 
+  // 编辑时保留与预览相同的层级和悬挂缩进，只把标记换为可编辑的源码。
+  function addListItem(
+    line: Line,
+    level: number,
+    replaceFrom: number,
+    end: number,
+    ordered: boolean,
+    label: string,
+  ) {
+    decoratedLines.add(line.from);
+    // 仅检查当前标记后的复选框，避免嵌套待办把父级也识别为待办。
+    const task = line.text
+      .slice(end - line.from)
+      .match(/^[ \t]*\[[ xX]\](?=[ \t]|$)/);
+    const lineDeco = livePreviewListLineDecos[level - 1]!;
+    // 多位编号可能宽于默认的标记栏，编辑和预览都要给数字、句点和间隔留位。
+    const numbered = ordered && !task && label.length > 1;
+    ranges.push({
+      from: line.from,
+      to: line.from,
+      deco: numbered
+        ? Decoration.line({
+            class: lineDeco.spec.class,
+            attributes: {
+              style: `--mp-live-list-marker-em: max(2rem, calc(${label.length}ch + 0.75em))`,
+            },
+          })
+        : lineDeco,
+    });
+
+    if (selectionTouchesRange(state, line.from, line.to)) {
+      ranges.push({
+        from: replaceFrom,
+        to: end + (task?.[0].length ?? 0),
+        deco: task ? taskSource : listSource,
+      });
+      return;
+    }
+    ranges.push({
+      from: replaceFrom,
+      to: end,
+      deco: task
+        ? hideTaskListMarkDecoration
+        : Decoration.replace({
+            widget: new BulletWidget(ordered, label, end - replaceFrom),
+          }),
+    });
+  }
+
   tree.iterate({
     from: viewportFrom,
     to: viewportTo,
@@ -424,7 +435,7 @@ export function buildLivePreviewListMarkerDecorations(
       const { from, to } = node;
       if (from >= to) return;
       const line = state.doc.lineAt(from);
-      if (selectionTouchesRange(state, line.from, line.to)) return;
+      if (decoratedLines.has(line.from)) return;
       if (hasSkipAncestor(state, from)) return;
 
       const markText = state.doc.sliceString(from, to).trim();
@@ -441,26 +452,7 @@ export function buildLivePreviewListMarkerDecorations(
         state.doc.sliceString(line.from, from),
       );
       const level = livePreviewListNestLevel(node.node);
-      const isTaskItem = listMarkIsTaskItem(state, node, line.to, to);
-
-      if (!decoratedLines.has(line.from)) {
-        decoratedLines.add(line.from);
-        ranges.push({
-          from: line.from,
-          to: line.from,
-          deco: livePreviewListLineDecos[level - 1]!,
-        });
-      }
-
-      ranges.push({
-        from: replaceFrom,
-        to: end,
-        deco: isTaskItem
-          ? hideTaskListMarkDecoration
-          : Decoration.replace({
-              widget: new BulletWidget(ordered, label, end - replaceFrom),
-            }),
-      });
+      addListItem(line, level, replaceFrom, end, ordered, label);
     },
   });
 
@@ -471,7 +463,6 @@ export function buildLivePreviewListMarkerDecorations(
     const line = state.doc.lineAt(linePos);
     if (
       !decoratedLines.has(line.from) &&
-      !selectionTouchesRange(state, line.from, line.to) &&
       !isWithinFrontmatterBlock(state, line.from) &&
       !isIndentedCodeLine(state, line) &&
       !isInsideFencedCode(state, line.from)
@@ -484,27 +475,14 @@ export function buildLivePreviewListMarkerDecorations(
         const replaceFrom = line.from + parts.quoteLen;
         const replaceTo = line.from + afterMarker + (hasSpace ? 1 : 0);
         const level = livePreviewListNestLevelFromIndent(parts.indent);
-        decoratedLines.add(line.from);
-        ranges.push({
-          from: line.from,
-          to: line.from,
-          deco: livePreviewListLineDecos[level - 1]!,
-        });
-        if (replaceTo > replaceFrom) {
-          ranges.push({
-            from: replaceFrom,
-            to: replaceTo,
-            deco: parts.isTask
-              ? hideTaskListMarkDecoration
-              : Decoration.replace({
-                  widget: new BulletWidget(
-                    parts.ordered,
-                    parts.label,
-                    replaceTo - replaceFrom,
-                  ),
-                }),
-          });
-        }
+        addListItem(
+          line,
+          level,
+          replaceFrom,
+          replaceTo,
+          parts.ordered,
+          parts.label,
+        );
       }
     }
     if (line.to >= viewportTo) break;
@@ -668,7 +646,13 @@ export const livePreviewListMarkers = ViewPlugin.fromClass(
       }
     }
   },
-  { decorations: (p) => p.decorations },
+  {
+    // 源码前缀必须是一个整体，避免高亮把缩进、标记和空格拆成多个占位框。
+    provide: (plugin) =>
+      EditorView.outerDecorations.of(
+        (view) => view.plugin(plugin)?.decorations ?? Decoration.none,
+      ),
+  },
 );
 
 export const livePreviewHighlights = defineLivePreviewBlockDecorationField({

@@ -1,7 +1,13 @@
 /** @vitest-environment happy-dom */
 
 import React, { useEffect } from "react";
-import { act, cleanup, render, renderHook } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultSettings, useAppStore } from "../../store/appStore";
 
@@ -33,7 +39,9 @@ vi.mock("@excalidraw/excalidraw", () => ({
   Excalidraw: ({
     onChange,
     initialData,
+    renderTopRightUI,
   }: {
+    renderTopRightUI?: () => React.ReactNode;
     initialData: { elements: unknown[] };
     onChange: (
       elements: unknown[],
@@ -46,7 +54,7 @@ vi.mock("@excalidraw/excalidraw", () => ({
       drawing.initialScenes.push(initialData);
       if (drawing.autoChange) onChange([{ id: "dirty" }], {}, {});
     }, [onChange, initialData]);
-    return <div data-testid="excalidraw-mock" />;
+    return <div data-testid="excalidraw-mock">{renderTopRightUI?.()}</div>;
   },
 }));
 
@@ -90,9 +98,12 @@ describe("ExcalidrawPane tab switch flush", () => {
     drawing.autoChange = true;
     drawing.initialScenes = [];
     writeFile.mockClear();
-    readFile.mockReset().mockImplementation(async (path) =>
-      useAppStore.getState().lastSavedContent[path] ?? "# Other note",
-    );
+    readFile
+      .mockReset()
+      .mockImplementation(
+        async (path) =>
+          useAppStore.getState().lastSavedContent[path] ?? "# Other note",
+      );
     serializeAsJSON.mockClear();
     useAppStore.setState({
       files: [
@@ -127,6 +138,34 @@ describe("ExcalidrawPane tab switch flush", () => {
     cleanup();
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("切换全屏时保留画布和等待写入的笔画", async () => {
+    drawing.autoChange = false;
+    useAppStore.getState().updateSettings({ language: "zh-CN" });
+    const { ExcalidrawPane } = await import("./ExcalidrawPane");
+    const props = {
+      onToggleFullscreen: vi.fn(),
+      onContentChange: vi.fn(),
+      onContentChangeForTab: vi.fn(),
+    };
+    const pane = render(<ExcalidrawPane {...props} />);
+    await act(async () => {});
+    const canvas = pane.getByTestId("excalidraw-mock");
+    act(() => drawing.onChange!([{ id: "el-1" }], {}, {}));
+    fireEvent.click(pane.getByRole("button", { name: "全屏显示画板" }));
+    expect(props.onToggleFullscreen).toHaveBeenCalledTimes(1);
+    pane.rerender(<ExcalidrawPane {...props} fullscreen />);
+    fireEvent.click(pane.getByRole("button", { name: "退出画板全屏" }));
+    expect(props.onToggleFullscreen).toHaveBeenCalledTimes(2);
+    pane.rerender(<ExcalidrawPane {...props} />);
+    expect(pane.getByTestId("excalidraw-mock")).toBe(canvas);
+    expect(props.onContentChangeForTab).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(400));
+    expect(props.onContentChangeForTab).toHaveBeenCalledWith(
+      "/vault/a.excalidraw.md",
+      expect.stringContaining("el-1"),
+    );
   });
 
   it("默认画板跟随工作区背景，选择自定义底色后停止混合", async () => {

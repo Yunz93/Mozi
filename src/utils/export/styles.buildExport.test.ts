@@ -295,13 +295,13 @@ describe("buildExportStyles", () => {
       /\.export-document \.markdown-body h1[\s\S]*?letter-spacing:\s*0\.01em/,
     );
     expect(css).toMatch(
-      /\.export-document \.markdown-body table\s*\{[^}]*display:\s*table/m,
+      /\.export-document \.markdown-body table,[^{]+\{[^}]*display:\s*table;[^}]*border-collapse:\s*separate;[^}]*border-radius:\s*10px;/,
     );
     expect(css).toMatch(
-      /\.export-document \.markdown-body table\s*\{[^}]*border-collapse:\s*collapse/m,
+      /\.export-document \.markdown-body table td,[^{]+\{[^}]*padding:\s*0\.6em 1em;[^}]*border:\s*0;/,
     );
     expect(css).toMatch(
-      /\.export-document \.markdown-body table th\s*,\s*\.export-document \.markdown-body table td\s*\{[^}]*border:\s*1px solid/m,
+      /\.export-document \.markdown-body table tbody td,[^{]+\{[^}]*border-top:\s*1px solid #ded9d0;/,
     );
   });
 

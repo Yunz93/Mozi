@@ -280,6 +280,15 @@ describe("useActiveFileWatch", () => {
     const emitWatchedEvent = watched.callback as (
       event: FileWatchEvent | null,
     ) => void;
+    // 跨窗口改名后，忽略旧文件的迟到事件，真实删除仍应生效。
+    useAppStore.setState({
+      openTabs: ["/vault/new.md"],
+      activeTabId: "/vault/new.md",
+    });
+    emitWatchedEvent({ path: note.path, type: "deleted" });
+    expect(closeTab).not.toHaveBeenCalled();
+    expect(refreshFileTree).not.toHaveBeenCalled();
+    useAppStore.setState({ openTabs: [note.id], activeTabId: note.id });
     emitWatchedEvent({ path: note.path, type: "deleted" });
 
     await waitFor(() => {

@@ -10,6 +10,7 @@ import {
   tryOpenLivePreviewLinkAtPos,
 } from "./clickableLinks";
 import { livePreviewContextFacet } from "./context";
+import { localAttachmentLinkPath } from "./attachments";
 import { livePreviewLinks } from "./links";
 import { livePreviewHideFormatting } from "./hideFormattingMarks";
 
@@ -19,6 +20,20 @@ const AWS_HREF =
   "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/reading-service-price-list-file-for-services.html";
 
 describe("findClickableEditorLinkAt", () => {
+  it.each([
+    "note.md",
+    "board.excalidraw",
+    "script.sh",
+    "run.exe",
+    "#image.png",
+    "https://example.com/file.pdf",
+    "//example.com/link.pdf",
+    "mailto:file.pdf",
+    "data:text/plain,file.txt",
+  ])("不将 %s 作为本地附件打开", (target) =>
+    expect(localAttachmentLinkPath(target)).toBeNull(),
+  );
+
   it("resolves a markdown link from the label or the destination", () => {
     const labelPos = AWS_LINK_DOC.indexOf("价");
     const urlPos = AWS_LINK_DOC.indexOf("docs.aws.amazon.com");

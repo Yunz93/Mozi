@@ -164,7 +164,7 @@ describe("preview spacing CSS", () => {
 
   it("makes preview tables fill the document width by default", () => {
     const css = readFileSync(
-      resolve(process.cwd(), "src/styles/preview.css"),
+      resolve(process.cwd(), "src/styles/markdownTables.css"),
       "utf8",
     );
 

@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { Maximize, Minimize } from "lucide-react";
 import { useAppStore, selectContent } from "../../store/appStore";
 import { useI18n } from "../../hooks/useI18n";
 import {
@@ -19,6 +20,8 @@ import {
 } from "../../utils/editorSelectionBridge";
 
 interface ExcalidrawPaneProps {
+  fullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   onContentChange?: (content: string) => void;
   onContentChangeForTab?: (tabId: string, content: string) => void;
 }
@@ -44,10 +47,7 @@ function isDefaultBackground(color: unknown) {
   );
 }
 
-export const ExcalidrawPane: React.FC<ExcalidrawPaneProps> = ({
-  onContentChange,
-  onContentChangeForTab,
-}) => {
+export const ExcalidrawPane: React.FC<ExcalidrawPaneProps> = (props) => {
   const { t } = useI18n();
   const activeTabId = useAppStore((state) => state.activeTabId);
   const content = useAppStore((state) =>
@@ -63,16 +63,12 @@ export const ExcalidrawPane: React.FC<ExcalidrawPaneProps> = ({
     );
   }
 
-  return (
-    <LoadedExcalidrawPane
-      key={activeTabId}
-      onContentChange={onContentChange}
-      onContentChangeForTab={onContentChangeForTab}
-    />
-  );
+  return <LoadedExcalidrawPane key={activeTabId} {...props} />;
 };
 
 const LoadedExcalidrawPane: React.FC<ExcalidrawPaneProps> = ({
+  fullscreen = false,
+  onToggleFullscreen,
   onContentChange,
   onContentChangeForTab,
 }) => {
@@ -276,6 +272,25 @@ const LoadedExcalidrawPane: React.FC<ExcalidrawPaneProps> = ({
     [excalidrawModule, onContentChange, activeTabId, flushPendingChanges],
   );
 
+  const renderFullscreenButton = useCallback(() => {
+    if (!onToggleFullscreen) return null;
+    const label = t(
+      fullscreen ? "excalidraw_exitFullscreen" : "excalidraw_fullscreen",
+    );
+    const Icon = fullscreen ? Minimize : Maximize;
+    return (
+      <button
+        type="button"
+        className="drawing-fullscreen-button"
+        aria-label={label}
+        title={fullscreen ? `${label} · Esc` : label}
+        onClick={onToggleFullscreen}
+      >
+        <Icon size={17} aria-hidden />
+      </button>
+    );
+  }, [fullscreen, onToggleFullscreen, t]);
+
   if (loadError) {
     return (
       <div className="flex h-full min-h-0 w-full items-center justify-center px-6 text-sm text-red-600 dark:text-red-400">
@@ -302,6 +317,7 @@ const LoadedExcalidrawPane: React.FC<ExcalidrawPaneProps> = ({
     >
       <Excalidraw
         key={sceneKey}
+        renderTopRightUI={renderFullscreenButton}
         initialData={initialData}
         theme={resolveUiTheme(themeMode)}
         langCode={language === "zh-CN" ? "zh-CN" : "en"}

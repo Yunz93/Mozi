@@ -519,12 +519,34 @@ const App: React.FC = () => {
     : false;
   const isNonMarkdownWorkspaceFile =
     isPreviewOnlyActiveFile || isExcalidrawActiveFile;
-  const isFocusModeActive = Boolean(
-    settings.focusMode &&
-    activeTabId &&
-    !isNonMarkdownWorkspaceFile &&
-    viewMode === ViewMode.LIVE,
+  // 画板全屏仅在当前文件生效，不写入跨文档的专注模式设置。
+  const [fullscreenDrawingId, setFullscreenDrawingId] = useState<string | null>(
+    null,
   );
+  const isDrawingFullscreen =
+    isExcalidrawActiveFile &&
+    !!activeTabId &&
+    fullscreenDrawingId === activeTabId;
+  const exitDrawingFullscreen = useCallback(
+    () => setFullscreenDrawingId(null),
+    [],
+  );
+  const toggleDrawingFullscreen = useCallback(() => {
+    setFullscreenDrawingId((current) =>
+      current === activeTabId ? null : activeTabId,
+    );
+  }, [activeTabId]);
+  useEffect(() => {
+    if (fullscreenDrawingId && !isDrawingFullscreen) exitDrawingFullscreen();
+  }, [fullscreenDrawingId, isDrawingFullscreen, exitDrawingFullscreen]);
+  const isFocusModeActive =
+    isDrawingFullscreen ||
+    Boolean(
+      settings.focusMode &&
+      activeTabId &&
+      !isNonMarkdownWorkspaceFile &&
+      viewMode === ViewMode.LIVE,
+    );
   useEffect(() => {
     // 托盘与启动参数也能打开日程，统一结束专注，避免返回笔记时重新全屏。
     if (isTaskCalendarOpen && settings.focusMode)
@@ -1275,20 +1297,24 @@ const App: React.FC = () => {
     bootOpenWithVault: externalFileOpen.bootOpenWithVault,
   });
 
-  useFocusMode(isFocusModeActive, {
-    settings: isSettingsOpen,
-    trash: isTrashOpen,
-    search: isSearchBarOpen,
-    commands: isCommandPaletteOpen,
-    newNote: isNewNoteDialogOpen,
-    publishTarget: isPublishTargetDialogOpen,
-    simpleBlog: isSimpleBlogDialogOpen,
-    wechatDraft: isWechatDraftDialogOpen,
-    weReadImport: weReadImport.isOpen,
-    shareLongImage: isShareLongImageDialogOpen,
-    attachmentCleanup: Boolean(pendingCleanupAttachments?.length),
-    tasks: isTaskCalendarOpen,
-  });
+  useFocusMode(
+    isFocusModeActive,
+    {
+      settings: isSettingsOpen,
+      trash: isTrashOpen,
+      search: isSearchBarOpen,
+      commands: isCommandPaletteOpen,
+      newNote: isNewNoteDialogOpen,
+      publishTarget: isPublishTargetDialogOpen,
+      simpleBlog: isSimpleBlogDialogOpen,
+      wechatDraft: isWechatDraftDialogOpen,
+      weReadImport: weReadImport.isOpen,
+      shareLongImage: isShareLongImageDialogOpen,
+      attachmentCleanup: Boolean(pendingCleanupAttachments?.length),
+      tasks: isTaskCalendarOpen,
+    },
+    isDrawingFullscreen ? exitDrawingFullscreen : undefined,
+  );
 
   const otherModalOpen =
     isSettingsOpen ||
@@ -1560,6 +1586,8 @@ const App: React.FC = () => {
                     ) : (
                       <DocumentWorkspace
                         highlighter={highlighter}
+                        drawingFullscreen={isDrawingFullscreen}
+                        onToggleDrawingFullscreen={toggleDrawingFullscreen}
                         onContentChange={handleContentChange}
                         onGenerateWikiFromSelection={
                           handleGenerateWikiFromSelection

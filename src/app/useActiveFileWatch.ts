@@ -88,6 +88,8 @@ export function useActiveFileWatch(options: UseActiveFileWatchOptions): void {
         if (disposed) return;
         if (event?.type === "deleted") {
           const state = useAppStore.getState();
+          // 路径已切换时，旧监听在清理前仍可能收到删除通知。
+          if (!state.openTabs.includes(watchedTabId)) return;
           if (state.hasUnsavedChanges(watchedTabId)) {
             showNotification(
               t("notifications_fileDeletedOnDiskUnsaved"),

@@ -1586,6 +1586,8 @@ export default {
   preview_htmlZoomReset: "重置为 100%",
   preview_unsupported: "暂不支持预览这种文件类型。",
   excalidraw_loading: "正在加载画板…",
+  excalidraw_fullscreen: "全屏显示画板",
+  excalidraw_exitFullscreen: "退出画板全屏",
   excalidraw_loadFailed: "无法加载 Excalidraw 编辑器",
   excalidraw_invalidDocument: "无法解析此 Excalidraw 文件",
   notifications_fileEncodingReadOnly:

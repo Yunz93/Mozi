@@ -12,6 +12,15 @@ describe("live preview / reading visual parity", () => {
     readFileSync(resolve(process.cwd(), "src/styles/preview.css"), "utf8"),
   );
 
+  preview.append(
+    postcss.parse(
+      readFileSync(
+        resolve(process.cwd(), "src/styles/markdownTables.css"),
+        "utf8",
+      ),
+    ),
+  );
+
   function sharedStyles(live: string, reading: string) {
     const declarations: Record<string, string> = {};
     preview.walkRules((rule) => {
@@ -59,13 +68,13 @@ describe("live preview / reading visual parity", () => {
     expect(styles[prop]).toBeTruthy();
   });
 
-  it("两种模式共用草绿色待办框和勾号", () => {
+  it("编辑和阅读共用灰色待办框，完成后边框和底色才变绿", () => {
     const live = ".cm-live-preview-task";
     const reading =
       ".preview-pane-document.markdown-body .task-list-item-checkbox";
     expect(sharedStyles(live, reading)).toMatchObject({
       "--task-green": "#568f2e",
-      border: "1.5px solid var(--task-green)",
+      border: "1.5px solid var(--mp-doc-task-border, #8c8c8c)",
       width: "1em",
       height: "1em",
     });
@@ -75,6 +84,7 @@ describe("live preview / reading visual parity", () => {
     expect(
       sharedStyles(`${live}[data-checked="true"]`, `${reading}:checked`),
     ).toMatchObject({
+      "border-color": "var(--task-green)",
       "background-color": "var(--task-green)",
       "background-image": expect.stringContaining("image/svg+xml"),
     });
@@ -90,26 +100,40 @@ describe("live preview / reading visual parity", () => {
     );
   });
 
-  it("表格共用正文行高、单元格间距和表头、隔行及悬停底色", () => {
+  it("将编辑焦点框放在单元格内，避免圆角裁切", () => {
+    expect(editorCss).toMatch(
+      /\.cm-live-preview-table-cell-editing\s*\{[^}]*outline-offset:\s*-2px;[^}]*border-radius:\s*8px;/,
+    );
+  });
+
+  it("表格共用圆角外框、横向分隔线、单元格间距和主题色", () => {
     const live =
       '.editor-pane-layout[data-live-preview="true"] .cm-live-preview-table';
     const reading = ".preview-pane-document.markdown-body table";
-    expect(sharedStyles(live, reading)["line-height"]).toContain(
-      "--preview-line-height",
-    );
+    expect(sharedStyles(live, reading)).toMatchObject({
+      "border-collapse": "separate",
+      "border-spacing": "0",
+      "border-radius": "10px",
+      border: "1px solid var(--mp-doc-border)",
+      "line-height": "1.6",
+      "font-variant-numeric": "tabular-nums",
+    });
+    expect(
+      sharedStyles(`${live} tbody td`, `${reading} tbody td`)["border-top"],
+    ).toBe("1px solid var(--mp-doc-border)");
     for (const cell of ["th", "td"]) {
       expect(
         sharedStyles(`${live} ${cell}`, `${reading} ${cell}`),
       ).toMatchObject({
-        padding: "6px 13px",
+        padding: "0.6em 1em",
         "vertical-align": "middle",
-        border: expect.stringContaining("--mp-doc-border"),
+        border: "0",
       });
     }
     for (const [selector, token] of [
       ["th", "header"],
-      ["tr:nth-child(2n)", "row-alt"],
-      ["tr:hover", "hover"],
+      ["tbody tr:nth-child(2n)", "row-alt"],
+      ["tbody tr:hover", "hover"],
     ]) {
       expect(
         sharedStyles(`${live} ${selector}`, `${reading} ${selector}`)
@@ -230,7 +254,10 @@ describe("live preview / reading visual parity", () => {
     );
   });
 
-  it("indents inactive nested live list lines beyond the parent marker", () => {
+  it("列表源码前缀和预览标记共用层级缩进与悬挂宽度", () => {
+    expect(editorCss).toMatch(
+      /\.cm-live-list-source\s*\{[^}]*display:\s*inline-block;[^}]*width:\s*var\(--mp-live-list-marker-em\);[^}]*white-space:\s*pre;/,
+    );
     expect(editorCss).toMatch(
       /\[data-live-preview="true"\]\s+\.cm-live-preview-list-level-2\s*\{[^}]*padding-left:\s*calc\(\s*var\(--pane-content-px\)\s*\+\s*var\(--mp-live-list-step\)/s,
     );

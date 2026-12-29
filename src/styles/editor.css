@@ -1253,10 +1253,7 @@
   letter-spacing: normal;
 }
 
-/* Nested lists: hide source indent/`-` (replaced by widgets) and indent by
-   nest level like Reading `ul ul { padding-left: 2rem }`. !important beats
-   source-mode hang-indent inline padding so inactive nested items don't sit
-   on the same column as the parent bullet. */
+/* 编辑与预览按相同的层级排版，覆盖源码模式的字符宽度估算。 */
 .editor-pane-layout[data-live-preview="true"] .cm-live-preview-list-line {
   --mp-live-list-step: calc(2.35rem + 1px);
   --mp-live-list-marker-em: 2rem;
@@ -1270,6 +1267,22 @@
   color: var(--mp-doc-text);
 }
 
+.editor-pane-layout[data-live-preview="true"] .cm-live-list-source {
+  display: inline-block;
+  width: var(--mp-live-list-marker-em);
+  text-align: right;
+  /* 给最多六级的前导空白留出可编辑空间，避免长前缀溢到右侧正文。 */
+  text-indent: calc(-6 * var(--mp-live-list-step));
+  white-space: pre;
+}
+
+/* 与复选框的左右间距一致，后面的源码空格仍由字体自然排版。 */
+.editor-pane-layout[data-live-preview="true"] .cm-live-list-source.is-task {
+  width: calc(var(--mp-live-list-marker-em) - 0.21em);
+}
+
+.editor-pane-layout[data-live-preview="true"]
+  .cm-live-preview-list-line:has(.cm-live-list-source.is-task),
 .editor-pane-layout[data-live-preview="true"]
   .cm-live-preview-list-line:has(.cm-live-preview-task) {
   --mp-live-list-marker-em: max(2rem, calc(0.82rem + 1.5em));
@@ -1845,7 +1858,8 @@
 
 .editor-pane-layout[data-live-preview="true"]
   .cm-live-preview-table-cell-editing {
-  outline-offset: 0;
+  outline-offset: -2px;
+  border-radius: 8px;
   white-space: pre-wrap;
   word-break: normal;
   overflow-wrap: anywhere;

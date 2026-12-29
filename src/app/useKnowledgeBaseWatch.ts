@@ -7,15 +7,33 @@ import {
   findFileInTree,
   preserveOpenTabNodes,
 } from "../utils/fileTree";
-import { normalizeSlashes } from "../utils/pathHelpers";
+import {
+  getPathBasename,
+  getPathDirname,
+  normalizeSlashes,
+} from "../utils/pathHelpers";
 import {
   buildTabPathRemapState,
   migrateDraftBackupKeys,
+  remapPathBoundarySafe,
 } from "../utils/pathRemap";
 import type { DirectoryWatchEvent } from "../types/filesystem";
 import type { TranslationKey } from "../utils/i18n";
-import { remapEditorDocumentPaths } from "../utils/editorSelectionBridge";
+import {
+  flushActiveEditorPendingChanges,
+  remapEditorDocumentPaths,
+} from "../utils/editorSelectionBridge";
 import { invalidateFileMetadata } from "../services/filesystem/fileMetadataEvents";
+import { listenForVaultPathMoves } from "../services/filesystem/vaultPathEvents";
+
+function applyOpenPathChanges(pathRemaps: Record<string, string>) {
+  flushActiveEditorPendingChanges();
+  remapEditorDocumentPaths(pathRemaps);
+  useAppStore.setState((current) =>
+    buildTabPathRemapState(current, pathRemaps),
+  );
+  migrateDraftBackupKeys(pathRemaps);
+}
 
 interface UseKnowledgeBaseWatchOptions {
   rootFolderPath: string | null;
@@ -40,6 +58,32 @@ export function useKnowledgeBaseWatch(
     onFileModified,
     onRescan,
   } = options;
+
+  useEffect(() => {
+    if (!rootFolderPath) return;
+    return listenForVaultPathMoves(rootFolderPath, (from, to) => {
+      const state = useAppStore.getState();
+      if (state.rootFolderPath !== rootFolderPath) return;
+      const source = findFileInTree(state.files, from);
+      if (!source) return;
+
+      // 用操作窗口确认的路径迁移缓冲，目录监听只负责后续核对磁盘。
+      const pathRemaps: Record<string, string> = {};
+      for (const id of state.openTabs) {
+        const next = remapPathBoundarySafe(id, from, to);
+        if (next !== id) pathRemaps[id] = next;
+      }
+      if (Object.keys(pathRemaps).length) applyOpenPathChanges(pathRemaps);
+      state.updateFileName(source.id, getPathBasename(to), to);
+      if (getPathDirname(from) !== getPathDirname(to)) {
+        const moved = findFileInTree(useAppStore.getState().files, to);
+        if (moved) {
+          state.removeFile(moved.id);
+          state.addFile(moved);
+        }
+      }
+    });
+  }, [rootFolderPath]);
 
   useEffect(() => {
     if (!rootFolderPath) return;
@@ -82,11 +126,7 @@ export function useKnowledgeBaseWatch(
         );
         if (Object.keys(pathRemaps).length > 0) {
           remapHistory(pathRemaps, rootFolderPath);
-          remapEditorDocumentPaths(pathRemaps);
-          useAppStore.setState((current) =>
-            buildTabPathRemapState(current, pathRemaps),
-          );
-          migrateDraftBackupKeys(pathRemaps);
+          applyOpenPathChanges(pathRemaps);
         }
 
         const latestState = useAppStore.getState();

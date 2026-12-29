@@ -28,6 +28,11 @@ import {
 import { useFileOperations } from "../../hooks/useFileOperations";
 import { useFileSystem } from "../../hooks/useFileSystem";
 import {
+  isLocalAttachment,
+  localAttachmentLinkPath,
+  openLocalAttachment,
+} from "./livePreview/attachments";
+import {
   getResolvedCodeFontFamily,
   getResolvedPreviewFontFamily,
 } from "../../utils/fontSettings";
@@ -808,6 +813,32 @@ export const PreviewPane = forwardRef<PreviewPaneHandle, PreviewPaneProps>(
     const handlePreviewClick = useCallback(
       async (event: React.MouseEvent<HTMLDivElement>) => {
         const target = event.target as HTMLElement | null;
+
+        if (event.button === 0 && (event.metaKey || event.ctrlKey)) {
+          const link = target?.closest<HTMLAnchorElement>("a");
+          const path = link?.dataset.attachmentPath;
+          const attachment =
+            path && isLocalAttachment(path)
+              ? { path }
+              : localAttachmentLinkPath(
+                  link?.dataset.wikiTarget ||
+                    link?.dataset.wikilink ||
+                    link?.getAttribute("href") ||
+                    "",
+                );
+          if (attachment) {
+            event.preventDefault();
+            try {
+              await openLocalAttachment(
+                { files, rootFolderPath, sourceFilePath: currentFilePath },
+                attachment,
+              );
+            } catch {
+              showNotification(t("editor_openAttachmentFailed"), "error");
+            }
+            return;
+          }
+        }
 
         // Ignore embed link clicks
         const embedLink = target?.closest(

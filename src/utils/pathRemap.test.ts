@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { buildTabPathRemapState, remapPathBoundarySafe } from "./pathRemap";
 
 describe("remapPathBoundarySafe", () => {
+  it("文件夹移动后保留 Windows 子文件的原生路径", () => {
+    expect(
+      remapPathBoundarySafe("C:\\库\\旧\\稿.md", "C:\\库\\旧", "C:\\库\\新"),
+    ).toBe("C:\\库\\新\\稿.md");
+  });
+
   it("remaps child paths without colliding on shared prefixes", () => {
     expect(
       remapPathBoundarySafe(

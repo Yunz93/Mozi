@@ -75,7 +75,7 @@ import { copyOriginalImage } from "./livePreview/copyOriginalImage";
 import { canLookup, lookupSelection } from "../ai/selectionRequest";
 import { LiveCopyMenu } from "./LiveCopyMenu";
 import {
-  isLocalAttachment,
+  localAttachmentLinkPath,
   openLocalAttachment,
 } from "./livePreview/attachments";
 import { LiveSourceToggle } from "./LiveSourceToggle";
@@ -411,8 +411,9 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(
 
     const openAttachment = useCallback(
       (target: string) => {
-        const path = target.split(/[?#]/, 1)[0];
-        if (!liveWidgetsOn || !isLocalAttachment(path)) return false;
+        if (!liveWidgetsOn) return false;
+        const path = localAttachmentLinkPath(target);
+        if (!path) return false;
         void openLocalAttachment(
           { files, rootFolderPath, sourceFilePath: currentFilePath },
           path,

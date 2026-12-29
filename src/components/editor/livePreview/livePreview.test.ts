@@ -1362,6 +1362,61 @@ describe("live preview hide formatting", () => {
     ).toHaveLength(4);
   });
 
+  it.each([
+    ["- 一级\n  - 二级\n    - 三级", "    - ", 3],
+    ["- 一级\n    - 二级\n        - ", "        - ", 3],
+    ["1. 一级\n    2. 二级", "    2. ", 2],
+    ["99. 上一项\n100. 三位编号", "100. ", 1],
+    ["- 一级\n  - [x] 待办", "  - [x]", 2],
+    ["1. [ ] 待办", "1. [ ]", 1],
+    ["a. 字母序号", "a. ", 1],
+  ] as const)("编辑列表时保留层级和完整源码前缀 %s", (text, prefix, level) => {
+    const doc = text + "\n\n正文";
+    const view = mount(doc, doc.length, [
+      markdownListDecorations,
+      ...indentationGuides(),
+      livePreviewListMarkers,
+      livePreviewTaskCheckboxes,
+    ]);
+    const line = view.state.doc.lineAt(text.length);
+    const current = () =>
+      view.dom.querySelectorAll(".cm-line")[line.number - 1];
+    const className = `cm-live-preview-list-level-${level}`;
+    expect(current().classList.contains(className)).toBe(true);
+    for (const anchor of [line.to, line.from, line.from + prefix.length]) {
+      view.dispatch({ selection: { anchor } });
+      expect(current().classList.contains(className)).toBe(true);
+      const marks = current().querySelectorAll(".cm-live-list-source");
+      expect(marks).toHaveLength(1);
+      expect(marks[0].textContent).toBe(prefix);
+      expect(current().textContent).toBe(line.text);
+      expect(view.state.selection.main.empty).toBe(true);
+      expect(view.state.selection.main.head).toBe(anchor);
+    }
+    view.dispatch({ selection: { anchor: doc.length } });
+    expect(current().classList.contains(className)).toBe(true);
+    expect(current().querySelector(".cm-live-list-source")).toBeNull();
+    expect(view.state.doc.toString()).toBe(doc);
+  });
+
+  it("跨行选中时保留层级，子项的复选框不影响父项的列表标记", () => {
+    const doc = "- 父项\n  - [ ] 子项\n\n正文";
+    const view = mount(doc, doc.length, [
+      livePreviewListMarkers,
+      livePreviewTaskCheckboxes,
+    ]);
+    expect(
+      view.dom.querySelectorAll(".cm-live-preview-list-marker"),
+    ).toHaveLength(1);
+    view.dispatch({ selection: { anchor: 0, head: doc.indexOf("子项") } });
+    const marks = view.dom.querySelectorAll(".cm-live-list-source");
+    expect(marks).toHaveLength(2);
+    expect(marks[0].closest(".cm-live-preview-list-level-1")).not.toBeNull();
+    expect(marks[0].classList.contains("is-task")).toBe(false);
+    expect(marks[1].closest(".cm-live-preview-list-level-2")).not.toBeNull();
+    expect(marks[1].classList.contains("is-task")).toBe(true);
+  });
+
   it("keeps sibling nested bullets when the cursor is on one nested item", () => {
     const doc = ["- parent", "  - 测试", "  - 测试", "  - "].join("\n");
     const lastLine = doc.split("\n")[3]!;
