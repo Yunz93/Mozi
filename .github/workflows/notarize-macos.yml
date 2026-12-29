@@ -20,7 +20,7 @@ env:
 jobs:
   notarize:
     if: github.repository == 'Yunz93/Mozi' && github.ref == 'refs/heads/main'
-    runs-on: macos-15
+    runs-on: macos-26-intel
     environment: macos-release
     timeout-minutes: 105
     steps:
