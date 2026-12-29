@@ -51,20 +51,20 @@ sudo apt install ./Mozi_2.3.6_amd64.deb
 
 ## 特色功能
 
-跟着内置 [功能导览](./src-tauri/resources/sample-notes/03-功能导览.md) 逐项体验。以下截图来自独立演示知识库，均随示例保存在本地。
+从 [快速上手](./src-tauri/resources/sample-notes/00-快速上手.md) 写下第一句，用 [写作手册](./src-tauri/resources/sample-notes/01-写作手册.md) 查找具体操作，或打开 [发布排版示例](./src-tauri/resources/sample-notes/02-发布排版示例.md) 对比六套模板。配图使用模拟窗口和虚构笔记。
 
-### 2.0.0 工作区与启动页
+### 工作区与启动页
 
-默认使用 macOS 或 Windows 的系统无衬线字体。浅色采用暖白表面，深色采用金属灰，侧栏、正文、上下栏和设置保持一致。顶部按主题、专注与待办、编辑与阅读、小知助手与 AI 增强、发布与更多排列，使用分组框，悬停可查看名称；知识库名称入口仍在左下，设置在右侧。
+默认使用 macOS 或 Windows 的系统无衬线字体。浅色采用暖白表面，深色采用金属灰，侧栏、正文、上下栏和设置保持一致。悬停在工具栏图标上可查看名称。左下角可以切换知识库或打开设置。
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/23-theme-dark.png" alt="2.0.0 金属灰工作区与纯图标工具栏" width="800">
+  <img src="./docs/assets/guide/23-theme-dark.png" alt="金属灰工作区与纯图标工具栏" width="800">
 </p>
 
 打开知识库和恢复工作区时也使用相同的主题与字体。
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/25-startup.png" alt="沿用工作区主题的知识库启动页" width="800">
+  <img src="./docs/assets/guide/25-startup.png" alt="沿用工作区主题的知识库启动页" width="800">
 </p>
 
 ### 本地知识库与多窗口
@@ -81,14 +81,14 @@ Live 实时预览边写边渲染，阅读模式用于检查成稿。支持表格
 
 表格内输入即时写入正文，支持格式快捷键、多单元格复制粘贴、行列移动和对齐。代码块可切换语言和复制内容，右键图片可修改来源、说明与尺寸。链接平时只显示文字，光标进入后展开完整 Markdown；文字为空时显示网址。
 
-顶部工具栏按功能使用分组框，主题按钮后是专注模式和待办事项。专注模式让编辑器全屏并隐藏其他界面，按 Esc 或 F8 退出，也可在 **设置 → 编辑** 调整。待办按钮打开竖向浮层，正文保持可见。
+专注模式让编辑器全屏并隐藏其他界面，按 Esc 或 F8 退出，也可在 **设置 → 编辑** 调整。待办按钮打开竖向浮层，正文保持可见。
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/20-markdown-reading.png" alt="阅读模式中的代码与公式" width="800">
+  <img src="./docs/assets/guide/20-markdown-reading.png" alt="阅读模式中的代码与公式" width="800">
 </p>
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/22-mermaid.png" alt="Mermaid 流程图与时序图" width="800">
+  <img src="./docs/assets/guide/22-mermaid.png" alt="Mermaid 流程图与时序图" width="800">
 </p>
 
 ### 待办与日程
@@ -118,7 +118,7 @@ macOS 可在同处开启 **同步到 macOS 系统日历**，授权完整日历�
 </p>
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/17-command-palette.png" alt="命令面板" width="800">
+  <img src="./docs/assets/guide/17-command-palette.png" alt="命令面板" width="800">
 </p>
 
 ### 双链、嵌入与关系图
@@ -134,11 +134,11 @@ macOS 可在同处开启 **同步到 macOS 系统日历**，授权完整日历�
 在关键词、语义和混合搜索之间切换，点击命中内容回到原文。在 **设置 → 小知助手** 查看状态、重建索引和配置排除路径。本地语义检索需要先下载模型并完成索引，也可使用兼容的语义接口。
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/18-search.png" alt="搜索结果与原文片段" width="800">
+  <img src="./docs/assets/guide/18-search.png" alt="搜索结果与原文片段" width="800">
 </p>
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/07-local-index.png" alt="本地索引设置" width="800">
+  <img src="./docs/assets/guide/07-local-index.png" alt="本地索引设置" width="800">
 </p>
 
 ### 小知助手
@@ -151,10 +151,10 @@ macOS 可在同处开启 **同步到 macOS 系统日历**，授权完整日历�
 
 ### AI 增强与 Wiki 生成
 
-支持 Gemini、OpenAI、DeepSeek、GLM、Kimi、Xiaomi MiMo，用于笔记增强、Wiki 生成和问库。顶部小知助手右侧的 **AI 增强** 处理当前笔记，依次显示准备、分析与整理结果的提示，选中文字后可从右键菜单生成 Wiki，设置中可调整 Wiki 保存目录和生成提示词。各供应商独立保存密钥与模型，支持兼容接口的供应商可设置地址，也可使用预设或自定义模型 ID。套餐密钥需填写套餐专用地址，密钥通过本机安全存储保存。
+支持 Gemini、OpenAI、DeepSeek、GLM、Kimi、Xiaomi MiMo，用于笔记增强、Wiki 生成和问库。在小知助手中使用 **全文增强** 处理当前笔记，依次显示准备、分析与整理结果的提示，选中文字后可从右键菜单生成 Wiki，设置中可调整 Wiki 保存目录和生成提示词。各供应商独立保存密钥与模型，支持兼容接口的供应商可设置地址，也可使用预设或自定义模型 ID。套餐密钥需填写套餐专用地址，密钥通过本机安全存储保存。
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/12-ai-providers.png" alt="六家 AI 供应商配置" width="800">
+  <img src="./docs/assets/guide/12-ai-providers.png" alt="六家 AI 供应商配置" width="800">
 </p>
 
 ### Excalidraw 画板
@@ -162,7 +162,7 @@ macOS 可在同处开启 **同步到 macOS 系统日历**，授权完整日历�
 右键点击侧边栏空白处或文件夹，新建画板，使用图形、箭头和文字整理结构。兼容 `.excalidraw` 与 Obsidian `.excalidraw.md`，可通过 `![[drawing.excalidraw]]` 嵌入笔记。
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/21-excalidraw.png" alt="实际绘制的写作流程" width="800">
+  <img src="./docs/assets/guide/21-excalidraw.png" alt="画板上的写作流程" width="800">
 </p>
 
 ### 微信读书笔记导入
@@ -170,7 +170,15 @@ macOS 可在同处开启 **同步到 macOS 系统日历**，授权完整日历�
 在 **设置 → 读书笔记同步 → 微信读书** 配置 Skill API Key，选择书籍后导入划线和想法。支持合并、跳过或覆盖，目录结构、本地封面和热门划线统一在设置中配置，并可更新 Skill。书摘关联评论，划线高亮；原始数据缺少上下文时保留已有原文，书签只统计数量。
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/03-weread-settings.png" alt="微信读书导入与 Skill 更新设置" width="800">
+  <img src="./docs/assets/guide/03-weread-settings.png" alt="微信读书导入与 Skill 更新设置" width="800">
+</p>
+
+### 排版与发布
+
+打开示例文章，点击 **发布**，对比墨页、青竹、夜航、书简、晴空和简报。弹窗内导出的 HTML 使用所选模板，工具栏「更多」导出的 HTML 保留阅读样式。
+
+<p>
+  <img src="./src-tauri/resources/sample-notes/resources/04-publish-targets.png" alt="在晴空模板中预览随笔" width="800">
 </p>
 
 ### PDF、HTML 与长图分享
@@ -178,19 +186,19 @@ macOS 可在同处开启 **同步到 macOS 系统日历**，授权完整日历�
 顶部 **更多** 中的图标分别提供 **导出 PDF**、**导出 HTML** 和 **长图分享**，悬停可查看名称。长图对话框可生成纵向 PNG、预览、保存、复制和系统分享。导出前会读取编辑器的最新输入。
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/14-export.png" alt="更多菜单中的 PDF、HTML 和长图入口" width="800">
+  <img src="./docs/assets/guide/14-export.png" alt="更多菜单中的 PDF、HTML 和长图入口" width="800">
 </p>
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/15-long-image.png" alt="生成后的长图预览" width="800">
+  <img src="./docs/assets/guide/15-long-image.png" alt="生成后的长图预览" width="800">
 </p>
 
 ### 微信公众号草稿
 
-配置公众号后，从 **发布** 选择微信公众号，检查标题、作者、摘要、封面和手机排版预览。未设置封面时默认使用正文首图，也可选择、粘贴或拖入图片更换。提交到草稿箱后仍需在公众号平台完成正式发布。再次提交可更新已有草稿；本次演示只展示预览界面。
+配置公众号后，从 **发布** 选择微信公众号，检查标题、作者、摘要、封面和手机排版预览。未设置封面时默认使用正文首图，也可选择、粘贴或拖入图片更换。提交到草稿箱后仍需在公众号平台完成正式发布。再次提交可更新已有草稿。
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/05-wechat-draft.png" alt="公众号草稿与手机预览" width="800">
+  <img src="./docs/assets/guide/05-wechat-draft.png" alt="公众号草稿与手机预览" width="800">
 </p>
 
 ### Simple Blog 发布
@@ -198,7 +206,7 @@ macOS 可在同处开启 **同步到 macOS 系统日历**，授权完整日历�
 部署配套博客后，在 **设置 → 发布** 填写仓库地址、公开站点和 GitHub 令牌。发布同步文章与图片并写回文章链接，`status` 记录写作状态，`is_publish` 记录博客发布状态。下图展示配置入口。
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/06-simple-blog.png" alt="Simple Blog 仓库与站点配置" width="800">
+  <img src="./docs/assets/guide/06-simple-blog.png" alt="Simple Blog 仓库与站点配置" width="800">
 </p>
 
 ### 本地图片与可选图床
@@ -206,7 +214,7 @@ macOS 可在同处开启 **同步到 macOS 系统日历**，授权完整日历�
 图片可留在知识库并使用相对路径引用。需要上传时，可配置 GitHub、S3 兼容服务、阿里云 OSS、七牛云或自定义 API。内置示例的图片统一放在 `示例笔记/resources`，离线可查看。
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/11-image-hosting.png" alt="本地保存与图床选项" width="800">
+  <img src="./docs/assets/guide/11-image-hosting.png" alt="本地保存与图床选项" width="800">
 </p>
 
 ### 外观、属性与快捷键
@@ -214,23 +222,23 @@ macOS 可在同处开启 **同步到 macOS 系统日历**，授权完整日历�
 在 **设置 → 界面** 选择明暗主题、界面语言和界面字体。主题色支持默认、蓝、绿、紫、玫瑰色，自定义取色器紧接预设排列，选中态、主要按钮和焦点提示随主题色变化。
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/08-appearance.png" alt="外观设置" width="800">
+  <img src="./docs/assets/guide/08-appearance.png" alt="外观设置" width="800">
 </p>
 
 在 **设置 → 编辑器** 调整正文、阅读与代码字体，控制可读行宽。阅读模式的属性表更紧凑，与正文同宽；关闭「阅读模式显示属性」即可隐藏表格，笔记里的 frontmatter 数据仍会保留。
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/24-reading-properties.png" alt="紧凑的阅读属性表及显示设置" width="800">
+  <img src="./docs/assets/guide/24-reading-properties.png" alt="紧凑的阅读属性表及显示设置" width="800">
 </p>
 
 在 **设置 → 元数据** 配置新笔记的 frontmatter 模板，添加或排序分类、标签、状态、Slug 与别名等字段；在 **设置 → 快捷键** 调整键位。
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/09-metadata.png" alt="笔记属性模板" width="800">
+  <img src="./docs/assets/guide/09-metadata.png" alt="笔记属性模板" width="800">
 </p>
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/10-shortcuts.png" alt="快捷键设置" width="800">
+  <img src="./docs/assets/guide/10-shortcuts.png" alt="快捷键设置" width="800">
 </p>
 
 ### 应用更新

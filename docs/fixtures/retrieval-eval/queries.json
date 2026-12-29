@@ -24,47 +24,47 @@
     {
       "id": "q04",
       "query": "Markdown 粗体 斜体 删除线",
-      "expectAnyPath": ["01-Markdown-语法示例.md"]
+      "expectAnyPath": ["01-写作手册.md"]
     },
     {
       "id": "q05",
       "query": "脚注正文 fn-demo",
-      "expectAnyPath": ["01-Markdown-语法示例.md"]
+      "expectAnyPath": ["01-写作手册.md"]
     },
     {
       "id": "q06",
       "query": "相对路径 快速上手",
-      "expectAnyPath": ["01-Markdown-语法示例.md"]
+      "expectAnyPath": ["01-写作手册.md"]
     },
     {
       "id": "q07",
       "query": "Wiki 双链 显示别名",
-      "expectAnyPath": ["02-Obsidian-内联语法示例.md"]
+      "expectAnyPath": ["01-写作手册.md"]
     },
     {
       "id": "q08",
       "query": "嵌入图片 lbxx",
-      "expectAnyPath": ["02-Obsidian-内联语法示例.md"]
+      "expectAnyPath": ["01-写作手册.md"]
     },
     {
       "id": "q09",
       "query": "从 Obsidian 知识库迁过来",
-      "expectAnyPath": ["02-Obsidian-内联语法示例.md"]
+      "expectAnyPath": ["01-写作手册.md"]
     },
     {
       "id": "q10",
       "query": "代码高亮 表格 任务列表",
-      "expectAnyPath": ["01-Markdown-语法示例.md"]
+      "expectAnyPath": ["01-写作手册.md"]
     },
     {
       "id": "q11",
       "query": "上次关于发布流程的结论",
-      "expectAnyPath": ["03-功能导览.md"]
+      "expectAnyPath": ["01-写作手册.md"]
     },
     {
       "id": "q12",
       "query": "微信公众号草稿 封面图",
-      "expectAnyPath": ["03-功能导览.md"]
+      "expectAnyPath": ["01-写作手册.md"]
     },
     {
       "id": "q13",
@@ -74,12 +74,12 @@
     {
       "id": "q14",
       "query": "发布模板 书简 晴空 简报",
-      "expectAnyPath": ["03-功能导览.md"]
+      "expectAnyPath": ["01-写作手册.md"]
     },
     {
       "id": "q15",
       "query": "一条街 早晨 花店 雏菊",
-      "expectAnyPath": ["04-发布排版示例.md"]
+      "expectAnyPath": ["02-发布排版示例.md"]
     }
   ]
 }

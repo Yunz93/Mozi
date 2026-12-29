@@ -51,20 +51,20 @@ Check for updates and install them in **Settings → About**. Installation requi
 
 ## Features
 
-Follow the bundled [feature guide in Chinese](./src-tauri/resources/sample-notes/03-功能导览.md) to try each feature. These screenshots come from a separate demo vault and are bundled locally with the samples.
+The three bundled notes are in Chinese. Start with the [quick guide](./src-tauri/resources/sample-notes/00-快速上手.md), look up a task in the [writing handbook](./src-tauri/resources/sample-notes/01-写作手册.md), or try all six templates on the [sample essay](./src-tauri/resources/sample-notes/02-发布排版示例.md). The illustrations use simulated windows and fictional notes.
 
-### The 2.0.0 workspace and startup screens
+### The workspace and startup screens
 
-Mozi uses the macOS or Windows system sans-serif font by default. Warm light and metallic-gray dark themes extend across the sidebar, document, toolbars, and settings. The toolbar uses bordered groups ordered by theme, focus and tasks, editing and reading, XiaoZhi and AI Enhance, then publishing and more actions. Hover for names. The vault entry remains at the bottom left, with Settings beside it on the right.
+Mozi uses the macOS or Windows system sans-serif font by default. Warm light and metallic-gray dark themes extend across the sidebar, document, toolbars, and settings. Hover over a toolbar icon to see its name. The vault entry remains at the bottom left, with Settings beside it on the right.
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/23-theme-dark.png" alt="2.0.0 metallic-gray workspace and icon-only toolbar" width="800">
+  <img src="./docs/assets/guide/23-theme-dark.png" alt="metallic-gray workspace and icon-only toolbar" width="800">
 </p>
 
 Opening a vault and restoring a workspace use the same theme and fonts.
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/25-startup.png" alt="Vault startup screen using the workspace theme" width="800">
+  <img src="./docs/assets/guide/25-startup.png" alt="Vault startup screen using the workspace theme" width="800">
 </p>
 
 ### Local vaults and multiple windows
@@ -81,14 +81,14 @@ Live mode renders Markdown as you write; Reading mode is for reviewing the finis
 
 Table input updates the document immediately, with formatting shortcuts, multi-cell copy and paste, row and column moves, and alignment. Code blocks offer language selection and copying; right-click an image to edit its source, description, and dimensions. Links display their labels until the caret enters and reveals the complete Markdown source; an empty label falls back to the URL.
 
-The toolbar uses bordered groups, with focus mode and Tasks after the theme button. Focus mode makes the editor fullscreen and hides the rest of the workspace; press Esc or F8 to exit, or manage it in **Settings → Editor**. Tasks opens a vertical popover while keeping the document visible.
+Focus mode makes the editor fullscreen and hides the rest of the workspace; press Esc or F8 to exit, or manage it in **Settings → Editor**. Tasks opens a vertical popover while keeping the document visible.
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/20-markdown-reading.png" alt="Code and math in Reading mode" width="800">
+  <img src="./docs/assets/guide/20-markdown-reading.png" alt="Code and math in Reading mode" width="800">
 </p>
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/22-mermaid.png" alt="Mermaid flowchart and sequence diagram" width="800">
+  <img src="./docs/assets/guide/22-mermaid.png" alt="Mermaid flowchart and sequence diagram" width="800">
 </p>
 
 ### Tasks and calendar
@@ -116,7 +116,7 @@ Type `/` on an empty line to insert a table, code fence, callout, task list, or 
 </p>
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/17-command-palette.png" alt="Command palette" width="800">
+  <img src="./docs/assets/guide/17-command-palette.png" alt="Command palette" width="800">
 </p>
 
 ### Wiki links, embeds, and link graph
@@ -132,11 +132,11 @@ Use Wiki links, heading links, display aliases, local images, and note-section e
 Switch between keyword, semantic, and hybrid search, then open a result in its source note. Check status, rebuild the index, and exclude paths under **Settings → XiaoZhi Assistant**. Local semantic search requires the model download and a completed index; a compatible embedding endpoint is also an option.
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/18-search.png" alt="Search results and source snippets" width="800">
+  <img src="./docs/assets/guide/18-search.png" alt="Search results and source snippets" width="800">
 </p>
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/07-local-index.png" alt="Local index settings" width="800">
+  <img src="./docs/assets/guide/07-local-index.png" alt="Local index settings" width="800">
 </p>
 
 ### XiaoZhi assistant
@@ -149,10 +149,10 @@ Use Retrieve only to inspect source snippets, or generate an answer with citatio
 
 ### AI enhancement and Wiki generation
 
-Choose Gemini, OpenAI, DeepSeek, GLM, Kimi, or Xiaomi MiMo for note enhancement, Wiki generation, and vault Q&A. Open **AI Enhance**, next to XiaoZhi Assistant in the toolbar, to process the current note with preparation, analysis, and review progress updates, or select text and use the context menu to generate a Wiki. Settings let you choose its save folder and generation prompts. Each provider keeps its own key and model settings, with presets or a custom model ID. Providers with compatible APIs also accept a custom endpoint. Subscription-specific keys require the matching endpoint. Keys are kept in secure local storage.
+Choose Gemini, OpenAI, DeepSeek, GLM, Kimi, or Xiaomi MiMo for note enhancement, Wiki generation, and vault Q&A. Open **Full-text enhancement** in XiaoZhi Assistant to process the current note with preparation, analysis, and review progress updates, or select text and use the context menu to generate a Wiki. Settings let you choose its save folder and generation prompts. Each provider keeps its own key and model settings, with presets or a custom model ID. Providers with compatible APIs also accept a custom endpoint. Subscription-specific keys require the matching endpoint. Keys are kept in secure local storage.
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/12-ai-providers.png" alt="Six AI provider options" width="800">
+  <img src="./docs/assets/guide/12-ai-providers.png" alt="Six AI provider options" width="800">
 </p>
 
 ### Excalidraw boards
@@ -160,7 +160,7 @@ Choose Gemini, OpenAI, DeepSeek, GLM, Kimi, or Xiaomi MiMo for note enhancement,
 Right-click an empty area or folder in the sidebar to create a board, then sketch with shapes, arrows, and text. Both `.excalidraw` and Obsidian `.excalidraw.md` are supported. Embed a board in a note with `![[drawing.excalidraw]]`.
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/21-excalidraw.png" alt="Writing workflow drawn in Mozi" width="800">
+  <img src="./docs/assets/guide/21-excalidraw.png" alt="Writing workflow on an Excalidraw board" width="800">
 </p>
 
 ### WeRead note import
@@ -168,7 +168,15 @@ Right-click an empty area or folder in the sidebar to create a board, then sketc
 Configure a Skill API key under **Settings → Reading notes sync → WeRead**, then choose books to import highlights and thoughts. Merge, skip, or overwrite existing notes; configure folders, local covers, and popular highlights in Settings, where you can also update the Skill. Excerpts stay linked to comments and marked text is highlighted. Missing source context is left as supplied; bookmarks are counted only.
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/03-weread-settings.png" alt="WeRead import and Skill update settings" width="800">
+  <img src="./docs/assets/guide/03-weread-settings.png" alt="WeRead import and Skill update settings" width="800">
+</p>
+
+### Publishing templates
+
+Open the sample essay and click **Publish** to compare six templates. Export HTML from this dialog to use the selected template, or choose **More → Export HTML** to keep the reading view’s styling.
+
+<p>
+  <img src="./src-tauri/resources/sample-notes/resources/04-publish-targets.png" alt="Sample essay in the Sky template" width="800">
 </p>
 
 ### PDF, HTML, and long-image sharing
@@ -176,27 +184,27 @@ Configure a Skill API key under **Settings → Reading notes sync → WeRead**, 
 The top **More actions** menu has icons for **Export PDF**, **Export HTML**, and **Long-image share**. Hover for their names. The image dialog can generate a tall PNG, preview it, save it, copy it, or use system sharing. Exports capture the editor's latest input before rendering.
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/14-export.png" alt="PDF, HTML, and long-image actions in the More menu" width="800">
+  <img src="./docs/assets/guide/14-export.png" alt="PDF, HTML, and long-image actions in the More menu" width="800">
 </p>
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/15-long-image.png" alt="Generated long-image preview" width="800">
+  <img src="./docs/assets/guide/15-long-image.png" alt="Generated long-image preview" width="800">
 </p>
 
 ### WeChat Official Account drafts
 
-After configuring an Official Account, choose WeChat from **Publish**, then review the title, author, digest, cover, and mobile preview. If no cover is set, the first available article image is used; choose, paste, or drop another to replace it. Submission creates a draft for final review and publication on the WeChat platform. Resubmitting can update the existing draft. This demo shows the preview only.
+After configuring an Official Account, choose WeChat from **Publish**, then review the title, author, digest, cover, and mobile preview. If no cover is set, the first available article image is used; choose, paste, or drop another to replace it. Submission creates a draft for final review and publication on the WeChat platform. Resubmitting can update the existing draft.
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/05-wechat-draft.png" alt="WeChat draft and mobile preview" width="800">
+  <img src="./docs/assets/guide/05-wechat-draft.png" alt="WeChat draft and mobile preview" width="800">
 </p>
 
 ### Simple Blog publishing
 
-Deploy the companion blog, then enter the repository, public site URL, and GitHub token under **Settings → Publishing**. Publishing syncs the article and images and writes back its URL. `status` tracks the writing stage; `is_publish` tracks blog publication. The screenshot shows the configuration screen.
+Deploy the companion blog, then enter the repository, public site URL, and GitHub token under **Settings → Publishing**. Publishing syncs the article and images and writes back its URL. `status` tracks the writing stage; `is_publish` tracks blog publication. The illustration shows the configuration screen.
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/06-simple-blog.png" alt="Simple Blog repository and site settings" width="800">
+  <img src="./docs/assets/guide/06-simple-blog.png" alt="Simple Blog repository and site settings" width="800">
 </p>
 
 ### Local images and optional image hosting
@@ -204,7 +212,7 @@ Deploy the companion blog, then enter the repository, public site URL, and GitHu
 Keep images in the vault and reference them with relative paths. For uploads, configure GitHub, S3-compatible storage, Aliyun OSS, Qiniu, or a custom API. Bundled sample images live together in `示例笔记/resources` and are available offline.
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/11-image-hosting.png" alt="Local storage and image-hosting options" width="800">
+  <img src="./docs/assets/guide/11-image-hosting.png" alt="Local storage and image-hosting options" width="800">
 </p>
 
 ### Appearance, properties, and shortcuts
@@ -212,23 +220,23 @@ Keep images in the vault and reference them with relative paths. For uploads, co
 Choose the theme, interface language, and UI font under **Settings → Interface**. Pick the default, blue, green, purple, or rose accent, or use the custom color picker beside the presets. Selections, primary buttons, and focus indicators follow the chosen accent.
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/08-appearance.png" alt="Appearance settings" width="800">
+  <img src="./docs/assets/guide/08-appearance.png" alt="Appearance settings" width="800">
 </p>
 
 Under **Settings → Editor**, choose document, reading, and code fonts and adjust readable line length. The compact Reading properties table aligns with the prose. Turn off Show properties in reading mode to hide it while preserving the note's frontmatter.
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/24-reading-properties.png" alt="Compact Reading properties and visibility setting" width="800">
+  <img src="./docs/assets/guide/24-reading-properties.png" alt="Compact Reading properties and visibility setting" width="800">
 </p>
 
 Set up the new-note frontmatter template under **Settings → Metadata**, including field order for categories, tags, status, Slug, and aliases. Customize keys under **Settings → Shortcuts**.
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/09-metadata.png" alt="Note property template" width="800">
+  <img src="./docs/assets/guide/09-metadata.png" alt="Note property template" width="800">
 </p>
 
 <p>
-  <img src="./src-tauri/resources/sample-notes/resources/10-shortcuts.png" alt="Shortcut settings" width="800">
+  <img src="./docs/assets/guide/10-shortcuts.png" alt="Shortcut settings" width="800">
 </p>
 
 ### App updates

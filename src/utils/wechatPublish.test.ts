@@ -165,7 +165,7 @@ describe("prepareWechatDraftPublish", () => {
   it("示例文章的六款模板有不同的章节样式，预览和公众号正文保持一致", async () => {
     const currentFilePath = resolve(
       import.meta.dirname,
-      "../../src-tauri/resources/sample-notes/04-发布排版示例.md",
+      "../../src-tauri/resources/sample-notes/02-发布排版示例.md",
     );
     const markdownContent = readFileSync(currentFilePath, "utf8");
     const headings = new Set<string>();
