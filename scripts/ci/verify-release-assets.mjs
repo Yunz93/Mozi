@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { resolveReleaseChannel } from "../release-channel.mjs";
 
-export function verifyReleaseAssets(directory, tag, repository) {
+export function verifyReleaseAssets(directory, tag, repository, draft = false) {
   const { version, prerelease, channel } = resolveReleaseChannel(tag);
   assert(/^[\w.-]+\/[\w.-]+$/.test(repository), "Invalid release repository");
   const mac = `Mozi_${version}_aarch64.app.tar.gz`;
@@ -32,7 +32,7 @@ export function verifyReleaseAssets(directory, tag, repository) {
     readFileSync(join(directory, "release.json"), "utf8"),
   );
   assert.equal(release.tag_name, tag, "Release metadata has a different tag");
-  assert.equal(release.draft, false);
+  assert.equal(release.draft, draft);
   assert.equal(
     release.prerelease,
     prerelease,
@@ -126,6 +126,7 @@ if (
     directory,
     process.env.RELEASE_TAG,
     process.env.GITHUB_REPOSITORY,
+    process.argv[3] === "--draft",
   );
   writeFileSync(
     join(directory, "verification-summary.json"),

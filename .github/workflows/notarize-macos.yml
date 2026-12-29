@@ -3,15 +3,20 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 最新正式版版本号（不含 v）
+        description: 正式版版本号（不含 v）
         type: string
         required: true
+      source_run:
+        description: 正式发布流程自动传入，复核已发布版本时留空
+        type: string
+        required: false
       archive_sha256:
         description: 核验过的原始 macOS 更新包 SHA-256
         type: string
         required: true
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: mozi-notarize-macos
   cancel-in-progress: false
@@ -27,17 +32,31 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: 验证最新正式版、原始摘要和更新签名
+      - name: 验证正式版来源、原始摘要和更新签名
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.source_run }}
           EXPECTED: ${{ inputs.archive_sha256 }}
         run: |
           set -euo pipefail
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
-          [[ $(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name) == "v$VERSION" ]]
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$EXPECTED" =~ ^[0-9a-f]{64}$ ]] || exit 1
           archive="Mozi_${VERSION}_aarch64.app.tar.gz"
-          gh release download "v$VERSION" -p "$archive" -p "$archive.sig" -p latest.json -D source
+          api="repos/$GITHUB_REPOSITORY"
+          if [[ -n "$SOURCE_RUN" ]]; then
+            [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]] || exit 1
+            commit=$(gh api "$api/commits/refs/tags/v$VERSION" --jq .sha)
+            gh api "$api/actions/runs/$SOURCE_RUN" | jq -e --arg sha "$commit" --arg tag "v$VERSION" '
+              .event == "push" and .path == ".github/workflows/release.yml" and
+              .head_repository.full_name == "Yunz93/Mozi" and .head_sha == $sha and .head_branch == $tag' >/dev/null
+            gh run download "$SOURCE_RUN" -R "$GITHUB_REPOSITORY" -n stable-mac -D source
+          else
+            [[ $(gh api "$api/releases/latest" --jq .tag_name) == "v$VERSION" ]] || exit 1
+            gh release download "v$VERSION" -p "$archive" -p "$archive.sig" -p latest.json -D source
+          fi
           printf '%s  %s\n' "$EXPECTED" "source/$archive" | shasum -a 256 -c -
+          if [[ -n "$SOURCE_RUN" ]]; then
+            RELEASE_TAG="v$VERSION" node scripts/ci/stable-assets.mjs source source
+          fi
           node scripts/ci/mozi-notary.mjs check source "$VERSION"
       - name: 签名并分别公证应用与磁盘映像
         env:

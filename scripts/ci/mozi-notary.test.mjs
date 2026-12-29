@@ -28,7 +28,7 @@ test("拒绝非正式版、错误地址、版本不符及无效签名", () => {
   assert.throws(() => setSignature(bad, "2.4.0", "new"));
   assert.throws(() => checkSignature(Buffer.from("data"), "invalid"));
 });
-test("仅允许主分支手动验证，工作流不能修改发布", () => {
+test("仅允许受保护的主分支签名，工作流不能修改发布", () => {
   const text = readFileSync(
     new URL("../../.github/workflows/notarize-macos.yml", import.meta.url),
     "utf8",

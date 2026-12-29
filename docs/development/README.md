@@ -103,7 +103,7 @@ git push origin v2.3.6
 
 CI 会自动将 `package.json`、`src-tauri/tauri.conf.json` 和 `src-tauri/Cargo.toml` 的版本号同步为当前 tag 对应版本，再执行 Tauri 打包和 GitHub Release 上传。
 
-macOS 发布固定使用 `macos-15` Arm64 runner。若 macOS 任务一直未分配 runner，可在原任务停止后，手动触发 Release 工作流并指定 `release_tag`（如 `v2.3.6-beta.1`）。`release_channel` 默认 beta；补齐正式版需显式选择 stable，且必须与标签一致。手动补包只构建该既有标签的 macOS 文件，跳过 Windows；检出、版本同步和上传使用同一标签，不移动标签。完成后需重新下载并核对各平台文件及 `latest.json`，避免把只有部分平台文件的 Release 当作发布完成。
+Release 的手动 macOS 补包仅用于已有 Beta 标签。正式版构建失败时，在原始标签的运行记录中重试失败的任务，不移动标签或单独上传安装包。
 
 手动补包默认仍使用托管 runner。只有得到本机所有者明确授权后，才可选择 `build_runner=local-once`，注册带 `mozi-release-once` 标签的 macOS Arm64 一次性 runner；执行一次任务后应确认其已注销。本机模式跳过 Rust 缓存上传，使用独立的 runner 工作目录；不得复用托管 runner 标签或在原项目检出目录执行 CI。
 
@@ -113,27 +113,9 @@ macOS 一键安装脚本 `scripts/install-macos.sh` 只从正式版渠道下载�
 
 ### macOS 签名与公证
 
-已发布的正式版可在 main 手动运行 [Notarize Mozi for macOS](../../.github/workflows/notarize-macos.yml)。输入不含 v 的最新正式版号和已审核的原始 Apple 芯片更新包 SHA-256。工作流验证墨知更新签名，在仅限 main 的 macos-release 环境中分别签名、公证和装订应用及 DMG，随后在独立任务中使用原有 Tauri 密钥重签更新包。它只生成 Mozi-notarized 构件。替换线上四个文件前，先核对原版内容、签名、Gatekeeper 及跨平台清单。不改变标签、其他平台或 Beta 渠道。
+在包含新版 [Release 工作流](../../.github/workflows/release.yml) 的提交上推送获准的正式标签 `vX.Y.Z`。工作流先暂存三个平台的构建，再自动调用 `main` 上的 [Notarize Mozi for macOS](../../.github/workflows/notarize-macos.yml)，核对构建来源、标签、摘要和更新签名。Apple 凭据只在 `main` 的 `macos-release` 环境中使用。
 
-macOS 从浏览器下载的应用必须通过 **Developer ID 签名 + Apple 公证（notarization）** 才能通过 Gatekeeper，否则会出现「无法验证开发者」或「已损坏」提示。
-
-Release 工作流会在 GitHub Secrets 齐全时自动完成签名与公证；未配置证书时回退到 ad-hoc 签名（需用户执行 `xattr -cr` 或使用一键安装脚本）。
-
-在仓库 Settings → Secrets and variables → Actions 中配置：
-
-| Secret                       | 说明                                                              |
-| ---------------------------- | ----------------------------------------------------------------- |
-| `APPLE_CERTIFICATE`          | 从 Keychain 导出的 Developer ID Application `.p12` 经 base64 编码 |
-| `APPLE_CERTIFICATE_PASSWORD` | `.p12` 导出密码                                                   |
-| `KEYCHAIN_PASSWORD`          | CI 临时钥匙串密码（任意强密码）                                   |
-| `APPLE_ID`                   | Apple ID 邮箱（与下方二选一）                                     |
-| `APPLE_PASSWORD`             | App 专用密码                                                      |
-| `APPLE_TEAM_ID`              | Apple Developer Team ID                                           |
-| `APPLE_API_KEY`              | App Store Connect API Key ID（推荐，与上方二选一）                |
-| `APPLE_API_ISSUER`           | App Store Connect Issuer ID                                       |
-| `APPLE_API_KEY_CONTENT`      | 下载的 `.p8` 私钥全文                                             |
-
-证书导出与公证流程参考 [Tauri macOS 签名文档](https://v2.tauri.app/distribute/sign/macos/)。
+应用和 DMG 分别完成签名、公证、票据装订和 Gatekeeper 检查，更新包使用原 Tauri 密钥重新签名。三个平台的更新签名和草稿内八个附件的摘要全部通过后才公开。检查失败时保留上一正式版。无需另行触发签名。手动公证入口仅为复核已发布的最新版本生成构件。
 
 ## Release 校验
 

@@ -2,8 +2,8 @@
 # 只签名已核验的正式版副本，所有凭据仅在当前托管任务内使用。
 set -euo pipefail
 umask 077
-[[ "$GITHUB_REPOSITORY" == Yunz93/Mozi && "$GITHUB_REF" == refs/heads/main ]]
-[[ "$TRUSTED_RUNNER" == github-hosted && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+[[ "$GITHUB_REPOSITORY" == Yunz93/Mozi && "$GITHUB_REF" == refs/heads/main ]] || exit 1
+[[ "$TRUSTED_RUNNER" == github-hosted && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
 base="Mozi_${VERSION}_aarch64"
 work=$(mktemp -d "$RUNNER_TEMP/mozi.XXXXXXXX")
 kc="$work/mozi.keychain-db"
@@ -30,7 +30,7 @@ unset P12_PASSWORD
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$kc" >/dev/null
 identity=$(security find-identity -v -p codesigning "$kc" |
   awk '/"Developer ID Application: .*\(NJJXASUWWK\)"/ {print $2}')
-[[ "$identity" =~ ^[a-fA-F0-9]{40}$ ]]
+[[ "$identity" =~ ^[a-fA-F0-9]{40}$ ]] || exit 1
 xcrun notarytool store-credentials mozi --key api.p8 --key-id "$KEY_ID" --issuer "$ISSUER"
 rm -f cert.p12 api.p8
 notarize() {
@@ -50,10 +50,10 @@ mkdir image "$out"
 tar -xzf "$GITHUB_WORKSPACE/source/$base.app.tar.gz" -C image
 app="image/墨知.app"
 info="$app/Contents/Info.plist"
-[[ -d "$app" && ! -L "$app" && $(ls -A image) == 墨知.app ]]
-[[ -z $(find "$app" -type l -print -quit) ]]
-[[ $(plutil -extract CFBundleIdentifier raw "$info") == com.bxyz.markdown-press ]]
-[[ $(plutil -extract CFBundleShortVersionString raw "$info") == "$VERSION" ]]
+[[ -d "$app" && ! -L "$app" && $(ls -A image) == 墨知.app ]] || exit 1
+[[ -z $(find "$app" -type l -print -quit) ]] || exit 1
+[[ $(plutil -extract CFBundleIdentifier raw "$info") == com.bxyz.markdown-press ]] || exit 1
+[[ $(plutil -extract CFBundleShortVersionString raw "$info") == "$VERSION" ]] || exit 1
 lipo "$app/Contents/MacOS/app" -verify_arch arm64
 codesign --verify --strict --deep "$app"
 codesign --force --sign "$identity" --timestamp --options runtime --entitlements "$entitlements" "$app"
