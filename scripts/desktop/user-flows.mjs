@@ -41,6 +41,15 @@ export function editorSelection() {
 const selectionOf = (driver) =>
   driver.execute(`return (${editorSelection.toString()})()`);
 
+export function waitForOverlayUpdate(done, page = globalThis) {
+  // 隐藏的 WKWebView 会暂停动画帧，改用两个事件循环让托盘事件和界面更新完成。
+  const next = (callback) =>
+    page.document.hidden
+      ? page.setTimeout(callback, 50)
+      : page.requestAnimationFrame(callback);
+  next(() => next(() => done(true)));
+}
+
 export async function editorFlows(context, check) {
   const { driver: d, vault, output } = context;
   // 每个场景使用全新配置，须先从界面登记知识库，再断言保存后的任务索引。
@@ -65,7 +74,13 @@ export async function editorFlows(context, check) {
           ),
         "Focus mode did not dim inactive paragraphs",
       );
-      assert.deepEqual(await selectionOf(d), before);
+      // 原生全屏切换时 WKWebView 可能短暂无选区，首次读到选区就核对位置和焦点。
+      const after = await until(
+        () => selectionOf(d),
+        "Editor selection missing after entering focus mode",
+        2000,
+      );
+      assert.deepEqual(after, before);
       await d.screenshot(join(output, "focus-mode.png"));
       await d.chord(["\uE00C"]);
       await until(
@@ -219,7 +234,7 @@ export async function editorFlows(context, check) {
         payload: null,
       });
       await d.asyncExecute(
-        "const done=arguments[arguments.length-1];requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)));",
+        `(${waitForOverlayUpdate.toString()})(arguments[arguments.length-1]);`,
       );
       assert.equal(
         await d.execute(
@@ -331,16 +346,25 @@ export async function checkDockedSearch(d) {
       d.execute(`
       const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
       const left = rect('.sidebar-shell');
+      const brand = document.querySelector('.workspace-brand-row');
+      const modes = document.querySelectorAll('.workspace-find-modes button');
       const right = rect('.ask-vault-module:not([hidden])');
       const find = rect('.workspace-find');
       const editor = rect('.cm-scroller');
       if (![left, right, find, editor].every(r => r?.width > 0 && r.height > 0)) return false;
+      if (!brand || brand.scrollWidth > brand.clientWidth + 1 || modes.length !== 2) return false;
+      for (const button of modes) {
+        const label = document.createRange();
+        label.selectNodeContents(button);
+        if (label.getBoundingClientRect().height > button.clientHeight + 1 ||
+            button.scrollWidth > button.clientWidth + 1) return false;
+      }
       if (find.left < left.right - 1 || find.right > right.left + 1 ||
           find.bottom > editor.top + 1 || editor.left < left.right - 1 ||
           editor.right > right.left + 1 || right.right > innerWidth + 1) return false;
       return { left: left.width, search: find.width, editor: editor.width, right: right.width };
     `),
-    "Document search or editor overlaps a sidebar or the first line",
+    "Sidebar header overflow, wrapped search controls or overlapping editor panes",
   );
   await d.chord(["\uE00C"]);
   await d.click(assistant);

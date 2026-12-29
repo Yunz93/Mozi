@@ -156,7 +156,6 @@ export default {
   tasks_waitingSave: "待保存",
   tasks_unsavedHint: "有未保存的笔记内容，保存后会同步到日程。",
   tasks_syncError: "日程同步遇到问题：",
-  tasks_sourceHint: "待办来自笔记。打开原文完成或改期，保存后自动同步。",
   tasks_sourceUnavailable: "来源暂不可用",
   tasks_sourceChanged: "待办原文已变更，请保存笔记并刷新日程后重试。",
   tasks_untitled: "未命名待办",

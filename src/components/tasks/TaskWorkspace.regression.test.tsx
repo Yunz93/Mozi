@@ -83,6 +83,20 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it("日历的当日面板保留空状态，不再显示待办来源说明", async () => {
+  const panel = render(
+    <TaskWorkspace
+      rootPath={null}
+      trashFolder=".trash"
+      hasUnsavedChanges={false}
+      onOpenTask={vi.fn()}
+      onClose={vi.fn()}
+    />,
+  );
+  await panel.findByText("tasks_dayEmpty");
+  expect(panel.queryByText("tasks_sourceHint")).toBeNull();
+});
+
 it("中文输入法的 229 Escape 只取消组词，不关闭浮层或抢回编辑焦点", async () => {
   const onClose = vi.fn();
   await act(async () => {

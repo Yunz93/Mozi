@@ -95,9 +95,15 @@ it("设置中的下拉菜单选项可通过 Tab 到达，并与设置窗口共�
   expect(document.activeElement).toBe(options[options.length - 1]);
 });
 
-it.each([null, "tasks", "readingNotes"] as const)(
-  "首次打开时焦点与实际选中的设置页一致（%s）",
-  async (requestedTab) => {
+it.each([
+  [null, "编辑器"],
+  ["tasks", "待办与日程"],
+  ["readingNotes", "读书笔记同步"],
+  ["wechat", "发布"],
+] as const)(
+  "窗口暂停动画帧时也能聚焦首次打开的设置页（%s）",
+  (requestedTab, title) => {
+    vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
     vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([
       {},
     ] as unknown as DOMRectList);
@@ -110,21 +116,10 @@ it.each([null, "tasks", "readingNotes"] as const)(
         onUpdateSettings={vi.fn()}
       />,
     );
-    await act(async () => {
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => resolve()),
-      );
-    });
     const selected = screen
       .getByRole("dialog")
       .querySelector('[aria-current="page"]');
-    expect(selected?.textContent).toBe(
-      requestedTab === "tasks"
-        ? "待办与日程"
-        : requestedTab === "readingNotes"
-          ? "读书笔记同步"
-          : "编辑器",
-    );
+    expect(selected?.textContent).toBe(title);
     expect(document.activeElement).toBe(selected);
   },
 );

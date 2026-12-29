@@ -1,6 +1,26 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { editorFlows } from "./user-flows.mjs";
+import { editorFlows, waitForOverlayUpdate } from "./user-flows.mjs";
+
+test("浮层验收在可见页面等待两帧，隐藏时不依赖动画帧", () => {
+  for (const hidden of [false, true]) {
+    const calls = [];
+    const page = {
+      document: { hidden },
+      requestAnimationFrame: (callback) => {
+        calls.push("frame");
+        callback();
+      },
+      setTimeout: (callback) => {
+        calls.push("timer");
+        callback();
+      },
+    };
+    waitForOverlayUpdate((value) => calls.push(value), page);
+    const step = hidden ? "timer" : "frame";
+    assert.deepEqual(calls, [step, step, true]);
+  }
+});
 
 test("editor acceptance activates a fresh vault's task index before testing date insertion", async () => {
   let registered = false;

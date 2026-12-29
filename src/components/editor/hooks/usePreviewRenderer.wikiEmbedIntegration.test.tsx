@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+/** @vitest-environment-options {"settings":{"navigation":{"disableChildFrameNavigation":true}}} */
 
 import React, { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

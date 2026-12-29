@@ -32,10 +32,11 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
     settings.uiFontFamily?.trim() || DEFAULT_UI_FONT_FAMILY;
   const uiFontOptions = buildFontOptions(currentUiFontValue);
   const selectedAccentColor = normalizeUiAccentColor(settings.uiAccentColor);
+  const defaultAccent = settings.themeMode === "dark" ? "#ff9b91" : "#ac3638";
   const accentOptions = [
     {
       value: "default",
-      color: "#a65f43",
+      color: defaultAccent,
       label: t("settings_uiAccentDefault"),
     },
     { value: "#3b82f6", color: "#3b82f6", label: t("settings_uiAccentBlue") },
@@ -82,25 +83,31 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
             </p>
           </div>
 
-          {isTauriEnvironment() && typeof navigator !== "undefined" && /Win/i.test(navigator.platform) && (
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                {t("settings_fileAssociations")}
-              </label>
-              <button
-                type="button"
-                className="rounded-lg border border-current/20 px-4 py-2 text-sm"
-                onClick={() => {
-                  void import("@tauri-apps/api/core").then(({ invoke }) => invoke("open_default_apps_settings")).catch(console.error);
-                }}
-              >
-                {t("settings_manageFileAssociations")}
-              </button>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                {t("settings_fileAssociationsDesc")}
-              </p>
-            </div>
-          )}
+          {isTauriEnvironment() &&
+            typeof navigator !== "undefined" &&
+            /Win/i.test(navigator.platform) && (
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  {t("settings_fileAssociations")}
+                </label>
+                <button
+                  type="button"
+                  className="rounded-lg border border-current/20 px-4 py-2 text-sm"
+                  onClick={() => {
+                    void import("@tauri-apps/api/core")
+                      .then(({ invoke }) =>
+                        invoke("open_default_apps_settings"),
+                      )
+                      .catch(console.error);
+                  }}
+                >
+                  {t("settings_manageFileAssociations")}
+                </button>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {t("settings_fileAssociationsDesc")}
+                </p>
+              </div>
+            )}
 
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -180,9 +187,7 @@ export const InterfaceTab: React.FC<InterfaceTabProps> = ({
                   className="workspace-settings-color-input"
                   value={
                     selectedAccentColor === "default"
-                      ? settings.themeMode === "dark"
-                        ? "#d49b7e"
-                        : "#a65f43"
+                      ? defaultAccent
                       : selectedAccentColor
                   }
                   onChange={(event) =>

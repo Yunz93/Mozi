@@ -42,16 +42,26 @@ describe("default document readability", () => {
   );
 
   it.each(["light", "dark"] as const)(
-    "keeps %s body, reviews and highlights readable on the actual workspace canvas",
+    "keeps %s document text and workspace controls readable",
     (theme) => {
       const selector = theme === "dark" ? "\\.dark" : ":root";
-      const canvasColor = workspaceCss.match(
-        new RegExp(`${selector}\\s*\\{[^}]*--workspace-canvas:\\s*([^;]+)`),
-      )?.[1];
-      expect(canvasColor).toBeTruthy();
-      const canvas = rgba(canvasColor!);
+      const color = (name: string) => {
+        const value = workspaceCss.match(
+          new RegExp(`${selector}\\s*\\{[^}]*--workspace-${name}:\\s*([^;]+)`),
+        )?.[1];
+        expect(value, name).toBeTruthy();
+        return rgba(value!);
+      };
+      const canvas = color("canvas");
       const tokens = getMarkdownStyleTokens("nord", theme);
       const samples = [
+        ["workspace", color("text"), canvas],
+        ["search placeholder", color("muted"), color("control")],
+        ["metadata", color("muted"), color("menu")],
+        ["selected note", color("accent"), color("active")],
+        ["active mode", color("accent"), color("menu")],
+        ["primary action", color("primary-text"), color("primary-bg")],
+        ["primary hover", color("primary-text"), color("primary-hover")],
         ["body", rgba(tokens.text), canvas],
         ["review", rgba(tokens.quoteText), canvas],
         [

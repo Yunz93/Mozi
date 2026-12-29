@@ -5,7 +5,6 @@ import {
   CalendarDays,
   CheckCheck,
   TriangleAlert,
-  FilePenLine,
   List,
   LoaderCircle,
   RefreshCw,
@@ -439,10 +438,6 @@ export function TaskWorkspace({
                   {!selectedTasks.length ? (
                     <p className="task-empty">{t("tasks_dayEmpty")}</p>
                   ) : null}
-                  <p className="task-source-hint">
-                    <FilePenLine size={14} aria-hidden />
-                    {t("tasks_sourceHint")}
-                  </p>
                 </aside>
               </div>
             ) : (

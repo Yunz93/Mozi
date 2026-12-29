@@ -98,11 +98,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const { t } = useI18n();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const initialTabRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const settingsFocusTab = useAppStore((s) => s.settingsFocusTab);
   const clearSettingsFocusTab = useAppStore((s) => s.clearSettingsFocusTab);
   const [activeTab, setActiveTab] = useState<SettingsTab>("editor");
+  const initialTab =
+    settingsFocusTab === "wechat" ? "general" : (settingsFocusTab ?? activeTab);
   const [publishTarget, setPublishTarget] = useState<"wechat" | "simpleBlog">(
     "simpleBlog",
   );
@@ -172,14 +175,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           ),
         )
         .filter((element) => element.getClientRects().length > 0);
-    const frame = requestAnimationFrame(() => {
-      // 焦点跟随当前设置页，避免打开编辑器设置时另一个导航项出现焦点边框。
-      const selectedTab = dialogRef.current?.querySelector<HTMLElement>(
-        '.workspace-settings-nav-button[aria-current="page"]',
-      );
-      (selectedTab ?? focusable()[0] ?? dialogRef.current)?.focus({
-        preventScroll: true,
-      });
+    // 后台 WKWebView 可能暂停动画帧，挂载后直接聚焦目标页，避免延迟抢焦点。
+    (initialTabRef.current ?? dialogRef.current)?.focus({
+      preventScroll: true,
     });
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || isImeComposingEvent(event)) return;
@@ -218,7 +216,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
     document.addEventListener("keydown", handleKeyDown, true);
     return () => {
-      cancelAnimationFrame(frame);
       document.removeEventListener("keydown", handleKeyDown, true);
       if (previousFocus?.isConnected)
         previousFocus.focus({ preventScroll: true });
@@ -358,6 +355,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {tabs.map((tab) => (
               <button
                 key={tab.id}
+                ref={tab.id === initialTab ? initialTabRef : undefined}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 className={`workspace-settings-nav-button px-3 py-2.5 text-left text-sm font-medium ${activeTab === tab.id ? "is-active" : ""}`}

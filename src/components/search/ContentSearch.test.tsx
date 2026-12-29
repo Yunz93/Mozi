@@ -19,6 +19,19 @@ import { defaultSettings, useAppStore } from "../../store/appStore";
 import { ViewMode } from "../../types";
 
 describe("findContentSearchMatches", () => {
+  it("正则全字匹配对每个备选词都检查左右边界", () => {
+    const { matches } = findContentSearchMatches(
+      "food xbar foo bar",
+      "foo|bar",
+      {
+        caseSensitive: false,
+        useRegex: true,
+        wholeWord: true,
+      },
+    );
+    expect(matches.map((match) => match.index)).toEqual([10, 14]);
+  });
+
   it("finds matches without computing line/column", () => {
     const { matches, truncated } = findContentSearchMatches(
       "foo bar foo",
@@ -135,6 +148,79 @@ describe("ContentSearch replace history", () => {
     clearActiveEditorView(view);
     view.destroy();
   });
+
+  it("仅有一个匹配时可重新定位，搜索词变更后不会替换旧结果", async () => {
+    vi.useFakeTimers();
+    const source = "hello world hello";
+    const view = new EditorView({ doc: source });
+    registerActiveEditorView(view, "/vault/a.md");
+    try {
+      const panel = render(<ContentSearch onClose={() => undefined} />);
+      const input = panel.getByPlaceholderText(/搜索|Search/i);
+      fireEvent.change(input, { target: { value: "world" } });
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      view.dispatch({ selection: { anchor: 0 } });
+      fireEvent.click(panel.getByTitle(/下一个匹配|Next match/i));
+      expect(view.state.selection.main).toMatchObject({ from: 6, to: 11 });
+
+      fireEvent.click(panel.getByText(/替换|Replace/i));
+      fireEvent.change(input, { target: { value: "hello" } });
+      const button = panel.getByText(/^(替换|Replace)$/i, {
+        selector: "button:not([aria-pressed])",
+      });
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.click(button);
+      expect(view.state.doc.toString()).toBe(source);
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      registerActiveEditorView(view, "/vault/b.md");
+      fireEvent.click(button);
+      expect(view.state.doc.toString()).toBe(source);
+      registerActiveEditorView(view, "/vault/a.md");
+      fireEvent.click(button);
+      expect(view.state.doc.toString()).toBe(" world hello");
+    } finally {
+      clearActiveEditorView(view);
+      view.destroy();
+    }
+  });
+
+  it.each([
+    ["hello", "hi", "hi world hello", false],
+    ["(hel)(lo)(?= world)", "$2-$1", "lo-hel world hello", true],
+  ])(
+    "快速连续替换 %s 不会再次覆盖旧位置",
+    async (pattern, replacement, expected, useRegex) => {
+      vi.useFakeTimers();
+      const source = "hello world hello";
+      const view = new EditorView({
+        state: EditorState.create({ doc: source, extensions: [history()] }),
+      });
+      registerActiveEditorView(view, "/vault/a.md");
+      try {
+        const panel = render(<ContentSearch onClose={() => undefined} />);
+        fireEvent.change(panel.getByPlaceholderText(/搜索|Search/i), {
+          target: { value: pattern },
+        });
+        if (useRegex) fireEvent.click(panel.getByTitle(/正则|Regex/i));
+        await act(() => vi.advanceTimersByTimeAsync(200));
+        fireEvent.click(panel.getByText(/替换|Replace/i));
+        fireEvent.change(panel.getByPlaceholderText(/替换|Replace/i), {
+          target: { value: replacement },
+        });
+        const button = panel.getByText(/^(替换|Replace)$/i, {
+          selector: "button:not([aria-pressed])",
+        });
+        fireEvent.click(button);
+        fireEvent.click(button);
+        expect(view.state.doc.toString()).toBe(expected);
+        undo(view);
+        expect(view.state.doc.toString()).toBe(source);
+      } finally {
+        clearActiveEditorView(view);
+        view.destroy();
+      }
+    },
+  );
 
   it.each([
     {

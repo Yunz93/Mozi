@@ -306,11 +306,7 @@ export const FileTreeItem: React.FC<FileTreeItemProps> = React.memo(
           <span className="truncate min-w-0 flex-1">{displayName}</span>
           {typeBadge && (
             <span
-              className={`ml-2 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide leading-none ${
-                canOpen
-                  ? "bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-slate-400"
-                  : "bg-gray-100/70 text-gray-400 dark:bg-white/5 dark:text-slate-600"
-              }`}
+              className="workspace-file-type ml-2 shrink-0 text-[10px] font-medium tracking-wide leading-none"
               aria-hidden
             >
               {typeBadge}

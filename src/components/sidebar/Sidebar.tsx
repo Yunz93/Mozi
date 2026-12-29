@@ -514,6 +514,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                 aria-label={t("sidebar_newNote")}
               >
                 <Plus size={16} aria-hidden />
+                <span>{t("sidebar_newNote")}</span>
               </button>
             </div>
             <div className="flex justify-end items-center px-2 md:hidden">

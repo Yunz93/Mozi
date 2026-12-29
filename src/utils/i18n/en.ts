@@ -150,7 +150,7 @@ export default {
   tasks_vaultScope: "Vault scope",
   tasks_search: "Search tasks or notes",
   tasks_filter: "Filter tasks",
-  tasks_count: "{count} tasks",
+  tasks_count: "Tasks ({count})",
   tasks_more: "{count} more",
   tasks_previousMonth: "Previous month",
   tasks_nextMonth: "Next month",
@@ -173,8 +173,6 @@ export default {
   tasks_unsavedHint:
     "Some note changes have not been saved. Save them to update the calendar.",
   tasks_syncError: "Calendar sync failed:",
-  tasks_sourceHint:
-    "Tasks come from notes. Open the source to complete or reschedule a task, then save to sync.",
   tasks_sourceUnavailable: "Source unavailable",
   tasks_sourceChanged:
     "The source task has changed. Save the note and refresh the calendar, then try again.",

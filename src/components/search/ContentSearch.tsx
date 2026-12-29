@@ -1,8 +1,9 @@
 import { useShallow } from "zustand/react/shallow";
-import React, { useState, useCallback, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useAppStore, selectContent } from "../../store/appStore";
 import {
   focusEditorRangeByOffset,
+  getActiveEditorSelection,
   getActiveEditorView,
 } from "../../utils/editorSelectionBridge";
 import { useI18n } from "../../hooks/useI18n";
@@ -29,7 +30,7 @@ export function buildSearchRegex(
     ? text
     : text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   if (options.wholeWord) {
-    pattern = `\\b${pattern}\\b`;
+    pattern = `\\b(?:${pattern})\\b`;
   }
   try {
     return new RegExp(pattern, options.caseSensitive ? "g" : "gi");
@@ -117,6 +118,13 @@ function expandSearchReplacement(
   );
 }
 
+function focusCurrentMatch(match: SearchMatch) {
+  focusEditorRangeByOffset(match.index, match.index + match.length, {
+    alignTopRatio: 0.3,
+    focus: false,
+  });
+}
+
 /**
  * Content search component with find and replace functionality
  */
@@ -131,16 +139,32 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
   );
   const [searchText, setSearchText] = useState("");
   const [replaceText, setReplaceText] = useState("");
-  const [matches, setMatches] = useState<SearchMatch[]>([]);
+  const [result, setResult] = useState<{
+    identity: string;
+    tabId: string | null;
+    source: string;
+    matches: SearchMatch[];
+    truncated: boolean;
+  } | null>(null);
   const [currentMatchIndex, setCurrentMatchIndex] = useState(0);
   const [caseSensitive, setCaseSensitive] = useState(false);
   const [useRegex, setUseRegex] = useState(false);
   const [wholeWord, setWholeWord] = useState(false);
   const [showReplace, setShowReplace] = useState(false);
-  const [resultsTruncated, setResultsTruncated] = useState(false);
+  const searchIdentity = JSON.stringify([
+    searchText,
+    caseSensitive,
+    useRegex,
+    wholeWord,
+  ]);
+  const isCurrent =
+    result?.identity === searchIdentity &&
+    result.tabId === activeTabId &&
+    result.source === content;
+  const matches = result?.matches ?? [];
+  const canUseMatches = isCurrent && matches.length > 0;
 
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const navigationSourceRef = useRef<"search" | "nav" | null>(null);
   const prevSearchIdentityRef = useRef("");
   const currentMatchIndexRef = useRef(0);
   const matchesRef = useRef<SearchMatch[]>([]);
@@ -164,18 +188,14 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
 
   // Update matches when search text / content / options change
   useEffect(() => {
-    const searchIdentity = `${searchText}\0${caseSensitive}\0${useRegex}\0${wholeWord}`;
     if (!searchText) {
       prevSearchIdentityRef.current = searchIdentity;
-      setMatches([]);
+      setResult(null);
       setCurrentMatchIndex(0);
-      setResultsTruncated(false);
       return;
     }
 
     const searchChanged = prevSearchIdentityRef.current !== searchIdentity;
-    prevSearchIdentityRef.current = searchIdentity;
-
     const delay = isLargeFile(content) ? 300 : 120;
     const timer = window.setTimeout(() => {
       const { matches: newMatches, truncated } = findContentSearchMatches(
@@ -183,11 +203,17 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
         searchText,
         { caseSensitive, useRegex, wholeWord },
       );
-      setMatches(newMatches);
-      setResultsTruncated(truncated);
+      prevSearchIdentityRef.current = searchIdentity;
+      setResult({
+        identity: searchIdentity,
+        tabId: activeTabId,
+        source: content,
+        matches: newMatches,
+        truncated,
+      });
       if (searchChanged) {
         setCurrentMatchIndex(0);
-        navigationSourceRef.current = "search";
+        if (newMatches.length) focusCurrentMatch(newMatches[0]);
       } else {
         const oldMatches = matchesRef.current;
         const oldIndex = currentMatchIndexRef.current;
@@ -196,67 +222,36 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
       }
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [searchText, content, caseSensitive, useRegex, wholeWord]);
-
-  const focusCurrentMatch = useCallback((match: SearchMatch) => {
-    focusEditorRangeByOffset(match.index, match.index + match.length, {
-      alignTopRatio: 0.3,
-      focus: false,
-    });
-  }, []);
-
-  // Navigate to next match
-  // 只标记「用户导航」并更新下标，实际定位交给下面的 effect 统一处理，
-  // 避免在 setState updater 里做副作用（StrictMode 下会执行两次）。
-  const goToNextMatch = useCallback(() => {
-    if (matches.length === 0) return;
-    navigationSourceRef.current = "nav";
-    setCurrentMatchIndex((prev) => (prev + 1) % matches.length);
-  }, [matches.length]);
-
-  // Navigate to previous match
-  const goToPrevMatch = useCallback(() => {
-    if (matches.length === 0) return;
-    navigationSourceRef.current = "nav";
-    setCurrentMatchIndex(
-      (prev) => (prev - 1 + matches.length) % matches.length,
-    );
-  }, [matches.length]);
-
-  // Replace current match
-  const replaceCurrentMatch = useCallback(() => {
-    if (matches.length === 0 || !activeTabId) return;
-
-    const match = matches[currentMatchIndex];
-    const view = getActiveEditorView();
-    if (view) {
-      view.dispatch({
-        changes: {
-          from: match.index,
-          to: match.index + match.length,
-          insert: replaceText,
-        },
-        userEvent: "input.replace",
-      });
-      return;
-    }
-    const newContent =
-      content.substring(0, match.index) +
-      replaceText +
-      content.substring(match.index + match.length);
-    setContent(newContent);
   }, [
-    matches,
-    currentMatchIndex,
-    content,
-    replaceText,
-    setContent,
     activeTabId,
+    searchIdentity,
+    searchText,
+    content,
+    caseSensitive,
+    useRegex,
+    wholeWord,
   ]);
 
-  // Replace all matches
-  const replaceAllMatches = useCallback(() => {
-    if (matches.length === 0 || !activeTabId) return;
+  // 用户主动导航时才定位，即使只有一个匹配也能重新选中它。
+  function navigateMatch(step: number) {
+    if (!canUseMatches) return;
+    const index = (currentMatchIndex + step + matches.length) % matches.length;
+    setCurrentMatchIndex(index);
+    focusCurrentMatch(matches[index]);
+  }
+
+  function replaceMatches(all: boolean) {
+    const current = matches[currentMatchIndex];
+    if (!activeTabId || !canUseMatches || !current) return;
+
+    // 编辑器输入会延迟同步到状态库，连点替换时不能复用旧文档的偏移量。
+    const view = getActiveEditorView();
+    if (
+      view &&
+      (getActiveEditorSelection()?.tabId !== activeTabId ||
+        view.state.doc.toString() !== content)
+    )
+      return;
 
     const regex = buildSearchRegex(searchText, {
       caseSensitive,
@@ -264,89 +259,62 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
       wholeWord,
     });
     if (!regex) return;
-
-    const view = getActiveEditorView();
-    if (view) {
-      const source = view.state.doc.toString();
-      const changes = [];
-      // 重新匹配当前原文，避免切片丢失上下文，也避免使用过期的搜索位置。
-      for (const match of source.matchAll(regex)) {
-        if (match[0].length === 0) continue;
-        changes.push({
-          from: match.index,
-          to: match.index + match[0].length,
-          insert: useRegex
-            ? expandSearchReplacement(match, replaceText)
-            : replaceText,
-        });
-        if (changes.length >= MAX_MATCHES) break;
-      }
-      view.dispatch({
-        changes,
-        userEvent: "input.replace",
+    if (!all) regex.lastIndex = current.index;
+    const changes = [];
+    for (const match of content.matchAll(regex)) {
+      if (!match[0].length) continue;
+      if (
+        !all &&
+        (match.index !== current.index || match[0].length !== current.length)
+      )
+        return;
+      changes.push({
+        from: match.index,
+        to: match.index + match[0].length,
+        insert: useRegex
+          ? expandSearchReplacement(match, replaceText)
+          : replaceText,
       });
+      if (!all || changes.length >= MAX_MATCHES) break;
+    }
+    if (!changes.length) return;
+    if (view) {
+      view.dispatch({ changes, userEvent: "input.replace" });
       return;
     }
-    const replacement = useRegex
-      ? replaceText
-      : replaceText.replace(/\$/g, "$$$$");
-    setContent(content.replace(regex, replacement));
-  }, [
-    matches,
-    content,
-    searchText,
-    replaceText,
-    caseSensitive,
-    useRegex,
-    wholeWord,
-    setContent,
-    activeTabId,
-  ]);
 
-  // Handle keyboard shortcuts
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (isImeComposingEvent(e)) return;
-      if (e.key === "Escape") {
-        onClose();
-      } else if (isPlainEnterKey(e)) {
-        if (e.shiftKey) {
-          goToPrevMatch();
-        } else {
-          goToNextMatch();
-        }
-      }
-    },
-    [onClose, goToNextMatch, goToPrevMatch],
-  );
+    // 编辑器尚未挂载时也只改动搜索结果中实际匹配的范围。
+    let next = "";
+    let offset = 0;
+    for (const change of changes) {
+      next += content.slice(offset, change.from) + change.insert;
+      offset = change.to;
+    }
+    setContent(next + content.slice(offset));
+  }
 
-  // 仅在用户导航或输入新搜索词时定位，避免内容变化把选区拽回第 1 个匹配
-  useEffect(() => {
-    if (matches.length === 0 || !navigationSourceRef.current) return;
-    const match = matches[currentMatchIndex];
-    if (!match) return;
-    focusCurrentMatch(match);
-    navigationSourceRef.current = null;
-  }, [matches, currentMatchIndex, focusCurrentMatch]);
+  function handleKeyDown(e: React.KeyboardEvent) {
+    if (isImeComposingEvent(e)) return;
+    if (e.key === "Escape") {
+      onClose();
+    } else if (isPlainEnterKey(e)) {
+      navigateMatch(e.shiftKey ? -1 : 1);
+    }
+  }
 
   return (
     <div
-      className="workspace-find ui-scaled absolute top-0 right-0 w-96 max-w-full bg-white dark:bg-gray-900 border-b border-l border-gray-200 dark:border-gray-700 shadow-lg rounded-bl-xl z-40"
+      className="workspace-find ui-scaled absolute top-0 right-0 w-96 max-w-full z-40"
       onKeyDown={handleKeyDown}
     >
       <div className="p-3">
-        {/* Header */}
+        {/* 查找与替换 */}
         <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-3">
+          <div className="workspace-find-modes flex">
             <button
               type="button"
               onClick={() => setShowReplace(false)}
               aria-pressed={!showReplace}
-              className={`text-sm font-medium transition-colors ${
-                showReplace
-                  ? "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
-                  : "text-gray-900 dark:text-white"
-              }`}
             >
               {t("search_find")}
             </button>
@@ -354,21 +322,17 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
               type="button"
               onClick={() => setShowReplace(true)}
               aria-pressed={showReplace}
-              className={`text-sm font-medium transition-colors ${
-                showReplace
-                  ? "text-gray-900 dark:text-white"
-                  : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
-              }`}
             >
               {t("search_replace")}
             </button>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            aria-label={t("common_close")}
+            className="p-1 rounded-lg"
           >
             <svg
-              className="w-4 h-4 text-gray-500"
+              className="w-4 h-4"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -380,25 +344,22 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
           </button>
         </div>
 
-        {/* Search input */}
+        {/* 查找内容 */}
         <div className="flex items-center gap-2 mb-2">
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-0">
             <input
               ref={searchInputRef}
               type="text"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder={t("search_searchPlaceholder")}
-              className="w-full pl-3 pr-24 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 workspace-text-input outline-none"
+              className="w-full pl-3 pr-24 py-2 text-sm rounded-lg workspace-text-input"
             />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
               <button
                 onClick={() => setCaseSensitive(!caseSensitive)}
-                className={`p-1 rounded transition-colors ${
-                  caseSensitive
-                    ? "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300"
-                    : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                }`}
+                aria-pressed={caseSensitive}
+                className="p-1 rounded"
                 title={t("search_caseSensitive")}
               >
                 <svg
@@ -415,11 +376,8 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
               </button>
               <button
                 onClick={() => setWholeWord(!wholeWord)}
-                className={`p-1 rounded transition-colors text-[11px] font-semibold leading-none ${
-                  wholeWord
-                    ? "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300"
-                    : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                }`}
+                aria-pressed={wholeWord}
+                className="p-1 rounded text-[11px] font-semibold leading-none"
                 title={t("search_wholeWord")}
               >
                 <span className="inline-block w-3.5 text-center underline decoration-dotted underline-offset-2">
@@ -428,11 +386,8 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
               </button>
               <button
                 onClick={() => setUseRegex(!useRegex)}
-                className={`p-1 rounded transition-colors ${
-                  useRegex
-                    ? "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300"
-                    : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                }`}
+                aria-pressed={useRegex}
+                className="p-1 rounded"
                 title={t("search_regex")}
               >
                 <svg
@@ -453,9 +408,9 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
           </div>
           <div className="flex items-center">
             <button
-              onClick={goToPrevMatch}
-              disabled={matches.length === 0}
-              className="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+              onClick={() => navigateMatch(-1)}
+              disabled={!canUseMatches}
+              className="p-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
               title={t("search_prevMatch")}
             >
               <svg
@@ -469,9 +424,9 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
               </svg>
             </button>
             <button
-              onClick={goToNextMatch}
-              disabled={matches.length === 0}
-              className="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+              onClick={() => navigateMatch(1)}
+              disabled={!canUseMatches}
+              className="p-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
               title={t("search_nextMatch")}
             >
               <svg
@@ -487,23 +442,24 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
           </div>
         </div>
 
-        {/* Match count */}
-        <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+        {/* 匹配数量 */}
+        <div className="text-xs mb-2">
           {searchText &&
+            isCurrent &&
             (matches.length > 0
               ? t("search_matchCount", {
                   current: currentMatchIndex + 1,
                   total: matches.length,
                 })
               : t("search_noMatches"))}
-          {resultsTruncated && (
+          {isCurrent && result.truncated && (
             <span className="ml-2 text-amber-600 dark:text-amber-400">
               {t("search_resultsTruncated", { count: MAX_MATCHES })}
             </span>
           )}
         </div>
 
-        {/* Replace inputs */}
+        {/* 替换内容 */}
         {showReplace && (
           <div className="space-y-2">
             <input
@@ -511,13 +467,13 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
               value={replaceText}
               onChange={(e) => setReplaceText(e.target.value)}
               placeholder={t("search_replacePlaceholder")}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 workspace-text-input outline-none"
+              className="w-full px-3 py-2 text-sm rounded-lg workspace-text-input"
             />
             <div className="flex items-center gap-2">
               <button
-                onClick={replaceCurrentMatch}
-                disabled={matches.length === 0}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                onClick={() => replaceMatches(false)}
+                disabled={!canUseMatches}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-sm font-medium workspace-find-action rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 <svg
                   className="w-3.5 h-3.5"
@@ -533,9 +489,9 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
                 {t("search_replace")}
               </button>
               <button
-                onClick={replaceAllMatches}
-                disabled={matches.length === 0}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-black dark:bg-white dark:text-black rounded-lg hover:bg-gray-800 dark:hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                onClick={() => replaceMatches(true)}
+                disabled={!canUseMatches}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-sm font-medium workspace-find-action is-primary rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 <svg
                   className="w-3.5 h-3.5"
