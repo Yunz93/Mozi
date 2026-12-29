@@ -18,27 +18,22 @@ Grab the installer for your platform from the [latest stable release](https://gi
 
 ### macOS
 
-**Recommended: one-line install** (downloads, clears quarantine, and copies to Applications):
+**[Download Mozi 2.4.0 for Apple silicon (DMG)](https://github.com/Yunz93/Mozi/releases/download/v2.4.0/Mozi_2.4.0_aarch64.dmg)**
+
+The app and DMG are signed with Developer ID and notarized by Apple. Open the DMG, drag **墨知** to Applications, then launch it from there. No Terminal command is needed.
+
+Already using the original 2.4.0? Quit Mozi, download the DMG again and choose **Replace** when prompted. The version number is unchanged, so the in-app updater won’t offer this build. If you sync with Calendar, macOS may ask for permission again.
+
+<details>
+<summary>Install the latest stable release from Terminal (optional)</summary>
+
+Review the [installer](scripts/install-macos.sh) first. It clears the download quarantine flag, installs Mozi and launches it.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Yunz93/Mozi/main/scripts/install-macos.sh | bash
 ```
 
-Pin a stable release (optional; beta and other prerelease tags are rejected):
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Yunz93/Mozi/main/scripts/install-macos.sh | RELEASE_TAG=v2.3.6 bash
-```
-
-Signed and notarized GitHub Releases should also open normally after you drag **墨知.app** into Applications. If Gatekeeper still blocks the app, run:
-
-```bash
-xattr -cr /Applications/墨知.app
-```
-
-If it is still in Downloads, use `~/Downloads/墨知.app` instead.
-
-See [Development guide: macOS signing and notarization](docs/development/README.en.md#macos-signing--notarization) for the CI secret setup.
+</details>
 
 ### Windows
 
