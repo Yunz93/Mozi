@@ -27,6 +27,26 @@ afterEach(() => {
 });
 
 describe("公众号配置检查的安全存储一致性", () => {
+  it("只提供一组公众号配置，不请求旧版附加账号", () => {
+    const settings = { ...defaultSettings, language: "zh-CN" as const };
+    useAppStore.setState({ settings });
+    render(
+      <PublishingTab
+        initialTarget="wechat"
+        settings={settings}
+        onUpdateSettings={vi.fn()}
+      />,
+    );
+    const panel = screen.getByRole("tabpanel");
+    expect(panel.querySelectorAll('input[type="text"]')).toHaveLength(1);
+    expect(panel.querySelectorAll('input[type="password"]')).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "检查配置" })).toBeTruthy();
+    expect(screen.queryByText(/其他公众号|添加公众号/)).toBeNull();
+    expect(
+      invoke.mock.calls.some(([command]) => command === "list_wechat_accounts"),
+    ).toBe(false);
+  });
+
   it.each(["changed-in-another-window", null])(
     "其他窗口修改为 %s 后，不把旧缓存视为已安全保存",
     async (storedSecret) => {

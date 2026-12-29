@@ -1,5 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
-import { listAccounts, type Account } from "../../../services/delivery";
 import React, { useEffect, useRef, useState } from "react";
 import { isTauriEnvironment } from "../../../types/filesystem";
 import {
@@ -449,7 +447,6 @@ export const PublishingTab: React.FC<
           </p>
         </div>
 
-        {desktop && <WechatAccounts primary={settings.wechatAppId.trim()} />}
         <div className="rounded-2xl border border-gray-200/70 bg-gray-50/80 px-4 py-3 text-xs leading-6 text-gray-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-300">
           <p>{t("settings_wechatGuide1")}</p>
           <p className="mt-2">{t("settings_wechatGuide2")}</p>
@@ -513,111 +510,3 @@ export const PublishingTab: React.FC<
     </div>
   );
 };
-
-function WechatAccounts({ primary }: { primary: string }) {
-  const { t } = useI18n();
-  const [items, setItems] = useState<Account[]>([]);
-  const [selected, setSelected] = useState("");
-  const [name, setName] = useState("");
-  const [appId, setAppId] = useState("");
-  const [secret, setSecret] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  useEffect(() => {
-    let cancelled = false;
-    void listAccounts()
-      .then((accounts) => {
-        if (!cancelled) setItems(accounts);
-      })
-      .catch(() => {
-        if (!cancelled) setMessage(t("delivery_accountFailure"));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [t]);
-  const id = appId.trim();
-  const valid =
-    !!name.trim() &&
-    !!secret.trim() &&
-    /^[a-zA-Z0-9]+$/.test(id) &&
-    id !== primary &&
-    (!!selected || !items.some(([key]) => key === id));
-  function choose(key: string) {
-    setSelected(key);
-    setName(items.find(([k]) => k === key)?.[1] ?? "");
-    setAppId(key);
-    setSecret("");
-    setMessage("");
-  }
-  async function save() {
-    if (!valid || busy) return;
-    setBusy(true);
-    try {
-      await invoke("save_wechat_account", {
-        appId: id,
-        name: name.trim(),
-        secret: secret.trim(),
-      });
-      setItems((old) => [...old.filter(([k]) => k !== id), [id, name.trim()]]);
-      setSelected(id);
-      setSecret("");
-      setMessage(t("delivery_accountSaved"));
-    } catch {
-      setMessage(t("delivery_accountFailure"));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <details className="account-editor border-t border-black/10 pt-4 text-sm dark:border-white/10">
-      <summary className="cursor-pointer font-medium">
-        {t("delivery_add")} · {items.length}
-      </summary>
-      <fieldset disabled={busy} className="grid gap-3 mt-3">
-        <select
-          aria-label={t("delivery_account")}
-          value={selected}
-          onChange={(e) => choose(e.target.value)}
-        >
-          <option value="">{t("delivery_newAccount")}</option>
-          {items.map(([key, label]) => (
-            <option value={key} key={key}>
-              {label} · {key}
-            </option>
-          ))}
-        </select>
-        <label>
-          {t("delivery_name")}
-          <input
-            autoComplete="off"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
-        <label>
-          {t("settings_wechatAppId")}
-          <input
-            autoComplete="off"
-            disabled={!!selected}
-            value={appId}
-            onChange={(e) => setAppId(e.target.value)}
-          />
-        </label>
-        <label>
-          {t("settings_wechatAppSecret")}
-          <input
-            type="password"
-            autoComplete="new-password"
-            value={secret}
-            onChange={(e) => setSecret(e.target.value)}
-          />
-        </label>
-        <button type="button" disabled={!valid} onClick={() => void save()}>
-          {t("delivery_saveAccount")}
-        </button>
-        {message && <p role="status">{message}</p>}
-      </fieldset>
-    </details>
-  );
-}

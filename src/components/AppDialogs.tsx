@@ -59,8 +59,6 @@ interface AppDialogsProps {
   onClosePublishTarget: () => void;
   onSelectSimpleBlog: (delivery: Delivery) => void;
   onSelectWechatDraft: (delivery: Delivery) => void;
-  onExportPdf?: () => void;
-  onShareLongImage?: () => void;
   onCloseSimpleBlog: () => void;
   onSubmitSimpleBlog: (input: SimpleBlogPublishInput) => void;
   onCloseWechatDraft: () => void;
@@ -109,8 +107,6 @@ export const AppDialogs: React.FC<AppDialogsProps> = ({
   onCloseNewNote,
   onSubmitNewNote,
   onClosePublishTarget,
-  onExportPdf,
-  onShareLongImage,
   onSelectSimpleBlog,
   onSelectWechatDraft,
   onCloseSimpleBlog,
@@ -203,8 +199,6 @@ export const AppDialogs: React.FC<AppDialogsProps> = ({
       <PublishTargetDialog
         isOpen={isPublishTargetDialogOpen}
         onClose={onClosePublishTarget}
-        onExportPdf={onExportPdf}
-        onShareLongImage={onShareLongImage}
         onSelectSimpleBlog={onSelectSimpleBlog}
         onSelectWechatDraft={onSelectWechatDraft}
       />

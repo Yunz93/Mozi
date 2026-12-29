@@ -80,6 +80,67 @@ describe("发布完成后的正文回写", () => {
     registerActiveEditorFlush(null);
   });
 
+  it("公众号配置更改后不向旧账号或新账号发送已打开的草稿", async () => {
+    useAppStore.setState({
+      settings: {
+        ...defaultSettings,
+        language: "zh-CN",
+        wechatAppId: "current",
+        wechatAppSecret: "test-secret",
+      },
+    });
+    const { result } = setup();
+    await act(async () => {
+      expect(
+        await result.current.handlePublishWechatDraft({
+          account: "previous",
+          title: "旧稿",
+          author: "",
+          digest: "",
+          contentSourceUrl: "",
+          showCoverPic: true,
+          coverImagePath: "/vault/cover.png",
+          existingDraftMediaId: "old-media",
+        }),
+      ).toBe(false);
+    });
+    expect(invoke).not.toHaveBeenCalled();
+    expect(useAppStore.getState().notification?.msg).toContain(
+      "公众号 AppID 已更改",
+    );
+  });
+
+  it("只用设置中的 AppID 和 AppSecret 发送公众号草稿", async () => {
+    useAppStore.setState({
+      settings: {
+        ...defaultSettings,
+        wechatAppId: " current ",
+        wechatAppSecret: " test-secret ",
+      },
+    });
+    invoke.mockResolvedValue({ mediaId: "new-media" });
+    const { result } = setup();
+    await act(async () => {
+      expect(
+        await result.current.handlePublishWechatDraft({
+          account: "current",
+          title: "本机草稿",
+          author: "",
+          digest: "",
+          contentSourceUrl: "",
+          showCoverPic: true,
+          coverImagePath: "/vault/cover.png",
+        }),
+      ).toBe(true);
+    });
+    expect(invoke).toHaveBeenCalledWith("publish_wechat_draft", {
+      request: expect.objectContaining({
+        wechatAppId: "current",
+        wechatAppSecret: "test-secret",
+      }),
+    });
+  });
+
   it.each(["uuid", "legacy"])(
     "副本%s关联冲突时不保存、不调用远端发布",
     async (kind) => {

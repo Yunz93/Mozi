@@ -13,6 +13,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAppStore, defaultSettings } from "../../store/appStore";
+import { deliveryDraft } from "../../services/delivery";
 
 const {
   mockOpen,
@@ -133,7 +134,47 @@ describe("WechatDraftDialog", () => {
 
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     vi.clearAllMocks();
+  });
+
+  it("编辑公众号草稿时自动保存字段和封面，不触发发送", async () => {
+    const onSubmit = vi.fn();
+    render(
+      <WechatDraftDialog
+        isOpen
+        isSubmitting={false}
+        defaults={{
+          ...defaults,
+          account: "wechat",
+          palette: "bamboo",
+          existingDraftMediaId: "media",
+        }}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+    expect(screen.queryByText("保存交付稿")).toBeNull();
+    expect(deliveryDraft("/notes/post.md", "wechat")).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "选择封面图" }));
+    fireEvent.change(screen.getByDisplayValue("作者"), {
+      target: { value: "新作者" },
+    });
+    fireEvent.change(screen.getByDisplayValue("摘要"), {
+      target: { value: "新摘要" },
+    });
+    fireEvent.click(screen.getByRole("checkbox"));
+    await waitFor(() => {
+      expect(deliveryDraft("/notes/post.md", "wechat")).toMatchObject({
+        author: "新作者",
+        digest: "新摘要",
+        showCoverPic: false,
+        coverImagePath: "/covers/thumb.jpg",
+        palette: "bamboo",
+        existingDraftMediaId: "media",
+      });
+    });
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("keeps the draft submit button visible and disabled when the note has no image", async () => {

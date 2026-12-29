@@ -142,24 +142,10 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  gap: 3px;
-  min-width: 32px;
-  min-height: 32px;
-  padding: 5px 7px;
-  border-radius: 999px;
-  color: var(--workspace-primary-text);
-  background: var(--workspace-primary-bg);
-  font-size: 0.8125em;
-  font-weight: 550;
-  white-space: nowrap;
-}
-@container (max-width: 10.4em) {
-  .workspace-root .workspace-new-note {
-    padding: 0;
-  }
-  .workspace-new-note span {
-    display: none;
-  }
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  color: var(--workspace-muted);
 }
 @container (max-width: 9.5em) {
   .workspace-root .workspace-search {
@@ -201,7 +187,7 @@
   border-color: var(--workspace-accent);
 }
 .workspace-root .workspace-new-note:hover {
-  background: var(--workspace-primary-hover);
+  background: var(--workspace-hover);
 }
 .workspace-root .workspace-search input {
   color: var(--workspace-text);
@@ -952,8 +938,7 @@
 }
 .delivery-form p,
 .delivery-form summary,
-.delivery-pane > p,
-.delivery-row span {
+.delivery-pane > p {
   font-size: 13px;
   line-height: 1.6;
   color: var(--workspace-muted);
@@ -976,9 +961,7 @@
   flex-wrap: wrap;
 }
 .delivery-form button,
-.delivery-form input,
-.delivery-form select,
-.account-editor :is(button, input, select) {
+.delivery-form input {
   border: 1px solid var(--workspace-divider);
   background: var(--workspace-menu);
   color: var(--workspace-text);
@@ -986,9 +969,7 @@
   border-radius: 8px;
   font-size: 13px;
 }
-.delivery-form input,
-.delivery-form select,
-.account-editor :is(input, select) {
+.delivery-form input {
   width: 100%;
   display: block;
   margin-top: 6px;
@@ -1009,16 +990,14 @@
   border-color: var(--workspace-accent);
   background: var(--workspace-active);
 }
-.delivery-form button.delivery-main,
-.account-editor button {
+.delivery-form button.delivery-main {
   background: var(--workspace-primary-bg);
   color: var(--workspace-primary-text);
 }
 .delivery-form button.delivery-main:hover {
   background: var(--workspace-primary-hover);
 }
-.delivery-form button:disabled,
-.account-editor button:disabled {
+.delivery-form button:disabled {
   opacity: 0.5;
   cursor: default;
 }

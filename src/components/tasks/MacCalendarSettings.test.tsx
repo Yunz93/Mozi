@@ -41,6 +41,17 @@ const props = {
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
+it("等待同步和同步成功提示都显示在目标日历标题下方", async () => {
+  vi.mocked(getMacCalendarAccess).mockResolvedValue(granted);
+  const { rerender } = render(<MacCalendarSettings {...props} />);
+  const pending = await screen.findByText("tasks_calendarPending");
+  const target = screen.getByText("tasks_calendarTarget");
+  expect(pending.parentElement).toBe(target);
+  rerender(<MacCalendarSettings {...props} syncedAt={1234} />);
+  expect(screen.getByRole("status").parentElement).toBe(target);
+  expect(screen.getByRole("status").textContent).toBe("tasks_calendarSynced");
+});
+
 it("restores an enabled saved calendar without reporting unavailable while loading or requesting permission", async () => {
   let resolve!: (access: MacCalendarAccess) => void;
   vi.mocked(getMacCalendarAccess).mockReturnValue(

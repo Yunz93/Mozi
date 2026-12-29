@@ -8,9 +8,7 @@ import {
   deliveryDraft,
   readDelivery,
   saveDelivery,
-  listAccounts,
   palettes,
-  type Account,
   type Delivery,
   type Palette,
 } from "../../services/delivery";
@@ -26,14 +24,20 @@ interface PublishTargetDialogProps {
   onClose: () => void;
   onSelectSimpleBlog: (delivery: Delivery) => void;
   onSelectWechatDraft: (delivery: Delivery) => void;
-  onExportPdf?: () => void;
-  onShareLongImage?: () => void;
 }
 
 export function PublishTargetDialog(props: PublishTargetDialogProps) {
   const path = useAppStore((s) => s.currentFilePath);
+  const account = useAppStore((s) => s.settings.wechatAppId.trim());
   if (!props.isOpen || !path) return null;
-  return <DeliveryCenter key={path} path={path} {...props} />;
+  return (
+    <DeliveryCenter
+      key={JSON.stringify([path, account])}
+      path={path}
+      account={account}
+      {...props}
+    />
+  );
 }
 
 async function copyArticle(body: HTMLElement) {
@@ -62,12 +66,11 @@ async function copyArticle(body: HTMLElement) {
 
 function DeliveryCenter({
   path,
+  account,
   onClose,
   onSelectSimpleBlog,
   onSelectWechatDraft,
-  onExportPdf,
-  onShareLongImage,
-}: PublishTargetDialogProps & { path: string }) {
+}: PublishTargetDialogProps & { path: string; account: string }) {
   const { t } = useI18n();
   const settings = useAppStore((s) => s.settings);
   const files = useAppStore((s) => s.files);
@@ -77,16 +80,14 @@ function DeliveryCenter({
     () => extractWechatDraftDefaults(markdownContent, path),
     [markdownContent, path],
   );
-  const primary = settings.wechatAppId.trim();
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [account, setAccount] = useState(primary);
   const [first] = useState(
-    () => deliveryDraft(path, primary) ?? deliveryDraft(path, ""),
+    () => deliveryDraft(path, account) ?? deliveryDraft(path, ""),
   );
   const [title, setTitle] = useState(first?.title ?? original.title);
   const [palette, setPalette] = useState<Palette>(first?.palette ?? "ink");
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
+  const [saveFailed, setSaveFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [blog, setBlog] = useState(false);
   const [preview, setPreview] = useState<{
@@ -101,28 +102,6 @@ function DeliveryCenter({
   const connected = blog ? !!settings.blogRepoUrl.trim() : !!account;
   const blocked =
     !delivery.title || !preview || !!preview.missing || busy || loading;
-  useEffect(() => {
-    let cancelled = false;
-    void listAccounts()
-      .then((items) => {
-        if (!cancelled) setAccounts(items.filter(([id]) => id !== primary));
-      })
-      .catch(() => {
-        if (!cancelled) setNotice(t("delivery_accountFailure"));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [primary, t]);
-
-  function changeAccount(id: string) {
-    const draft = deliveryDraft(path, id) ?? deliveryDraft(path, "");
-    setAccount(id);
-    setTitle(draft?.title ?? original.title);
-    setPalette(draft?.palette ?? "ink");
-    setNotice("");
-  }
-
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -173,16 +152,21 @@ function DeliveryCenter({
     };
   }, [files, rootFolderPath, path, markdownContent, settings, palette, title]);
 
-  function save() {
+  function updateLayout(nextTitle: string, nextPalette: Palette) {
+    setTitle(nextTitle);
+    setPalette(nextPalette);
+    setNotice("");
+    // 只保存用户的修改，清空标题重新输入时保留上次有效的标题。
+    if (!nextTitle.trim() && nextPalette === palette) return;
     const previous = deliveryDraft(path, account);
     const ok = saveDelivery(path, {
       ...original,
-      existingDraftMediaId:
-        account === primary ? original.existingDraftMediaId : "",
       ...previous,
-      ...delivery,
+      account,
+      title: nextTitle.trim() || previous?.title || original.title,
+      palette: nextPalette,
     });
-    setNotice(t(ok ? "delivery_saved" : "delivery_error"));
+    setSaveFailed(!ok);
   }
   async function output(copy: boolean) {
     if (!article.current || blocked) return;
@@ -236,10 +220,7 @@ function DeliveryCenter({
             {t("delivery_title")}
             <input
               value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                setNotice("");
-              }}
+              onChange={(e) => updateLayout(e.target.value, palette)}
             />
           </label>
           <div>
@@ -249,10 +230,7 @@ function DeliveryCenter({
                 <button
                   key={id}
                   aria-pressed={palette === id}
-                  onClick={() => {
-                    setPalette(id);
-                    setNotice("");
-                  }}
+                  onClick={() => updateLayout(title, id)}
                 >
                   <i style={{ background: palettes[id] }} />
                   {t(`delivery_${id}`)}
@@ -280,34 +258,9 @@ function DeliveryCenter({
               <Download size={15} />
               {t("delivery_html")}
             </button>
-            <button disabled={!delivery.title} onClick={save}>
-              {t("delivery_save")}
-            </button>
           </div>
+          {saveFailed && <p role="alert">{t("delivery_error")}</p>}
           {notice && <p role="status">{notice}</p>}
-          <div className="delivery-row">
-            <span>{t("delivery_original")}</span>
-            {onExportPdf && (
-              <button
-                onClick={() => {
-                  onClose();
-                  onExportPdf();
-                }}
-              >
-                PDF
-              </button>
-            )}
-            {onShareLongImage && (
-              <button
-                onClick={() => {
-                  onClose();
-                  onShareLongImage();
-                }}
-              >
-                {t("delivery_image")}
-              </button>
-            )}
-          </div>
           <hr />
           <strong>{t("delivery_submit")}</strong>
           <div className="delivery-row">
@@ -329,24 +282,6 @@ function DeliveryCenter({
               </button>
             ))}
           </div>
-          {!blog && accounts.length > 0 && (
-            <label>
-              {t("delivery_account")}
-              <select
-                value={account}
-                onChange={(e) => changeAccount(e.target.value)}
-              >
-                <option value={primary}>
-                  {t("delivery_default")} {primary}
-                </option>
-                {accounts.map(([id, name]) => (
-                  <option key={id} value={id}>
-                    {name} · {id}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
           <p>{t(blog ? "delivery_blogHint" : "delivery_hint")}</p>
           {!connected && <p>{t("delivery_noAccount")}</p>}
           <div className="delivery-row">
@@ -380,10 +315,8 @@ function DeliveryCenter({
             {receipts.length === 0 && <p>{t("delivery_empty")}</p>}
             {receipts.map((entry, i) => (
               <p key={i}>
-                {entry.title} ·{" "}
-                {accounts.find(([id]) => id === entry.target)?.[1] ||
-                  entry.target}{" "}
-                · {new Date(entry.at).toLocaleString()}
+                {entry.title} · {entry.target} ·{" "}
+                {new Date(entry.at).toLocaleString()}
               </p>
             ))}
           </details>

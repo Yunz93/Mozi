@@ -66,7 +66,7 @@ export default {
   delivery_missing:
     "Could not load {count} image(s). Fix the paths before copying, exporting HTML or sending to WeChat.",
   delivery_hint:
-    "WeChat layout and title are saved locally, separate from your note.",
+    "The title and layout save automatically on this device. Your note stays unchanged.",
   delivery_title: "Article title",
   delivery_theme: "Article style",
   delivery_ink: "Ink",
@@ -75,22 +75,12 @@ export default {
   delivery_copy: "Copy for WeChat",
   delivery_html: "Export HTML",
   delivery_submit: "Send to",
-  delivery_original: "Export original note",
-  delivery_image: "Long image",
   delivery_preview: "WeChat preview",
-  delivery_connect: "Configure accounts",
-  delivery_save: "Save layout",
-  delivery_saved: "Saved on this device. The body stays in sync with the note.",
-  delivery_error: "Could not save. Check local storage.",
+  delivery_connect: "Configure publishing",
+  delivery_error: "Autosave failed. Check your device’s storage.",
   delivery_history: "Publishing history",
   delivery_empty: "No publications yet",
   delivery_account: "WeChat account",
-  delivery_default: "Default account",
-  delivery_add: "Additional WeChat accounts",
-  delivery_name: "Account name",
-  delivery_saveAccount: "Save account",
-  delivery_accountFailure: "Could not access accounts. Check secure storage.",
-  delivery_accountSaved: "Account saved",
   delivery_local: "Local links will be converted to plain text.",
   delivery_failed: "Could not format the article. Check the note.",
   delivery_busy: "Preparing preview…",
@@ -100,7 +90,6 @@ export default {
   delivery_blogHint:
     "Blog posts use the original Markdown and repository binding. Publishing updates the note metadata.",
   delivery_noAccount: "Copy or export without connecting an account.",
-  delivery_newAccount: "Add WeChat account",
   pref_diag: "Feedback & diagnostics",
   pref_desc:
     "Copy these details into a report. Notes, paths, queries and keys are excluded.",
@@ -353,7 +342,7 @@ export default {
 
   wechatDraftDialog_title: "Publish to WeChat drafts",
   wechatDraftDialog_desc:
-    "Draft details are stored locally for this account. Your note stays unchanged.",
+    "Draft details save automatically on this device. Your note stays unchanged.",
   wechatDraftDialog_updateHint:
     "This note is already linked to a WeChat draft, so publishing will update that draft.",
   wechatDraftDialog_titleLabel: "Title",
@@ -1308,7 +1297,7 @@ export default {
   settings_wechatGuide1:
     "Publishing to drafts uploads local body images as WeChat article images before creating or updating the draft.",
   settings_wechatGuide2:
-    "Drafts are linked per account. Sending again updates the linked draft.",
+    "Sending the same note again updates its linked draft.",
   settings_wechatGuide3:
     "Go to Settings and Development → Security Center → IP Whitelist and add this machine's outbound IPv4. You can copy it from the publish error message. Without it, WeChat will not issue an access token.",
   settings_wereadSectionTitle: "WeRead note import",
@@ -1458,6 +1447,8 @@ export default {
     "Enter a valid blog site URL in Publishing settings first",
   notifications_setGithubTokenFirst:
     "Set the GitHub token in Publishing settings first",
+  notifications_wechatAccountChanged:
+    "The WeChat AppID has changed. Reopen Layout and publishing before sending.",
   notifications_setWechatAppIdFirst:
     "Set the WeChat AppID in Publishing settings first",
   notifications_setWechatAppSecretFirst:

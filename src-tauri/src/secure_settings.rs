@@ -61,7 +61,8 @@ pub(crate) struct SecureSettingsResult {
 #[derive(Debug, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct SecureSettingsFile {
-    #[serde(default)]
+    // 旧版附加账号只在读写安全设置时原样保留，不再用于发布。
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     wechat_accounts: std::collections::BTreeMap<String, WechatAccount>,
     blog_github_token: Option<String>,
     wechat_app_secret: Option<String>,
@@ -566,69 +567,6 @@ struct WechatAccount {
     secret: String,
 }
 
-// 仅返回账号名称与 AppID，其他账号的密钥不进入前端状态。
-#[tauri::command]
-pub(crate) async fn list_wechat_accounts(
-    app: tauri::AppHandle,
-) -> Result<Vec<(String, String)>, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        with_secure_settings_lock(&app, || {
-            let settings = read_secure_settings_file(&app)?;
-            Ok(settings
-                .wechat_accounts
-                .into_iter()
-                .map(|(id, item)| (id, item.name))
-                .collect())
-        })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub(crate) async fn save_wechat_account(
-    app: tauri::AppHandle,
-    app_id: String,
-    name: String,
-    secret: String,
-) -> Result<(), String> {
-    let id = app_id.trim().to_owned();
-    let name = name.trim().to_owned();
-    let secret = secret.trim().to_owned();
-    if id.is_empty()
-        || !id.chars().all(|c| c.is_ascii_alphanumeric())
-        || name.is_empty()
-        || secret.is_empty()
-    {
-        return Err("Invalid WeChat account".into());
-    }
-    tauri::async_runtime::spawn_blocking(move || {
-        with_secure_settings_lock(&app, || {
-            let mut settings = read_secure_settings_file(&app)?;
-            settings
-                .wechat_accounts
-                .insert(id, WechatAccount { name, secret });
-            write_secure_settings_file(&app, &settings)
-        })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-pub(crate) async fn wechat_secret(app: tauri::AppHandle, id: String) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        with_secure_settings_lock(&app, || {
-            read_secure_settings_file(&app)?
-                .wechat_accounts
-                .remove(&id)
-                .map(|account| account.secret)
-                .ok_or_else(|| "WeChat account unavailable".to_string())
-        })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
 pub(crate) fn read_weread_api_key(app: &tauri::AppHandle) -> Result<Option<String>, String> {
     read_secure_secret(app, SECRET_KEY_WEREAD_API_KEY)
 }
@@ -636,6 +574,17 @@ pub(crate) fn read_weread_api_key(app: &tauri::AppHandle) -> Result<Option<Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saving_primary_secret_preserves_legacy_wechat_accounts() {
+        let legacy = serde_json::json!({"old": {"name": "旧账号", "secret": "old-secret"}});
+        let mut settings: SecureSettingsFile =
+            serde_json::from_value(serde_json::json!({"wechatAccounts": legacy})).unwrap();
+        settings.wechat_app_secret = Some("primary-secret".into());
+        let saved = serde_json::to_value(settings).unwrap();
+        assert_eq!(saved["wechatAccounts"], legacy);
+        assert_eq!(saved["wechatAppSecret"], "primary-secret");
+    }
 
     #[test]
     fn secret_operations_are_serialized_across_threads_on_every_platform() {

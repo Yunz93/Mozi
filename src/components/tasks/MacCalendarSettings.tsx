@@ -121,7 +121,18 @@ export function MacCalendarSettings({
       {preferences.macCalendar || choosing ? (
         <>
           <div className="task-setting-row">
-            <span>{t("tasks_calendarTarget")}</span>
+            <span>
+              {t("tasks_calendarTarget")}
+              {!choosing && !issue && !denied && !missing && (
+                <small role="status">
+                  {pending
+                    ? t("tasks_syncing")
+                    : syncedAt
+                      ? t("tasks_calendarSynced")
+                      : t("tasks_calendarPending")}
+                </small>
+              )}
+            </span>
             <AppSelect
               value={calendarId}
               onChange={(calendarId) =>
@@ -155,15 +166,6 @@ export function MacCalendarSettings({
               ]}
             />
           </div>
-          {!choosing && !issue && !denied && !missing && (
-            <p className="task-settings-note" role="status">
-              {pending
-                ? t("tasks_syncing")
-                : syncedAt
-                  ? t("tasks_calendarSynced")
-                  : t("tasks_calendarPending")}
-            </p>
-          )}
           {denied && message !== t("tasks_calendarPermissionHint") ? (
             <p className="task-error">{t("tasks_calendarPermissionHint")}</p>
           ) : null}

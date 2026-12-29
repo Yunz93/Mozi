@@ -1,6 +1,4 @@
 import { escapeHtml } from "../utils/export/core";
-import { invoke } from "@tauri-apps/api/core";
-import { isTauriEnvironment } from "../types/filesystem";
 import type { WechatDraftPublishInput } from "../utils/wechatPublish";
 
 export const palettes = {
@@ -14,19 +12,6 @@ export interface Delivery {
   title: string;
   palette: Palette;
   account: string;
-}
-export type Account = [string, string];
-export async function listAccounts(): Promise<Account[]> {
-  if (!isTauriEnvironment()) return [];
-  const result = await invoke<Account[]>("list_wechat_accounts");
-  return Array.isArray(result)
-    ? result.filter(
-        (item) =>
-          Array.isArray(item) &&
-          item.length === 2 &&
-          item.every((field) => typeof field === "string"),
-      )
-    : [];
 }
 type Receipt = {
   at: number;

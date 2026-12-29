@@ -706,9 +706,7 @@ export function usePublishActions(
         return false;
       }
 
-      const account =
-        input.account?.trim() || hydratedSettings.wechatAppId.trim();
-      const defaultAccount = account === hydratedSettings.wechatAppId.trim();
+      const account = hydratedSettings.wechatAppId.trim();
       if (!account) {
         showNotification(
           t(hydratedSettings.language, "notifications_setWechatAppIdFirst"),
@@ -717,7 +715,16 @@ export function usePublishActions(
         return false;
       }
 
-      if (defaultAccount && !hydratedSettings.wechatAppSecret?.trim()) {
+      if (input.account != null && input.account.trim() !== account) {
+        showNotification(
+          t(hydratedSettings.language, "notifications_wechatAccountChanged"),
+          "error",
+        );
+        return false;
+      }
+
+      const secret = hydratedSettings.wechatAppSecret?.trim();
+      if (!secret) {
         showNotification(
           t(hydratedSettings.language, "notifications_setWechatAppSecretFirst"),
           "error",
@@ -812,15 +819,20 @@ export function usePublishActions(
           ),
         );
 
+        if (useAppStore.getState().settings.wechatAppId.trim() !== account) {
+          showNotification(
+            t(hydratedSettings.language, "notifications_wechatAccountChanged"),
+            "error",
+          );
+          return false;
+        }
         let recorded = false;
         await invokePublishWithTimeout<{ mediaId: string }>(
           "publish_wechat_draft",
           {
             request: {
               wechatAppId: account,
-              wechatAppSecret: defaultAccount
-                ? hydratedSettings.wechatAppSecret?.trim() || null
-                : null,
+              wechatAppSecret: secret,
               draftMediaId:
                 deliveryDraft(activeFile.path, account)?.existingDraftMediaId ||
                 input.existingDraftMediaId?.trim() ||

@@ -1,3 +1,4 @@
+import { applyLongImageLayout } from "./longImageLayout";
 import { saveExportFile } from "./core";
 import type { ExportAttachmentContext } from "./types";
 import {
@@ -65,9 +66,10 @@ export async function rasterizeExportHtmlToPngBlob(
   attachmentContext?: ExportAttachmentContext | null,
   options?: RasterizeExportOptions,
 ): Promise<Blob> {
-  const { host, renderTarget, theme, backgroundColor } =
-    mountExportHtmlForRasterization(htmlContent);
+  const mounted = mountExportHtmlForRasterization(htmlContent);
+  const { host, renderTarget, theme, backgroundColor } = mounted;
   try {
+    applyLongImageLayout(mounted);
     await withExportTimeout(
       prepareExportRenderTargetForRasterization(
         renderTarget,

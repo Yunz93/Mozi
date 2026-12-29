@@ -38,6 +38,16 @@ function sidebarProps() {
     currentKnowledgeBasePath: "/vault",
   };
 }
+it("新建笔记只显示图标，保留按钮名称、悬停提示和新建入口", async () => {
+  render(<Sidebar {...sidebarProps()} />);
+  const button = screen.getByRole("button", { name: "新建笔记" });
+  expect(button.textContent).toBe("");
+  expect(button.querySelector("svg")).not.toBeNull();
+  expect(button.title).toBe("新建笔记");
+  fireEvent.click(button);
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+});
+
 it("keeps the sidebar on its normal file tree without exposing deleted files or a Trash section", () => {
   const props = sidebarProps();
   const view = render(

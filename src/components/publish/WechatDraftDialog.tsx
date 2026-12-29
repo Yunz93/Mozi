@@ -53,6 +53,8 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
   const [contentSourceUrl, setContentSourceUrl] = useState("");
   const [showCoverPic, setShowCoverPic] = useState(true);
   const [coverImagePath, setCoverImagePath] = useState("");
+  const [saveFailed, setSaveFailed] = useState(false);
+  const edits = useRef<Partial<WechatDraftPublishInput>>({});
   const [coverPreviewSrc, setCoverPreviewSrc] = useState("");
   const [previewHtml, setPreviewHtml] = useState("");
   const previewMarkup = useMemo(() => ({ __html: previewHtml }), [previewHtml]);
@@ -62,7 +64,7 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
   const titleInputRef = useRef<HTMLInputElement>(null);
   const previewRequestId = useRef(0);
   const previewNoteKeyRef = useRef<string | null>(null);
-  const hydratedNoteKeyRef = useRef<string | null>(null);
+  const hydratedDraftKeyRef = useRef<string | null>(null);
 
   const files = useAppStore((state) => state.files);
   const rootFolderPath = useAppStore((state) => state.rootFolderPath);
@@ -70,8 +72,9 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
   const markdownContent = useAppStore(selectContent);
   const settings = useAppStore((state) => state.settings);
 
+  const draftKey = JSON.stringify([currentFilePath, defaults?.account]);
   const previewTitle =
-    hydratedNoteKeyRef.current === currentFilePath
+    hydratedDraftKeyRef.current === draftKey
       ? title.trim()
       : (defaults?.title.trim() ?? "");
   const buildInput = (): WechatDraftPublishInput => ({
@@ -86,23 +89,39 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
     existingDraftMediaId: defaults?.existingDraftMediaId || "",
   });
 
+  function autosave(change: Partial<WechatDraftPublishInput>) {
+    if (!currentFilePath || !defaults?.account || isSubmitting) return;
+    if (change.title === "") return;
+    // 只记录手动编辑的字段，异步选取封面完成时也要保留期间输入的内容。
+    edits.current = { ...edits.current, ...change };
+    setSaveFailed(
+      !saveDelivery(currentFilePath, { ...defaults, ...edits.current }),
+    );
+  }
+
+  function changeCover(path: string) {
+    if (hydratedDraftKeyRef.current !== draftKey) return;
+    setCoverImagePath(path);
+    autosave({ coverImagePath: path });
+  }
+
   useEffect(() => {
     if (!isOpen) {
-      hydratedNoteKeyRef.current = null;
+      hydratedDraftKeyRef.current = null;
       return;
     }
     if (!defaults) {
       return;
     }
 
-    const noteKey = currentFilePath ?? "__none__";
-    // Re-applying defaults whenever `content` changes would wipe the cover
-    // the user just picked (publish forceSave / tree refresh).
-    if (hydratedNoteKeyRef.current === noteKey) {
+    // 只在切换笔记或账号时重置表单，避免正文刷新覆盖正在编辑的内容。
+    if (hydratedDraftKeyRef.current === draftKey) {
       return;
     }
-    hydratedNoteKeyRef.current = noteKey;
+    hydratedDraftKeyRef.current = draftKey;
 
+    edits.current = {};
+    setSaveFailed(false);
     setTitle(defaults.title);
     setAuthor(defaults.author);
     setDigest(defaults.digest);
@@ -115,7 +134,7 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
       titleInputRef.current?.focus();
       titleInputRef.current?.select();
     });
-  }, [currentFilePath, defaults, isOpen]);
+  }, [draftKey, defaults, isOpen]);
 
   useEffect(() => {
     if (
@@ -244,7 +263,7 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
       if (isTauriEnvironment()) {
         await invoke("register_allowed_path", { path, recursive: false });
       }
-      setCoverImagePath(path);
+      changeCover(path);
     } catch (error) {
       console.error("Failed to paste WeChat cover image:", error);
       showNotification(t("wechatDraftDialog_pasteCoverFailed"), "error");
@@ -291,7 +310,7 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
       }
 
       await invoke("register_allowed_path", { path, recursive: false });
-      setCoverImagePath(path);
+      changeCover(path);
     } catch (error) {
       console.error("Failed to pick WeChat cover image:", error);
       showNotification(t("wechatDraftDialog_pickCoverFailed"), "error");
@@ -360,7 +379,10 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
                 ref={titleInputRef}
                 type="text"
                 value={title}
-                onChange={(event) => setTitle(event.target.value)}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                  autosave({ title: event.target.value.trim() });
+                }}
                 className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 text-sm bg-white dark:bg-white/5 text-gray-900 dark:text-white wechat-draft-field transition-colors"
               />
             </div>
@@ -373,7 +395,10 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
                 <input
                   type="text"
                   value={author}
-                  onChange={(event) => setAuthor(event.target.value)}
+                  onChange={(event) => {
+                    setAuthor(event.target.value);
+                    autosave({ author: event.target.value.trim() });
+                  }}
                   className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 text-sm bg-white dark:bg-white/5 text-gray-900 dark:text-white wechat-draft-field transition-colors"
                 />
               </div>
@@ -385,7 +410,10 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
                 <input
                   type="text"
                   value={contentSourceUrl}
-                  onChange={(event) => setContentSourceUrl(event.target.value)}
+                  onChange={(event) => {
+                    setContentSourceUrl(event.target.value);
+                    autosave({ contentSourceUrl: event.target.value.trim() });
+                  }}
                   placeholder="https://"
                   className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 text-sm bg-white dark:bg-white/5 text-gray-900 dark:text-white wechat-draft-field transition-colors"
                 />
@@ -398,7 +426,10 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
               </label>
               <textarea
                 value={digest}
-                onChange={(event) => setDigest(event.target.value)}
+                onChange={(event) => {
+                  setDigest(event.target.value);
+                  autosave({ digest: event.target.value.trim() });
+                }}
                 rows={3}
                 className="w-full max-h-32 min-h-20 resize-y rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 text-sm bg-white dark:bg-white/5 text-gray-900 dark:text-white wechat-draft-field transition-colors"
               />
@@ -427,7 +458,10 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
                   <input
                     type="checkbox"
                     checked={showCoverPic}
-                    onChange={(event) => setShowCoverPic(event.target.checked)}
+                    onChange={(event) => {
+                      setShowCoverPic(event.target.checked);
+                      autosave({ showCoverPic: event.target.checked });
+                    }}
                     className="h-4 w-4 rounded border-gray-300 text-accent-DEFAULT focus:ring-accent-DEFAULT/30"
                   />
                   {t("wechatDraftDialog_showCover")}
@@ -517,25 +551,8 @@ export const WechatDraftDialog: React.FC<WechatDraftDialogProps> = ({
               {t("wechatDraftDialog_coverRequired")}
             </p>
           ) : null}
+          {saveFailed && <p role="alert">{t("delivery_error")}</p>}
           <div className="flex justify-end gap-3">
-            {currentFilePath && defaults?.account && (
-              <button
-                type="button"
-                disabled={isSubmitting || !title.trim()}
-                className="text-sm px-3"
-                onClick={() => {
-                  const saved = saveDelivery(currentFilePath, buildInput());
-                  useAppStore
-                    .getState()
-                    .showNotification(
-                      t(saved ? "delivery_saved" : "delivery_error"),
-                      saved ? "success" : "error",
-                    );
-                }}
-              >
-                {t("delivery_save")}
-              </button>
-            )}
             <button
               type="button"
               onClick={handleClose}

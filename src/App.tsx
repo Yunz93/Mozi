@@ -1680,8 +1680,6 @@ const App: React.FC = () => {
             onCloseWechatDraft={() => {
               if (!isPublishing) setIsWechatDraftDialogOpen(false);
             }}
-            onExportPdf={handleExportToPdf}
-            onShareLongImage={() => setIsShareLongImageDialogOpen(true)}
             onSubmitWechatDraft={(input) => {
               void handleSubmitWechatDraft(input).catch((error) => {
                 console.error("Failed to submit WeChat draft:", error);

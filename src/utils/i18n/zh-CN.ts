@@ -59,7 +59,7 @@ export default {
   writing_change: "第 {index} 处修改",
   delivery_missing:
     "有 {count} 张图片无法读取。请修复图片路径后再复制、导出 HTML 或发送到公众号。",
-  delivery_hint: "公众号排版与标题单独保存在本机，原笔记保持不变。",
+  delivery_hint: "标题和排版主题自动保存在本机，原笔记保持不变。",
   delivery_title: "文章标题",
   delivery_theme: "排版主题",
   delivery_ink: "墨页",
@@ -68,22 +68,12 @@ export default {
   delivery_copy: "复制公众号排版",
   delivery_html: "导出 HTML",
   delivery_submit: "直接发送",
-  delivery_original: "导出原笔记",
-  delivery_image: "长图",
   delivery_preview: "公众号预览",
   delivery_connect: "配置发布账号",
-  delivery_save: "保存交付稿",
-  delivery_saved: "已在本机保存交付设置，正文跟随原笔记更新。",
-  delivery_error: "保存失败，请检查本机存储空间。",
+  delivery_error: "自动保存失败，请检查本机存储空间。",
   delivery_history: "发布记录",
   delivery_empty: "暂无发布记录",
   delivery_account: "公众号账号",
-  delivery_default: "默认账号",
-  delivery_add: "其他公众号",
-  delivery_name: "账号名称",
-  delivery_saveAccount: "保存账号",
-  delivery_accountFailure: "无法读取或保存账号，请检查安全存储。",
-  delivery_accountSaved: "账号已保存",
   delivery_local: "本地链接仅保留显示文字。",
   delivery_failed: "无法生成排版，请检查笔记内容。",
   delivery_busy: "正在生成预览…",
@@ -92,7 +82,6 @@ export default {
     "发送成功，但本机记录保存失败。请先核对远端内容，避免重复发送。",
   delivery_blogHint: "博客使用原始 Markdown 和仓库绑定，发布后会写回发布信息。",
   delivery_noAccount: "无需连接账号即可复制或导出。",
-  delivery_newAccount: "添加公众号",
   pref_diag: "反馈与诊断",
   pref_desc: "可将以下信息复制到问题报告，不包含笔记内容、路径、搜索词或密钥。",
   pref_goto: "前往问题反馈",
@@ -322,7 +311,7 @@ export default {
   publish_targetWechatDraftDesc: "创建或更新公众号草稿箱中的单图文草稿。",
 
   wechatDraftDialog_title: "发布到微信公众号草稿箱",
-  wechatDraftDialog_desc: "草稿信息按账号保存在本机，不会修改原笔记。",
+  wechatDraftDialog_desc: "草稿信息自动保存在本机，不会修改原笔记。",
   wechatDraftDialog_updateHint:
     "检测到当前笔记已经关联公众号草稿，这次会直接更新原草稿。",
   wechatDraftDialog_titleLabel: "标题",
@@ -1199,8 +1188,7 @@ export default {
     "同一页可查看或重置「开发者密码（AppSecret）」。需管理员扫码确认；重置后旧密码立即失效，请把新密码粘贴到这里。",
   settings_wechatGuide1:
     "发布到草稿箱会先把正文中的本地图片上传为公众号可用图片，再创建或更新草稿。",
-  settings_wechatGuide2:
-    "按账号保存草稿关联。再次发送时，已关联的草稿会被更新。",
+  settings_wechatGuide2: "再次发送同一篇笔记时，会更新已关联的公众号草稿。",
   settings_wechatGuide3:
     "在公众平台「设置与开发 → 安全中心 → IP 白名单」中加入本机出口 IPv4，可复制发布失败提示里的地址。未加入时无法获取 access_token。",
   settings_wereadSectionTitle: "微信读书笔记导入",
@@ -1335,6 +1323,8 @@ export default {
   notifications_setBlogSiteFirst: "请先在发布设置里填写博客地址",
   notifications_setValidBlogSiteFirst: "请先在发布设置里填写有效的博客地址",
   notifications_setGithubTokenFirst: "请先在发布设置里填写 GitHub 令牌",
+  notifications_wechatAccountChanged:
+    "公众号 AppID 已更改，请重新打开排版与发布后再发送。",
   notifications_setWechatAppIdFirst: "请先在发布设置里填写公众号 AppID",
   notifications_setWechatAppSecretFirst: "请先在发布设置里填写公众号 AppSecret",
   notifications_setWechatCoverFirst: "请先选择公众号封面图",

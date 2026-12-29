@@ -81,6 +81,49 @@ describe("long image raster size guard", () => {
     expect(document.querySelector(".mp-export-raster-host")).toBeNull();
   });
 
+  it("沿用预览版心、行高和纸张边距，列表和待办只在导出副本中调整", async () => {
+    document.body.innerHTML = `<section class="preview-scroll-container">
+      <article class="preview-pane-document" style="--preview-line-height:1.85;--pane-content-px:28px;--pane-content-top:32px;--pane-content-bottom:50px;padding-bottom:300px">
+        <h1 style="font-size:32px">标题</h1><ul><li>项目</li></ul>
+      </article></section>`;
+    const preview = document.querySelector("article")!;
+    Object.defineProperty(preview, "clientWidth", { value: 650 });
+    vi.spyOn(preview, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 650, 900),
+    );
+    rasterize.mockImplementationOnce((target: HTMLElement) => {
+      const article = target.querySelector("article")!;
+      expect(
+        target.closest<HTMLElement>(".mp-export-raster-host")?.style.width,
+      ).toBe("650px");
+      expect(article.style.lineHeight).toBe("1.85");
+      expect(article.style.paddingInline).toBe("28px");
+      expect(article.style.paddingTop).toBe("32px");
+      expect(article.style.paddingBottom).toBe("50px");
+      expect(article.querySelector("h1")?.style.fontSize).toBe("32px");
+      expect(
+        Array.from(
+          article.querySelectorAll("li"),
+          (li) => li.dataset.pngMarker,
+        ),
+      ).toEqual(["9.", "10.", undefined, "•"]);
+      expect(
+        article
+          .querySelector(".cm-live-preview-task")
+          ?.getAttribute("data-checked"),
+      ).toBe("true");
+      return { toBlob: (cb: BlobCallback) => cb(new Blob(["png"])) };
+    });
+    await rasterizeExportHtmlToPngBlob(`<div class="export-document">
+      <article class="preview-pane-document markdown-body">
+        <h1>标题</h1><ol start="9"><li>甲</li><li>乙</li></ol>
+        <ul><li class="task-list-item"><input class="task-list-item-checkbox" type="checkbox" checked>完成</li><li>项目</li></ul>
+      </article></div>`);
+    expect(rasterize).toHaveBeenCalledOnce();
+    expect(preview.querySelector("[data-png-marker]")).toBeNull();
+    expect(preview.style.paddingBottom).toBe("300px");
+  });
+
   it("rejects an oversized image before allocating a canvas and cleans up", async () => {
     dimensions.height = 200_000;
     await expect(
