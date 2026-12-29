@@ -18,27 +18,22 @@
 
 ### macOS
 
-**推荐：一键安装**（自动下载、移除隔离标记并安装到「应用程序」）
+**[下载墨知 2.4.0 · Apple 芯片版 DMG](https://github.com/Yunz93/Mozi/releases/download/v2.4.0/Mozi_2.4.0_aarch64.dmg)**
+
+应用和 DMG 均已使用 Developer ID 签名并通过 Apple 公证。打开 DMG，将「墨知」拖入「应用程序」，再从「应用程序」启动。无需运行终端命令。
+
+如果你已安装原版 2.4.0，请先退出墨知，再下载并拖入新版本，选择「替换」。版本号相同，应用内不会提示更新。使用日历同步时，macOS 可能要求重新授权。
+
+<details>
+<summary>通过终端安装最新正式版（可选）</summary>
+
+先查看[安装脚本](scripts/install-macos.sh)。脚本会移除下载隔离标记，安装并启动墨知。
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Yunz93/Mozi/main/scripts/install-macos.sh | bash
 ```
 
-指定正式版本（可选，不接受 beta 等预发布标签）：
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Yunz93/Mozi/main/scripts/install-macos.sh | RELEASE_TAG=v2.3.6 bash
-```
-
-已配置 Apple 开发者证书与公证凭据的 Release 通常也可直接拖入「应用程序」打开。若系统仍提示无法验证开发者，将 `墨知.app` 放入「应用程序」后执行：
-
-```bash
-xattr -cr /Applications/墨知.app
-```
-
-若仍在「下载」中，把路径换成 `~/Downloads/墨知.app`。
-
-证书与公证配置见 [开发文档 - macOS 签名公证](docs/development/README.md#macos-签名与公证)。
+</details>
 
 ### Windows
 

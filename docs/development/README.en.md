@@ -109,6 +109,8 @@ The macOS one-line installer `scripts/install-macos.sh` downloads stable release
 
 ### macOS signing & notarization
 
+To notarize the latest existing stable release, run [Notarize Mozi for macOS](../../.github/workflows/notarize-macos.yml) on main. Supply the version without v and the reviewed SHA-256 of the original Apple silicon update archive. The workflow verifies the existing update signature, signs, notarizes and staples both the app and DMG in the main-only macos-release environment, then signs the update archive in a separate job using the existing Tauri key. It produces the Mozi-notarized artifact only. Check the original payload, signatures, Gatekeeper and cross-platform manifest before replacing the four release assets. Keep the tag, other platforms and beta channel unchanged.
+
 Apps downloaded from the browser must be **Developer ID signed and notarized** to pass Gatekeeper. Otherwise macOS shows “cannot verify developer” or “damaged” warnings.
 
 The release workflow signs and notarizes automatically when the GitHub Secrets below are configured. Without them it falls back to ad-hoc signing and users must run `xattr -cr` or use the one-line installer.

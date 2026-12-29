@@ -113,6 +113,8 @@ macOS 一键安装脚本 `scripts/install-macos.sh` 只从正式版渠道下载�
 
 ### macOS 签名与公证
 
+已发布的正式版可在 main 手动运行 [Notarize Mozi for macOS](../../.github/workflows/notarize-macos.yml)。输入不含 v 的最新正式版号和已审核的原始 Apple 芯片更新包 SHA-256。工作流验证墨知更新签名，在仅限 main 的 macos-release 环境中分别签名、公证和装订应用及 DMG，随后在独立任务中使用原有 Tauri 密钥重签更新包。它只生成 Mozi-notarized 构件。替换线上四个文件前，先核对原版内容、签名、Gatekeeper 及跨平台清单。不改变标签、其他平台或 Beta 渠道。
+
 macOS 从浏览器下载的应用必须通过 **Developer ID 签名 + Apple 公证（notarization）** 才能通过 Gatekeeper，否则会出现「无法验证开发者」或「已损坏」提示。
 
 Release 工作流会在 GitHub Secrets 齐全时自动完成签名与公证；未配置证书时回退到 ad-hoc 签名（需用户执行 `xattr -cr` 或使用一键安装脚本）。
