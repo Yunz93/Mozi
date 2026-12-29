@@ -82,7 +82,7 @@ jobs:
           trap 'rm -f "$keyfile"' EXIT
           GITHUB_ENV="$keyfile" node scripts/prepare-tauri-signing-key.mjs
           unset TAURI_SIGNING_PRIVATE_KEY_INPUT
-          if [[ -z "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" ]]; then unset TAURI_SIGNING_PRIVATE_KEY_PASSWORD; fi
+          # signer sign 与打包命令不同，无密码时需显式传入空值，避免尝试读取终端。
           TAURI_SIGNING_PRIVATE_KEY="$(sed -n '2p' "$keyfile")" node_modules/.bin/tauri signer sign "signed/Mozi_${VERSION}_aarch64.app.tar.gz" >/dev/null
       - name: 验证签名并仅更新 macOS 清单项
         run: node scripts/ci/mozi-notary.mjs update signed "$VERSION"

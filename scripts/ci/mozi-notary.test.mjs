@@ -41,3 +41,15 @@ test("仅允许主分支手动验证，工作流不能修改发布", () => {
     /contents: write|release upload|release create|self-hosted/,
   );
 });
+
+test("独立更新签名命令保留空密码，避免向托管机器请求交互输入", () => {
+  const text = readFileSync(
+    new URL("../../.github/workflows/notarize-macos.yml", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    text,
+    /TAURI_SIGNING_PRIVATE_KEY_PASSWORD: .*secrets\.TAURI_SIGNING_PRIVATE_KEY_PASSWORD/,
+  );
+  assert.doesNotMatch(text, /unset TAURI_SIGNING_PRIVATE_KEY_PASSWORD/);
+});
