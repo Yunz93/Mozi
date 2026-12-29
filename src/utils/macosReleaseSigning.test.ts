@@ -136,13 +136,15 @@ describe("macOS release signing configuration", () => {
       steps.find((step) => step.name === "Import Apple Developer certificate")
         ?.if,
     ).toBe(
-      "inputs.build_runner != 'local-once' && env.APPLE_CERTIFICATE != ''",
+      "needs.release-channel.outputs.channel == 'beta' && inputs.build_runner != 'local-once' && env.APPLE_CERTIFICATE != ''",
     );
     expect(
       steps.find(
         (step) => step.name === "Prepare Apple notarization credentials",
       )?.if,
-    ).toBe("inputs.build_runner != 'local-once'");
+    ).toBe(
+      "needs.release-channel.outputs.channel == 'beta' && inputs.build_runner != 'local-once'",
+    );
   });
 
   it("configures hardened runtime entitlements for macOS bundles", () => {

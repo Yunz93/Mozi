@@ -140,3 +140,19 @@ test("release inventory rejects path traversal assets and malformed metadata", (
     verifyReleaseAssets(f.directory, "v2.3.2;echo secret", "Yunz93/Mozi"),
   );
 });
+
+test("草稿也必须包含全部附件和正确摘要，不能当成已发布版本", () => {
+  const f = fixture("2.4.0");
+  const verify = (draft) =>
+    verifyReleaseAssets(f.directory, "v2.4.0", "Yunz93/Mozi", draft);
+  f.metadata.draft = true;
+  f.writeMetadata();
+  assert.throws(() => verify(false));
+  assert.equal(verify(true).channel, "stable");
+  f.metadata.assets[0].digest = "sha256:" + "0".repeat(64);
+  f.writeMetadata();
+  assert.throws(() => verify(true), /digest mismatch/);
+  f.metadata.assets.pop();
+  f.writeMetadata();
+  assert.throws(() => verify(true), /inventory/);
+});

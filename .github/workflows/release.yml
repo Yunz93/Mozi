@@ -11,13 +11,12 @@ on:
         required: true
         type: string
       release_channel:
-        description: "默认 beta 验证；正式补包必须选择 stable，且与标签匹配"
+        description: "手动补包仅限 beta，正式版由正式标签自动发布"
         required: true
         default: beta
         type: choice
         options:
           - beta
-          - stable
       build_runner:
         description: "构建环境；local-once 需要提前授权并注册一次性本机 runner"
         required: true
@@ -32,6 +31,7 @@ permissions:
 
 jobs:
   release-channel:
+    if: github.repository == 'Yunz93/Mozi' && !github.event.deleted
     permissions:
       contents: read
     runs-on: ubuntu-24.04
@@ -51,9 +51,16 @@ jobs:
         env:
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
           RELEASE_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.release_channel || '' }}
-        run: node scripts/release-channel.mjs
+        run: |
+          node scripts/release-channel.mjs
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$RELEASE_CHANNEL" == stable ]]; then
+            echo "::error::正式版随新标签自动签名。已发布版本需使用受保护的公证工作流验证，不能直接覆盖。"
+            exit 1
+          fi
 
   build-macos:
+    outputs:
+      archive_sha: ${{ steps.source.outputs.sha }}
     needs: [release-channel]
     environment: TAURI
     permissions:
@@ -61,8 +68,8 @@ jobs:
     runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.build_runner == 'local-once' && fromJSON('["self-hosted","macOS","ARM64","mozi-release-once"]') || fromJSON('["macos-15"]') }}
     env:
       RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
-      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-      APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT }}
+      APPLE_CERTIFICATE: ${{ needs.release-channel.outputs.channel == 'beta' && secrets.APPLE_CERTIFICATE || '' }}
+      APPLE_API_KEY_CONTENT: ${{ needs.release-channel.outputs.channel == 'beta' && secrets.APPLE_API_KEY_CONTENT || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # 固定 v5
@@ -130,7 +137,7 @@ jobs:
           fi
 
       - name: Import Apple Developer certificate
-        if: inputs.build_runner != 'local-once' && env.APPLE_CERTIFICATE != ''
+        if: needs.release-channel.outputs.channel == 'beta' && inputs.build_runner != 'local-once' && env.APPLE_CERTIFICATE != ''
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -138,7 +145,7 @@ jobs:
         run: bash scripts/import-apple-certificate.sh
 
       - name: Prepare Apple notarization credentials
-        if: inputs.build_runner != 'local-once'
+        if: needs.release-channel.outputs.channel == 'beta' && inputs.build_runner != 'local-once'
         env:
           APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
@@ -160,6 +167,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Build and upload release assets
+        if: needs.release-channel.outputs.channel == 'beta'
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # 固定 v0
         env:
           MOZI_APTABASE_APP_KEY: ${{ secrets.MOZI_APTABASE_APP_KEY || vars.MOZI_APTABASE_APP_KEY }}
@@ -173,6 +181,25 @@ jobs:
           prerelease: ${{ needs.release-channel.outputs.prerelease == 'true' }}
           assetNamePattern: Mozi_[version]_[arch][setup][ext]
           args: --bundles app,dmg
+      - name: 暂存正式版软件包
+        if: needs.release-channel.outputs.channel == 'stable'
+        id: source
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          MOZI_APTABASE_APP_KEY: ${{ secrets.MOZI_APTABASE_APP_KEY || vars.MOZI_APTABASE_APP_KEY }}
+        run: |
+          set -euo pipefail
+          APPLE_SIGNING_IDENTITY=- npm run tauri -- build --ci --bundles app
+          node scripts/ci/stable-assets.mjs mac packaged
+          echo "sha=$(shasum -a 256 packaged/*.app.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: needs.release-channel.outputs.channel == 'stable'
+        with:
+          name: stable-mac
+          path: packaged/
+          if-no-files-found: error
+          overwrite: true
 
   build-windows:
     needs: [release-channel]
@@ -251,6 +278,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Build and upload release assets
+        if: needs.release-channel.outputs.channel == 'beta'
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # 固定 v0
         env:
           MOZI_APTABASE_APP_KEY: ${{ secrets.MOZI_APTABASE_APP_KEY || vars.MOZI_APTABASE_APP_KEY }}
@@ -263,6 +291,23 @@ jobs:
           prerelease: ${{ needs.release-channel.outputs.prerelease == 'true' }}
           assetNamePattern: Mozi_[version]_[arch][setup][ext]
           args: --bundles nsis
+      - name: 暂存正式版软件包
+        if: needs.release-channel.outputs.channel == 'stable'
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          MOZI_APTABASE_APP_KEY: ${{ secrets.MOZI_APTABASE_APP_KEY || vars.MOZI_APTABASE_APP_KEY }}
+        run: |
+          set -euo pipefail
+          npm run tauri -- build --ci --bundles nsis
+          node scripts/ci/stable-assets.mjs windows packaged
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: needs.release-channel.outputs.channel == 'stable'
+        with:
+          name: stable-windows
+          path: packaged/
+          if-no-files-found: error
+          overwrite: true
 
   build-linux:
     environment: TAURI
@@ -334,6 +379,7 @@ jobs:
         run: node scripts/check-linux-package.mjs
 
       - name: Upload validated Linux package to the existing release
+        if: needs.release-channel.outputs.channel == 'beta'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -348,11 +394,52 @@ jobs:
           gh release download "$RELEASE_TAG" --pattern latest.json --dir "$manifest_dir" --repo "$GITHUB_REPOSITORY"
           node scripts/prepare-linux-updater.mjs "$manifest_dir/latest.json" "$asset"
           gh release upload "$RELEASE_TAG" "$manifest_dir/latest.json" --clobber --repo "$GITHUB_REPOSITORY"
+      - name: 暂存正式版软件包
+        if: needs.release-channel.outputs.channel == 'stable'
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          MOZI_APTABASE_APP_KEY: ${{ secrets.MOZI_APTABASE_APP_KEY || vars.MOZI_APTABASE_APP_KEY }}
+        run: |
+          set -euo pipefail
+          node scripts/ci/stable-assets.mjs linux packaged
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: needs.release-channel.outputs.channel == 'stable'
+        with:
+          name: stable-linux
+          path: packaged/
+          if-no-files-found: error
+          overwrite: true
+
+  apple:
+    needs: [release-channel, build-macos]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+    timeout-minutes: 150
+    outputs:
+      run: ${{ steps.sign.outputs.run }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - id: sign
+        if: needs.release-channel.outputs.channel == 'stable'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE_SHA: ${{ needs.build-macos.outputs.archive_sha }}
+        run: bash scripts/ci/request-notarization.sh
 
   verify-published-assets:
     if: github.event_name != 'workflow_dispatch'
-    needs: [release-channel, build-macos, build-windows, build-linux]
+    needs: [release-channel, build-macos, build-windows, build-linux, apple]
+    outputs:
+      channel: ${{ needs.release-channel.outputs.channel }}
     permissions:
+      actions: read
       contents: read
     runs-on: ubuntu-24.04
     env:
@@ -376,7 +463,31 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
       - run: npm ci
       - run: npm run build
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        if: needs.release-channel.outputs.channel == 'stable'
+        with:
+          name: Mozi-notarized
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.apple.outputs.run }}
+          path: assembled/
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        if: needs.release-channel.outputs.channel == 'stable'
+        with:
+          name: stable-windows
+          path: assembled/
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        if: needs.release-channel.outputs.channel == 'stable'
+        with:
+          name: stable-linux
+          path: assembled/
+      - name: 仅从已签名产物生成正式版更新清单
+        if: needs.release-channel.outputs.channel == 'stable'
+        run: |
+          test -s "assembled/Mozi_${RELEASE_TAG#v}_aarch64.dmg"
+          node scripts/ci/stable-assets.mjs final assembled
+          echo "RELEASE_VERIFICATION_DIR=$PWD/assembled" >> "$GITHUB_ENV"
       - name: Download published assets and verify metadata and SHA-256
+        if: needs.release-channel.outputs.channel == 'beta'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -390,8 +501,15 @@ jobs:
           for package in "$RELEASE_VERIFICATION_DIR"/*.app.tar.gz "$RELEASE_VERIFICATION_DIR"/*.exe "$RELEASE_VERIFICATION_DIR"/*.deb; do
             cargo run --locked --release --manifest-path src-tauri/Cargo.toml --example verify-updater -- "$package" "$package.sig"
           done
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: needs.release-channel.outputs.channel == 'stable'
+        with:
+          name: verified-stable
+          path: assembled/
+          if-no-files-found: error
+          overwrite: true
       - name: Upload asset verification evidence
-        if: always()
+        if: always() && needs.release-channel.outputs.channel == 'beta'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # 固定 v4
         with:
           name: published-asset-verification
@@ -410,6 +528,16 @@ jobs:
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # 固定 v5
         with:
           node-version: "22"
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        if: needs.verify-published-assets.outputs.channel == 'stable'
+        with:
+          name: verified-stable
+          path: verified/
+      - name: 校验草稿内全部八个文件后发布正式版
+        if: needs.verify-published-assets.outputs.channel == 'stable'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/publish-stable.sh verified
       - name: Publish verified release index
         env:
           GH_TOKEN: ${{ github.token }}

@@ -103,31 +103,15 @@ git push origin v2.3.6
 
 CI automatically syncs the version in `package.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml` to the tag, then runs the Tauri build and uploads to GitHub Releases.
 
-Manual macOS asset recovery requires an existing `release_tag`. The `release_channel` input defaults to beta; select stable explicitly for a stable tag. A channel/tag mismatch stops the workflow before building. Recovery preserves the tag and channel and does not build the other platforms.
+Manual macOS recovery in Release is limited to existing beta tags. For a failed stable build, retry the failed jobs on the original tag. Do not move the tag or publish individual packages.
 
 The macOS one-line installer `scripts/install-macos.sh` downloads stable releases only, clears quarantine, and copies the app into `/Applications`. It defaults to `releases/latest`; `RELEASE_TAG` accepts only stable tags. In-app updates on all platforms default to `releases/latest/download/latest.json`. **Receive beta updates** is off by default. Enabling it selects the highest newer semantic version among published stable and beta releases and uses that tag's signed artifacts. Turning it off checks stable releases only and does not downgrade an installed beta. Beta installers can also be downloaded manually from their prerelease pages; their manifests must stay under their own tags.
 
 ### macOS signing & notarization
 
-Apps downloaded from the browser must be **Developer ID signed and notarized** to pass Gatekeeper. Otherwise macOS shows “cannot verify developer” or “damaged” warnings.
+Push an approved stable tag `vX.Y.Z` from a commit containing the current [Release workflow](../../.github/workflows/release.yml). The build stages all three platforms privately. It automatically asks [Notarize Mozi for macOS](../../.github/workflows/notarize-macos.yml) on `main` to validate the source run, tag, digest and updater signature. Only the `macos-release` environment on `main` can use the Apple credentials.
 
-The release workflow signs and notarizes automatically when the GitHub Secrets below are configured. Without them it falls back to ad-hoc signing and users must run `xattr -cr` or use the one-line installer.
-
-Configure these in **Settings → Secrets and variables → Actions**:
-
-| Secret                       | Purpose                                                |
-| ---------------------------- | ------------------------------------------------------ |
-| `APPLE_CERTIFICATE`          | Base64-encoded Developer ID Application `.p12` export  |
-| `APPLE_CERTIFICATE_PASSWORD` | Password used when exporting the `.p12`                |
-| `KEYCHAIN_PASSWORD`          | Temporary CI keychain password                         |
-| `APPLE_ID`                   | Apple ID email (use with password auth below)          |
-| `APPLE_PASSWORD`             | App-specific password                                  |
-| `APPLE_TEAM_ID`              | Apple Developer Team ID                                |
-| `APPLE_API_KEY`              | App Store Connect API Key ID (recommended alternative) |
-| `APPLE_API_ISSUER`           | App Store Connect Issuer ID                            |
-| `APPLE_API_KEY_CONTENT`      | Full `.p8` private key text                            |
-
-See the [Tauri macOS signing guide](https://v2.tauri.app/distribute/sign/macos/) for certificate export and notarization details.
+The workflow signs, notarizes and staples the app and DMG, checks Gatekeeper and signs the new archive with the existing Tauri key. It verifies the three update packages and all eight draft assets before publishing. A failed check keeps the previous stable version live. No separate signing action is needed. The manual notarization option only produces artifacts for inspecting the latest existing release.
 
 ## Release Smoke Test
 

@@ -1,0 +1,112 @@
+name: Notarize Mozi for macOS
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 正式版版本号（不含 v）
+        type: string
+        required: true
+      source_run:
+        description: 正式发布流程自动传入，复核已发布版本时留空
+        type: string
+        required: false
+      archive_sha256:
+        description: 核验过的原始 macOS 更新包 SHA-256
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mozi-notarize-macos
+  cancel-in-progress: false
+env:
+  VERSION: ${{ inputs.version }}
+jobs:
+  notarize:
+    if: github.repository == 'Yunz93/Mozi' && github.ref == 'refs/heads/main'
+    runs-on: macos-26-intel
+    environment: macos-release
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: 验证正式版来源、原始摘要和更新签名
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.source_run }}
+          EXPECTED: ${{ inputs.archive_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$EXPECTED" =~ ^[0-9a-f]{64}$ ]] || exit 1
+          archive="Mozi_${VERSION}_aarch64.app.tar.gz"
+          api="repos/$GITHUB_REPOSITORY"
+          if [[ -n "$SOURCE_RUN" ]]; then
+            [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]] || exit 1
+            commit=$(gh api "$api/commits/refs/tags/v$VERSION" --jq .sha)
+            gh api "$api/actions/runs/$SOURCE_RUN" | jq -e --arg sha "$commit" --arg tag "v$VERSION" '
+              .event == "push" and .path == ".github/workflows/release.yml" and
+              .head_repository.full_name == "Yunz93/Mozi" and .head_sha == $sha and .head_branch == $tag' >/dev/null
+            gh run download "$SOURCE_RUN" -R "$GITHUB_REPOSITORY" -n stable-mac -D source
+          else
+            [[ $(gh api "$api/releases/latest" --jq .tag_name) == "v$VERSION" ]] || exit 1
+            gh release download "v$VERSION" -p "$archive" -p "$archive.sig" -p latest.json -D source
+          fi
+          printf '%s  %s\n' "$EXPECTED" "source/$archive" | shasum -a 256 -c -
+          if [[ -n "$SOURCE_RUN" ]]; then
+            RELEASE_TAG="v$VERSION" node scripts/ci/stable-assets.mjs source source
+          fi
+          node scripts/ci/mozi-notary.mjs check source "$VERSION"
+      - name: 签名并分别公证应用与磁盘映像
+        env:
+          TRUSTED_RUNNER: ${{ runner.environment }}
+          P12: ${{ secrets.MOZI_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.MOZI_P12_PASSWORD }}
+          P8: ${{ secrets.MOZI_ASC_KEY_BASE64 }}
+          KEY_ID: ${{ secrets.MOZI_ASC_KEY_ID }}
+          ISSUER: ${{ secrets.MOZI_ASC_ISSUER_ID }}
+        run: bash scripts/ci/notarize-mozi.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: mozi-apple
+          path: signed/
+          if-no-files-found: error
+          retention-days: 1
+  updater:
+    needs: notarize
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: mozi-apple
+          path: signed
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: 仅在当前步骤使用原有更新密钥
+        env:
+          TAURI_SIGNING_PRIVATE_KEY_INPUT: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keyfile=$(mktemp)
+          trap 'rm -f "$keyfile"' EXIT
+          GITHUB_ENV="$keyfile" node scripts/prepare-tauri-signing-key.mjs
+          unset TAURI_SIGNING_PRIVATE_KEY_INPUT
+          # signer sign 与打包命令不同，无密码时需显式传入空值，避免尝试读取终端。
+          TAURI_SIGNING_PRIVATE_KEY="$(sed -n '2p' "$keyfile")" node_modules/.bin/tauri signer sign "signed/Mozi_${VERSION}_aarch64.app.tar.gz" >/dev/null
+      - name: 验证签名并仅更新 macOS 清单项
+        run: node scripts/ci/mozi-notary.mjs update signed "$VERSION"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Mozi-notarized
+          path: signed/
+          if-no-files-found: error
