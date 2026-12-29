@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from "react";
-import { Copy, Download, Settings2 } from "lucide-react";
+import { Check, Copy, Download, Settings2 } from "lucide-react";
 import { Dialog } from "../ui/Dialog";
 import { useI18n } from "../../hooks/useI18n";
 import { useAppStore, selectContent } from "../../store/appStore";
@@ -8,14 +8,17 @@ import {
   deliveryDraft,
   readDelivery,
   saveDelivery,
-  palettes,
   type Delivery,
-  type Palette,
 } from "../../services/delivery";
 import {
   prepareWechatDraftPublish,
   extractWechatDraftDefaults,
 } from "../../utils/wechatPublish";
+import {
+  getDeliveryTemplate,
+  templateIds,
+  type Palette,
+} from "../../services/deliveryTemplates";
 import { prepareExportImages } from "../../utils/export/images";
 import { saveExportFile } from "../../utils/export/core";
 
@@ -84,7 +87,12 @@ function DeliveryCenter({
     () => deliveryDraft(path, account) ?? deliveryDraft(path, ""),
   );
   const [title, setTitle] = useState(first?.title ?? original.title);
-  const [palette, setPalette] = useState<Palette>(first?.palette ?? "ink");
+  const [palette, setPalette] = useState<Palette>(
+    first?.palette && templateIds.includes(first.palette)
+      ? first.palette
+      : "ink",
+  );
+  const template = getDeliveryTemplate(palette);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
   const [saveFailed, setSaveFailed] = useState(false);
@@ -225,17 +233,32 @@ function DeliveryCenter({
           </label>
           <div>
             <div className="mb-2">{t("delivery_theme")}</div>
-            <div className="delivery-row">
-              {(Object.keys(palettes) as Palette[]).map((id) => (
-                <button
-                  key={id}
-                  aria-pressed={palette === id}
-                  onClick={() => updateLayout(title, id)}
-                >
-                  <i style={{ background: palettes[id] }} />
-                  {t(`delivery_${id}`)}
-                </button>
-              ))}
+            <div
+              className="delivery-templates"
+              role="group"
+              aria-label={t("delivery_theme")}
+            >
+              {templateIds.map((id) => {
+                const { section, accent } = getDeliveryTemplate(id);
+                return (
+                  <button
+                    type="button"
+                    key={id}
+                    aria-pressed={palette === id}
+                    onClick={() => updateLayout(title, id)}
+                  >
+                    <span aria-hidden="true" className="delivery-swatch">
+                      <span style={{ color: accent, ...section }}>
+                        <span />
+                      </span>
+                    </span>
+                    {t(`delivery_${id}`)}
+                    {palette === id && (
+                      <Check aria-hidden="true" size={14} strokeWidth={2.5} />
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
           {error && <p role="alert">{t("delivery_failed")}</p>}
@@ -330,11 +353,12 @@ function DeliveryCenter({
           >
             <h1
               style={{
-                color: palettes[palette],
+                color: template.accent,
                 fontSize: "26px",
                 lineHeight: 1.4,
                 margin: "0 0 20px",
                 fontWeight: 650,
+                ...template.title,
               }}
             >
               {title}

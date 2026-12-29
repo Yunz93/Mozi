@@ -70,6 +70,16 @@
       "id": "q13",
       "query": "命令面板 插入表格",
       "expectAnyPath": ["00-快速上手.md"]
+    },
+    {
+      "id": "q14",
+      "query": "发布模板 书简 晴空 简报",
+      "expectAnyPath": ["03-功能导览.md"]
+    },
+    {
+      "id": "q15",
+      "query": "一条街 早晨 花店 雏菊",
+      "expectAnyPath": ["04-发布排版示例.md"]
     }
   ]
 }

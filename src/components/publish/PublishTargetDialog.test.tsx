@@ -6,10 +6,12 @@ import {
   render,
   screen,
   within,
+  waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { defaultSettings, useAppStore } from "../../store/appStore";
 import { deliveryDraft, saveDelivery } from "../../services/delivery";
+import * as exportCore from "../../utils/export/core";
 import { PublishTargetDialog } from "./PublishTargetDialog";
 
 const path = "/notes/post.md";
@@ -119,4 +121,49 @@ it("本机存储失败时显示提示，下一次编辑保存成功后清除", (
   });
   expect(screen.queryByRole("alert")).toBeNull();
   expect(deliveryDraft(path, "")?.title).toBe("第二稿");
+});
+
+it("快速切换发布模板后保留最后的排版，重开时恢复且不改写笔记", async () => {
+  const content = "# 原始标题\n\n## 正文\n\n> 引文";
+  useAppStore.setState({ fileContents: { [path]: content } });
+  const view = openDialog();
+  const group = within(screen.getByRole("group", { name: "发布模板" }));
+  expect(group.getAllByRole("button")).toHaveLength(6);
+  for (const name of ["晴空", "简报", "书简"]) {
+    fireEvent.click(group.getByRole("button", { name }));
+  }
+  expect(deliveryDraft(path, "")?.palette).toBe("letter");
+  const checkPreview = async () =>
+    waitFor(() => {
+      const preview = screen.getByRole("article");
+      expect(preview.getAttribute("aria-busy")).toBe("false");
+      expect(preview.querySelector("h1")?.style.textAlign).toBe("center");
+      expect(preview.querySelector("h2")?.style.textAlign).toBe("center");
+    });
+  await checkPreview();
+  view.unmount();
+  openDialog();
+  expect(
+    screen.getByRole("button", { name: "书简" }).getAttribute("aria-pressed"),
+  ).toBe("true");
+  await checkPreview();
+  expect(useAppStore.getState().fileContents[path]).toBe(content);
+});
+
+it("导出 HTML 使用当前模板的标题和正文，保留与预览相同的内联样式", async () => {
+  const save = vi
+    .spyOn(exportCore, "saveExportFile")
+    .mockResolvedValue("post.html");
+  useAppStore.setState({
+    fileContents: { [path]: "# 原始标题\n\n## 小节\n\n> 引用" },
+  });
+  openDialog();
+  fireEvent.click(screen.getByRole("button", { name: "晴空" }));
+  const article = screen.getByRole("article");
+  await waitFor(() => expect(article.getAttribute("aria-busy")).toBe("false"));
+  expect(article.querySelector("h2")?.style.borderRadius).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "导出 HTML" }));
+  await waitFor(() => expect(save).toHaveBeenCalledOnce());
+  const exported = save.mock.calls[0][0].content;
+  expect(exported).toContain(`<article>${article.innerHTML}</article>`);
 });

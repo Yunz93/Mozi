@@ -1,4 +1,7 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { templateIds } from "../services/deliveryTemplates";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./previewImageCache", async (importOriginal) => {
@@ -159,6 +162,54 @@ describe("stripLeadingWechatTitleHeading", () => {
 });
 
 describe("prepareWechatDraftPublish", () => {
+  it("示例文章的六款模板有不同的章节样式，预览和公众号正文保持一致", async () => {
+    const currentFilePath = resolve(
+      import.meta.dirname,
+      "../../src-tauri/resources/sample-notes/04-发布排版示例.md",
+    );
+    const markdownContent = readFileSync(currentFilePath, "utf8");
+    const headings = new Set<string>();
+    const quotes = new Set<string>();
+    const dividers = new Set<string>();
+    const headers = new Set<string>();
+    for (const palette of templateIds) {
+      const prepared = await prepareWechatDraftPublish({
+        files: [],
+        currentFilePath,
+        markdownContent,
+        palette,
+        settings: {
+          previewFontFamily: "Arial",
+          codeFontFamily: "Menlo",
+          fontSize: 16,
+          markdownStylePreset: "nord",
+        },
+      });
+      expect(prepared.contentHtml).toBe(prepared.previewHtml);
+      expect(prepared.unresolvedImages).toEqual([]);
+      const article = document.createElement("article");
+      article.innerHTML = prepared.previewHtml;
+      expect(article.querySelector("h1")).toBeNull();
+      expect(article.querySelector("h2")?.textContent).toContain(
+        "六点的第一声响",
+      );
+      for (const [selector, styles] of [
+        ["h2", headings],
+        ["blockquote", quotes],
+        ["hr", dividers],
+        ["th", headers],
+      ] as const) {
+        const style = article.querySelector(selector)?.getAttribute("style");
+        expect(style).toBeTruthy();
+        styles.add(style!);
+      }
+    }
+    expect(headings.size).toBe(6);
+    expect(quotes.size).toBe(6);
+    expect(dividers.size).toBe(4);
+    expect(headers.size).toBe(4);
+  });
+
   const prepareLinks = (markdownContent: string) =>
     prepareWechatDraftPublish({
       files: [],

@@ -1,12 +1,7 @@
 import { escapeHtml } from "../utils/export/core";
 import type { WechatDraftPublishInput } from "../utils/wechatPublish";
+import type { Palette } from "./deliveryTemplates";
 
-export const palettes = {
-  ink: "#a65f43",
-  bamboo: "#187362",
-  night: "#354f75",
-} as const;
-export type Palette = keyof typeof palettes;
 export interface Delivery {
   path: string;
   title: string;

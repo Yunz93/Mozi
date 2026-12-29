@@ -12,8 +12,13 @@ const fixture = join(root, "docs/fixtures/retrieval-eval/vault");
 const notes = readdirSync(samples).filter((name) => name.endsWith(".md"));
 
 describe("bundled sample notes", () => {
-  it("keeps the retrieval fixture identical to the four shipped notes", () => {
-    expect(notes).toHaveLength(4);
+  it("keeps the retrieval fixture identical to the shipped notes", () => {
+    expect(
+      readdirSync(fixture)
+        .filter((name) => name.endsWith(".md"))
+        .sort(),
+    ).toEqual([...notes].sort());
+    expect(notes).toContain("04-发布排版示例.md");
     expect(notes).toContain("03-功能导览.md");
     for (const name of notes) {
       expect(readFileSync(join(fixture, name), "utf8")).toBe(
@@ -31,12 +36,12 @@ describe("bundled sample notes", () => {
       "text/html",
     );
     const rows = [...doc.querySelectorAll("table:first-of-type tbody tr")];
-    expect(rows).toHaveLength(8);
+    expect(rows).toHaveLength(9);
     for (const row of rows) expect(row.querySelectorAll("td")).toHaveLength(2);
     const links = [
       ...doc.querySelectorAll("table:first-of-type [data-wikilink]"),
     ];
-    expect(links).toHaveLength(7);
+    expect(links).toHaveLength(8);
     expect(links.map((link) => link.textContent)).toContain(
       "Markdown 排版练习",
     );

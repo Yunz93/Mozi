@@ -1,5 +1,8 @@
 import { parseHeadings } from "./outline";
-import { palettes, type Palette } from "../services/delivery";
+import {
+  applyDeliveryTemplate,
+  type Palette,
+} from "../services/deliveryTemplates";
 import {
   createAttachmentResolverContext,
   resolveAttachmentTarget,
@@ -680,28 +683,7 @@ export async function prepareWechatDraftPublish(
   applyWechatPreviewStyles(host, settings);
   let localLinkCount = 0;
   if (options.palette) {
-    const accent = palettes[options.palette];
-    for (const el of host.querySelectorAll<HTMLElement>(
-      "h1,h2,h3,h4,h5,h6,blockquote,a",
-    )) {
-      if (el.tagName === "BLOCKQUOTE") {
-        el.style.borderLeftColor = accent;
-        el.style.backgroundColor = accent + "0e";
-      } else el.style.color = accent;
-      if (el.tagName === "H2") {
-        el.style.borderBottom =
-          options.palette === "night" ? "none" : "1px solid " + accent + "50";
-        if (options.palette === "bamboo") {
-          el.style.borderLeft = "4px solid " + accent;
-          el.style.paddingLeft = ".6em";
-        }
-        if (options.palette === "night") {
-          el.style.backgroundColor = accent;
-          el.style.color = "white";
-          el.style.padding = ".35em .65em";
-        }
-      }
-    }
+    applyDeliveryTemplate(host, options.palette);
     for (const a of host.querySelectorAll<HTMLAnchorElement>("a"))
       if (!isWechatPublishableHref(a.getAttribute("href") ?? "")) {
         localLinkCount++;
