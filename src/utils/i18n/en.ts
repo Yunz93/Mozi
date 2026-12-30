@@ -1763,12 +1763,18 @@ export default {
   simpleBlogDialog_localImagesToRepo:
     "Local images will be uploaded to the blog repository with the article",
   aiError_missingApiKey: "Please configure a {provider} API key first.",
+  aiError_invalidBaseUrl:
+    "Invalid {provider} base URL. Use HTTPS or loopback HTTP. Remove credentials, query parameters and fragments.",
+  aiError_invalidModelList:
+    "Expected JSON from {provider} /models with a data array and a string id for each model. Check the base URL and gateway configuration.",
   aiError_invalidModel:
     "The current provider is {provider}, but the model name does not look like a {provider} model. Please pick one from the list.",
   aiError_modelListFailed: "Failed to load {provider} models ({status}).",
   aiError_requestTimeout: "The request timed out. Please try again.",
   aiError_invalidJson: "{provider} returned invalid JSON.",
   aiError_emptyResponse: "{provider} returned an empty response.",
+  aiError_connectFailed:
+    "Could not connect to {provider}. Check the host, port, network or VPN access, and HTTPS certificate trust.",
   aiError_networkFailed:
     "{provider} request failed. Check the API URL and network connection. Remote endpoints require HTTPS; local endpoints may use HTTP.",
   aiError_httpFailed: "{provider} request failed ({status}).",

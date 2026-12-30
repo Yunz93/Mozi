@@ -1,7 +1,9 @@
 import { requestCompatibleApi } from "./ai/compatibleHttp";
 import type { AIProvider, AppSettings } from "../types";
 import {
+  acceptsOpenAIModel,
   COMPATIBLE_PROVIDERS,
+  resolveOpenAIBaseUrl,
   isCompatibleProvider,
   resolveCompatibleSettings,
 } from "./ai/compatibleProviders";
@@ -42,10 +44,6 @@ function dedupeAndSortModels(models: ModelOption[]): ModelOption[] {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-function looksLikeUsefulOpenAIModel(modelId: string): boolean {
-  return /^(gpt-|o[1-9]\b|o[1-9]-|codex\b|computer-use\b)/i.test(modelId);
-}
-
 function looksLikeUsefulDeepSeekModel(modelId: string): boolean {
   return /^deepseek(?:-|$)/i.test(modelId);
 }
@@ -62,31 +60,32 @@ async function fetchOpenAIModels(
     throw new AiServiceError("MISSING_API_KEY", { provider: "openai" });
   }
 
-  const baseUrl = (
-    settings.codexApiBaseUrl?.trim() || "https://api.openai.com/v1"
-  ).replace(/\/+$/, "");
-  const response = await fetchWithTimeout(`${baseUrl}/models`, {
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-    },
-  });
-
-  const payload = (await response.json()) as OpenAIModelListResponse & {
-    error?: { message?: string };
-  };
-
+  const baseUrl = resolveOpenAIBaseUrl(settings);
+  const response = await requestCompatibleApi(
+    "openai",
+    baseUrl,
+    apiKey,
+    "models",
+  );
   if (!response.ok) {
     throw new AiServiceError("MODEL_LIST_FAILED", {
       provider: "openai",
       status: response.status,
-      message: payload.error?.message,
     });
   }
 
+  const payload = response.payload as OpenAIModelListResponse | null;
+  if (
+    !Array.isArray(payload?.data) ||
+    payload.data.some((item) => typeof item?.id !== "string")
+  ) {
+    throw new AiServiceError("INVALID_MODEL_LIST", { provider: "openai" });
+  }
+
   return dedupeAndSortModels(
-    (payload.data || [])
+    payload.data
       .map((model) => model.id?.trim() || "")
-      .filter(looksLikeUsefulOpenAIModel)
+      .filter((id) => acceptsOpenAIModel(baseUrl, id))
       .map((id) => ({ id, label: id })),
   );
 }

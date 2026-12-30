@@ -1,4 +1,19 @@
 import type { AIProvider, AppSettings } from "../../types";
+import { normalizeBaseUrl } from "./http";
+
+export const OPENAI_BASE_URL = "https://api.openai.com/v1";
+
+export function resolveOpenAIBaseUrl(settings: AppSettings): string {
+  return normalizeBaseUrl(settings.codexApiBaseUrl, OPENAI_BASE_URL);
+}
+
+// 内部网关可自定义部署名，只有官方接口按模型前缀筛选。
+export function acceptsOpenAIModel(baseUrl: string, model: string): boolean {
+  return (
+    baseUrl !== OPENAI_BASE_URL ||
+    /^(gpt-|o[1-9]\b|o[1-9]-|codex\b|computer-use\b)/i.test(model.trim())
+  );
+}
 
 // 官方标准 API；套餐专用地址可在设置中覆盖，密钥按供应商独立保存。
 export const COMPATIBLE_PROVIDERS = {

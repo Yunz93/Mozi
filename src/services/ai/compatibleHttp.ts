@@ -2,16 +2,20 @@ import { invoke } from "@tauri-apps/api/core";
 import { isTauriEnvironment } from "../../types/filesystem";
 import { AiServiceError } from "./errors";
 import { fetchWithTimeout, FetchTimeoutError } from "./http";
-import type { CompatibleProvider } from "./compatibleProviders";
+import {
+  OPENAI_BASE_URL,
+  type CompatibleProvider,
+} from "./compatibleProviders";
 
 export async function requestCompatibleApi(
-  provider: CompatibleProvider,
+  provider: CompatibleProvider | "openai",
   baseUrl: string,
   apiKey: string,
-  operation: "chatCompletions" | "models",
+  operation: "chatCompletions" | "models" | "responses",
   body?: Record<string, unknown>,
 ): Promise<{ ok: boolean; status: number; payload: unknown }> {
-  if (isTauriEnvironment()) {
+  const officialOpenAI = provider === "openai" && baseUrl === OPENAI_BASE_URL;
+  if (isTauriEnvironment() && !officialOpenAI) {
     try {
       const response = await invoke<{ status: number; payload: unknown }>(
         "ai_provider_request",
@@ -24,21 +28,28 @@ export async function requestCompatibleApi(
     } catch (error) {
       if (String(error).includes("AI_REQUEST_TIMEOUT"))
         throw new FetchTimeoutError();
+      if (error === "AI_CONNECT_FAILED")
+        throw new AiServiceError("CONNECT_FAILED", { provider });
+      if (error === "AI_INVALID_URL")
+        throw new AiServiceError("INVALID_BASE_URL", { provider });
       throw new AiServiceError("NETWORK_FAILED", { provider });
     }
   }
   const response = await fetchWithTimeout(
-    `${baseUrl}/${operation === "models" ? "models" : "chat/completions"}`,
+    `${baseUrl}/${operation === "chatCompletions" ? "chat/completions" : operation}`,
     {
       method: operation === "models" ? "GET" : "POST",
       headers: {
-        "Content-Type": "application/json",
+        ...(body ? { "Content-Type": "application/json" } : {}),
         Authorization: `Bearer ${apiKey}`,
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     },
-    operation === "models" ? 60000 : 180000,
-  );
+    operation === "chatCompletions" ? 180000 : 60000,
+  ).catch((error) => {
+    if (error instanceof FetchTimeoutError) throw error;
+    throw new AiServiceError("NETWORK_FAILED", { provider });
+  });
   return {
     ok: response.ok,
     status: response.status,

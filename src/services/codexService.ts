@@ -3,12 +3,12 @@ import type {
   AIWikiGenerationResult,
   AppSettings,
 } from "../types";
+import { parseProviderJson } from "./ai/http";
+import { requestCompatibleApi } from "./ai/compatibleHttp";
 import {
-  buildProviderHttpErrorMessage,
-  fetchWithTimeout,
-  normalizeBaseUrl,
-  parseProviderJson,
-} from "./ai/http";
+  OPENAI_BASE_URL,
+  resolveOpenAIBaseUrl,
+} from "./ai/compatibleProviders";
 import {
   buildAnalyzeMarkdownPrompt,
   resolveProviderSystemPrompt,
@@ -66,18 +66,14 @@ export async function generateCodexJson<T>(
     throw new AiServiceError("MISSING_API_KEY", { provider: "openai" });
   }
 
-  const baseUrl = normalizeBaseUrl(
-    settings.codexApiBaseUrl,
-    "https://api.openai.com/v1",
-  );
+  const baseUrl = resolveOpenAIBaseUrl(settings);
   const model = settings.codexModel?.trim() || "gpt-5.2-codex";
-  const response = await fetchWithTimeout(`${baseUrl}/responses`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
+  const response = await requestCompatibleApi(
+    "openai",
+    baseUrl,
+    apiKey,
+    "responses",
+    {
       model,
       instructions: systemPrompt ?? resolveProviderSystemPrompt(settings),
       input: `${prompt}\n\nReturn JSON only.`,
@@ -89,22 +85,20 @@ export async function generateCodexJson<T>(
         },
       },
       store: false,
-    }),
-  });
+    },
+  );
 
-  const payload = (await response.json()) as CodexResponsePayload;
+  const payload = response.payload as CodexResponsePayload | null;
   if (!response.ok) {
-    console.error("OpenAI responses request failed:", {
+    if (baseUrl === OPENAI_BASE_URL && payload?.error?.message)
+      throw new Error(payload.error.message);
+    throw new AiServiceError("HTTP_FAILED", {
+      provider: "openai",
       status: response.status,
-      error: payload.error ?? null,
-      model,
-      baseUrl,
     });
-    throw new Error(
-      payload.error?.message ||
-        buildProviderHttpErrorMessage("OpenAI", response.status),
-    );
   }
+  if (!payload)
+    throw new AiServiceError("INVALID_JSON", { provider: "openai" });
 
   return parseProviderJson<T>(extractOutputText(payload), "Codex");
 }

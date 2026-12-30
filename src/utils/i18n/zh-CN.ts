@@ -1599,12 +1599,18 @@ export default {
     "上次打开的知识库「{path}」暂不可用，可能是磁盘未挂载或文件夹已移动",
   simpleBlogDialog_localImagesToRepo: "本地图片将随文章上传到博客仓库",
   aiError_missingApiKey: "请先配置 {provider} API 密钥。",
+  aiError_invalidBaseUrl:
+    "{provider} 接口地址无效。请使用 HTTPS，本机回环地址可使用 HTTP。地址中不能包含凭据、查询参数或片段。",
+  aiError_invalidModelList:
+    "{provider} 的 /models 接口应返回包含 data 数组的 JSON，每项需有字符串 id。请检查基础地址和网关配置。",
   aiError_invalidModel:
     "当前选择的是 {provider}，但模型名看起来不匹配。请从列表重新选择。",
   aiError_modelListFailed: "加载 {provider} 模型列表失败（{status}）。",
   aiError_requestTimeout: "请求超时，请稍后重试。",
   aiError_invalidJson: "{provider} 返回了无效的 JSON。",
   aiError_emptyResponse: "{provider} 返回了空响应。",
+  aiError_connectFailed:
+    "无法连接到 {provider} 接口。请检查域名、端口、内网或 VPN 连接，以及 HTTPS 证书是否受信任。",
   aiError_networkFailed:
     "{provider} 网络请求失败，请检查接口地址和网络连接。远程接口须使用 HTTPS，本机接口可使用 HTTP。",
   aiError_httpFailed: "{provider} 请求失败（{status}）。",

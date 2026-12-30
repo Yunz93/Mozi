@@ -27,7 +27,11 @@ import { AiServiceError } from "./ai/errors";
 export { buildWikiPrompt };
 
 import { generateCompatibleJson } from "./compatibleChatService";
-import { isCompatibleProvider } from "./ai/compatibleProviders";
+import {
+  acceptsOpenAIModel,
+  isCompatibleProvider,
+  resolveOpenAIBaseUrl,
+} from "./ai/compatibleProviders";
 import { buildAnalyzeMarkdownPrompt } from "./ai/prompts";
 
 function resolveProviderId(settings: AppSettings): AIProviderId {
@@ -39,12 +43,6 @@ function resolveProviderId(settings: AppSettings): AIProviderId {
 
 function looksLikeGeminiModel(modelName: string): boolean {
   return /^gemini(?:-|$)/i.test(modelName.trim());
-}
-
-function looksLikeCodexModel(modelName: string): boolean {
-  return /^(gpt-|o[1-9]\b|o[1-9]-|codex\b|computer-use\b)/i.test(
-    modelName.trim(),
-  );
 }
 
 function looksLikeDeepSeekModel(modelName: string): boolean {
@@ -157,7 +155,7 @@ const PROVIDERS: Record<AIProviderId, AIProvider> = {
       }
       if (
         settings.codexModel?.trim() &&
-        !looksLikeCodexModel(settings.codexModel)
+        !acceptsOpenAIModel(resolveOpenAIBaseUrl(settings), settings.codexModel)
       ) {
         throw new AiServiceError("INVALID_MODEL", { provider: "openai" });
       }

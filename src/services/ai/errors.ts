@@ -3,12 +3,15 @@ import { t, type TranslationKey } from "../../utils/i18n";
 
 export type AiServiceErrorCode =
   | "MISSING_API_KEY"
+  | "INVALID_BASE_URL"
+  | "INVALID_MODEL_LIST"
   | "INVALID_MODEL"
   | "MODEL_LIST_FAILED"
   | "REQUEST_TIMEOUT"
   | "INVALID_JSON"
   | "EMPTY_RESPONSE"
   | "HTTP_FAILED"
+  | "CONNECT_FAILED"
   | "NETWORK_FAILED";
 
 export type AiServiceProvider = AIProvider | "openai";
@@ -49,12 +52,15 @@ function providerLabel(provider?: AiServiceProvider): string {
 
 const CODE_KEYS: Record<AiServiceErrorCode, TranslationKey> = {
   MISSING_API_KEY: "aiError_missingApiKey",
+  INVALID_BASE_URL: "aiError_invalidBaseUrl",
+  INVALID_MODEL_LIST: "aiError_invalidModelList",
   INVALID_MODEL: "aiError_invalidModel",
   MODEL_LIST_FAILED: "aiError_modelListFailed",
   REQUEST_TIMEOUT: "aiError_requestTimeout",
   INVALID_JSON: "aiError_invalidJson",
   EMPTY_RESPONSE: "aiError_emptyResponse",
   HTTP_FAILED: "aiError_httpFailed",
+  CONNECT_FAILED: "aiError_connectFailed",
   NETWORK_FAILED: "aiError_networkFailed",
 };
 

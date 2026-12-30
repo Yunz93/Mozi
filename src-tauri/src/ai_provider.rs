@@ -6,6 +6,7 @@ use std::time::Duration;
 #[serde(rename_all = "camelCase")]
 pub(crate) enum AiOperation {
     ChatCompletions,
+    Responses,
     Models,
 }
 
@@ -28,13 +29,14 @@ fn endpoint(base_url: &str, operation: &AiOperation) -> Result<reqwest::Url, Str
     }
     let suffix = match operation {
         AiOperation::ChatCompletions => "chat/completions",
+        AiOperation::Responses => "responses",
         AiOperation::Models => "models",
     };
     url.set_path(&format!("{}/{suffix}", url.path().trim_end_matches('/')));
     Ok(url)
 }
 
-// 仅支持新增供应商的模型列表和结构化对话，避免 WebView 的跨域限制。
+// 仅支持固定的模型列表和结构化对话路径，避免 WebView 的跨域限制。
 #[tauri::command]
 pub(crate) async fn ai_provider_request(
     base_url: String,
@@ -48,7 +50,7 @@ pub(crate) async fn ai_provider_request(
     }
     let timeout = match operation {
         AiOperation::ChatCompletions => 180,
-        AiOperation::Models => 60,
+        AiOperation::Responses | AiOperation::Models => 60,
     };
     // 禁止跟随重定向，避免把认证信息转发到配置之外的地址。
     let client = reqwest::Client::builder()
@@ -58,14 +60,25 @@ pub(crate) async fn ai_provider_request(
         .build()
         .map_err(|_| "AI_NETWORK_FAILED")?;
     let request = match operation {
-        AiOperation::ChatCompletions => client.post(url).json(&body.ok_or("AI_MISSING_BODY")?),
+        AiOperation::ChatCompletions | AiOperation::Responses => {
+            client.post(url).json(&body.ok_or("AI_MISSING_BODY")?)
+        }
         AiOperation::Models => client.get(url),
     };
     let response = request
         .bearer_auth(api_key.trim())
         .send()
         .await
-        .map_err(|error| if error.is_timeout() { "AI_REQUEST_TIMEOUT" } else { "AI_NETWORK_FAILED" })?;
+        .map_err(|error| {
+            // 只返回失败阶段，避免在诊断中暴露内网地址和请求内容。
+            if error.is_timeout() {
+                "AI_REQUEST_TIMEOUT"
+            } else if error.is_connect() {
+                "AI_CONNECT_FAILED"
+            } else {
+                "AI_NETWORK_FAILED"
+            }
+        })?;
     let status = response.status().as_u16();
     let payload = match response.json::<Value>().await {
         Ok(payload) => payload,
@@ -99,6 +112,7 @@ mod tests {
         for (operation, path, status, content) in [
             (AiOperation::Models, "GET /v1/models", "200 OK", r#"{"data":[{"id":"fixture-model"}]}"#),
             (AiOperation::ChatCompletions, "POST /v1/chat/completions", "401 Unauthorized", r#"{"error":{"message":"fixture"}}"#),
+            (AiOperation::Responses, "POST /v1/responses", "200 OK", r#"{"output":[]}"#),
             (AiOperation::Models, "GET /v1/models", "302 Found", "not-json"),
         ] {
             let listener = TcpListener::bind("127.0.0.1:0").unwrap();
