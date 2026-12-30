@@ -21,6 +21,7 @@ import {
 } from "@codemirror/view";
 import {
   BLOCKQUOTE_REGEX,
+  LIST_MARKER_START,
   ORDERED_LIST_REGEX,
   UNORDERED_LIST_REGEX,
   getIndentColumnWidth,
@@ -127,6 +128,7 @@ function livePreviewListLineParts(
     rest = quoteMatch[3];
   }
 
+  if (!LIST_MARKER_START.test(rest)) return null;
   const ordered = rest.match(ORDERED_LIST_REGEX);
   if (ordered) {
     return {

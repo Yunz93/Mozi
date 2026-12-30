@@ -27,32 +27,34 @@ function collectInlineRanges(
 ): MarkdownInlineRange[] {
   const slice = docText.slice(from, to);
   const results: MarkdownInlineRange[] = [];
-  const re = new RegExp(pattern.source, "g");
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(slice)) !== null) {
+  // 只在候选起点判断链接前是否有 !，避免 WKWebView 对每个编码字符做后顾匹配。
+  const marker = pattern === MARKDOWN_IMAGE_INLINE_RE ? "![" : "[";
+  const re = new RegExp(pattern.source, "y");
+  let cursor = 0;
+  while (cursor < slice.length) {
+    const start = slice.indexOf(marker, cursor);
+    if (start < 0) break;
+    re.lastIndex = start;
+    const match = re.exec(slice);
+    cursor = match ? re.lastIndex : start + 1;
+    if (!match) continue;
     const full = match[0];
     const rawAlt = match[1] ?? "";
     const alt = rawAlt.replace(/\\([\\[\]])/g, "$1");
     const destRaw = match[2] ?? "";
     const fullFrom = from + match.index;
     const fullTo = fullFrom + full.length;
-    const destOffsetInFull = full.indexOf(
-      destRaw,
-      full.indexOf("[", 0) + rawAlt.length + 3,
-    );
-    if (destOffsetInFull < 0) continue;
-
     const parsed = parseMarkdownDestination(destRaw);
     if (!parsed.path) continue;
 
-    const destAbsFrom = fullFrom + destOffsetInFull;
-    const pathIndex = destRaw.indexOf(
-      parsed.angleBrackets ? `<${parsed.path}` : parsed.path,
-    );
-    const pathFrom =
-      pathIndex >= 0
-        ? destAbsFrom + pathIndex + (parsed.angleBrackets ? 1 : 0)
-        : destAbsFrom + (destRaw.length - destRaw.trimStart().length);
+    // 从左括号跳过空白及可选的尖括号，避免用整段 Base64 做子串搜索。
+    let offset = marker.length + rawAlt.length + 2;
+    while (/\s/.test(full[offset])) offset++;
+    if (parsed.angleBrackets) {
+      offset++;
+      while (/\s/.test(full[offset])) offset++;
+    }
+    const pathFrom = fullFrom + offset;
     const pathTo = pathFrom + parsed.path.length;
 
     results.push({

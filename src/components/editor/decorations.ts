@@ -24,6 +24,7 @@ import { HighlightStyle } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 import { UNORDERED_LIST_REGEX, ORDERED_LIST_REGEX } from "./behavior";
 import {
+  LIST_MARKER_START,
   isIndentedCodeLine,
   getMarkdownListHangPrefixCharCount,
   getFrontmatterRange,
@@ -376,7 +377,8 @@ function buildMarkdownListDecorations(
 
     const line = doc.line(lineNumber);
 
-    if (isIndentedCodeLine(state, line)) continue;
+    if (!LIST_MARKER_START.test(line.text) || isIndentedCodeLine(state, line))
+      continue;
     const hangChars = getMarkdownListHangPrefixCharCount(line.text);
     if (hangChars !== null && hangChars > 0) {
       builder.add(

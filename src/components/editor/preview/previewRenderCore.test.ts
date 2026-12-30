@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { enhancePreviewHtml } from "./enhancePreviewHtml";
 import * as markdownModule from "../../../utils/markdown";
 import {
   getBasePreviewHtml,
@@ -287,3 +288,33 @@ it.each(["\n", "\r\n"])(
     expect(host.querySelectorAll("h1")).toHaveLength(1);
   },
 );
+
+it("预览保留大图原始地址、说明、尺寸及后续链接，只输出一份编码", async () => {
+  const url = "data:image/png;base64," + "AZ+/".repeat(10000);
+  const content = `![示例|320](${url} "图片")[详情](note 1.md)`;
+  const { bodyHTML } = renderMarkdownPreview({
+    content,
+    isMarkdownPreview: true,
+    themeMode: "light",
+  });
+  const enhanced = await enhancePreviewHtml({
+    basePreviewHtml: bodyHTML,
+    content,
+    isMarkdownPreview: true,
+    themeMode: "light",
+    language: "zh-CN",
+    markdownStylePreset: "nord",
+    orderedListMode: "strict",
+    attachmentResolverContext: { files: [], cacheNamespace: "test" },
+    fileContents: {},
+    readFile: async () => "",
+  });
+  const host = document.createElement("div");
+  host.innerHTML = enhanced;
+  const img = host.querySelector("img");
+  expect(img?.getAttribute("src")).toBe(url);
+  expect(img?.alt).toBe("示例");
+  expect(img?.width).toBe(320);
+  expect(enhanced.split(url)).toHaveLength(2);
+  expect(host.querySelector("a")?.getAttribute("href")).toBe("note%201.md");
+});

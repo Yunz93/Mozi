@@ -1,3 +1,4 @@
+import { compactImagePayloads } from "../../utils/base64Images";
 import { toForwardSlashes as normalizePath } from "../../utils/pathHelpers";
 import { parseFrontmatter } from "../../utils/frontmatter";
 import { isMarkdownFile } from "../../utils/markdownLinkUtils";
@@ -108,10 +109,11 @@ export function chunkMarkdownFile(options: {
   if (!isMarkdownFile({ name: options.path })) return [];
   const path = normalizePath(options.path);
   const relPath = getRelPath(path, options.vaultRoot);
-  const { frontmatter, body } = parseFrontmatter(options.content);
-  const bodyStartOffset = options.content.length - body.length;
+  const content = compactImagePayloads(options.content);
+  const { frontmatter, body } = parseFrontmatter(content);
+  const bodyStartOffset = content.length - body.length;
   const bodyStartLine =
-    splitLines(options.content.slice(0, bodyStartOffset)).length || 1;
+    splitLines(content.slice(0, bodyStartOffset)).length || 1;
   const noteTitle =
     (typeof frontmatter?.title === "string" && frontmatter.title.trim()) ||
     relPath
@@ -120,7 +122,7 @@ export function chunkMarkdownFile(options: {
       .pop() ||
     relPath;
 
-  const headings = flattenHeadingNodes(parseHeadings(options.content));
+  const headings = flattenHeadingNodes(parseHeadings(content));
   if (headings.length === 0) {
     return buildWindowChunks({
       path,
@@ -133,7 +135,7 @@ export function chunkMarkdownFile(options: {
   }
 
   const lines = splitLines(body);
-  const absoluteLines = splitLines(options.content);
+  const absoluteLines = splitLines(content);
   const chunks: TextChunk[] = [];
   let ordinal = 0;
 

@@ -24,6 +24,7 @@ import {
   rememberCachedPreviewImageSrc,
   resolvePreviewSource,
 } from "../../../utils/previewImageCache";
+import { isLargeInlineImage } from "../../../utils/base64Images";
 import { livePreviewImageQueue } from "./asyncQueue";
 import { livePreviewContextFacet } from "./context";
 import { collectMarkdownImageRanges } from "../../../utils/markdownInlineRanges";
@@ -88,10 +89,8 @@ class MarkdownImageWidget extends WidgetType {
       this.alt === other.alt &&
       this.rawSrc === other.rawSrc &&
       this.resolvedSrc === other.resolvedSrc &&
-      this.from === other.from &&
-      this.to === other.to &&
-      this.urlFrom === other.urlFrom &&
-      this.urlTo === other.urlTo &&
+      // 点击时按 DOM 定位，前文输入不必重新挂载、解码相同图片。
+      this.to - this.from === other.to - other.from &&
       this.width === other.width &&
       this.height === other.height &&
       this.failed === other.failed
@@ -99,14 +98,18 @@ class MarkdownImageWidget extends WidgetType {
   }
 
   get estimatedHeight() {
-    return imageNaturalSizeCache.get(this.rawSrc) ?? 48;
+    return isLargeInlineImage(this.rawSrc)
+      ? 48
+      : (imageNaturalSizeCache.get(this.rawSrc) ?? 48);
   }
 
   toDOM(view: EditorView) {
     const wrap = document.createElement("span");
     wrap.className = "cm-live-preview-image-wrap";
     wrap.setAttribute("contenteditable", "false");
-    wrap.title = this.rawSrc;
+    const embedded = isLargeInlineImage(this.rawSrc);
+    const label = this.alt || (embedded ? "" : this.rawSrc);
+    wrap.title = embedded ? label : this.rawSrc;
     wrap.dataset.attachmentTarget = this.rawSrc;
     wrap.dataset.mpImageLength = String(this.to - this.from);
 
@@ -116,7 +119,9 @@ class MarkdownImageWidget extends WidgetType {
     img.draggable = false;
     img.loading = "eager";
     img.decoding = "async";
-    const cachedH = imageNaturalSizeCache.get(this.rawSrc);
+    const cachedH = embedded
+      ? undefined
+      : imageNaturalSizeCache.get(this.rawSrc);
     if (!this.width && !this.height && cachedH && cachedH > 0) {
       img.style.maxHeight = "none";
       // Hint layout before decode so remounts don't collapse then expand.
@@ -129,20 +134,22 @@ class MarkdownImageWidget extends WidgetType {
       bindLivePreviewImageMeasure(view, img, () => {
         if (img.naturalHeight <= 0) return;
         wrap.classList.remove("is-loading");
-        img.alt = this.alt || this.rawSrc;
-        if (!this.width && !this.height) {
+        img.alt = label;
+        if (!embedded && !this.width && !this.height) {
           imageNaturalSizeCache.set(this.rawSrc, img.naturalHeight);
         }
       });
-      bindLivePreviewImageErrorRetry(
-        view,
-        wrap,
-        img,
-        this.rawSrc,
-        this.alt || this.rawSrc,
-      );
+      if (embedded) {
+        img.addEventListener("error", () => {
+          wrap.classList.add("is-error");
+          img.alt = label;
+          scheduleLivePreviewMeasure(view);
+        });
+      } else {
+        bindLivePreviewImageErrorRetry(view, wrap, img, this.rawSrc, label);
+      }
     } else if (this.failed) {
-      img.alt = this.alt || this.rawSrc;
+      img.alt = label;
       wrap.classList.add("is-error");
       wrap.title = `Failed to resolve: ${this.rawSrc}`;
       queueMicrotask(() => scheduleLivePreviewMeasure(view));
@@ -200,13 +207,17 @@ export function buildLivePreviewImageDecorations(
       continue;
     }
 
-    const key = cacheKeyFor(ctx.sourceFilePath, url);
-    let resolvedSrc = resolveLivePreviewCachedImageSrc(
-      resolvedCache,
-      key,
-      url,
-      ctx.sourceFilePath,
-    );
+    // 内嵌图片本身就能直接显示，不把整段编码作为路径和缓存键。
+    const embedded = isLargeInlineImage(url);
+    const key = embedded ? "" : cacheKeyFor(ctx.sourceFilePath, url);
+    let resolvedSrc = embedded
+      ? url
+      : resolveLivePreviewCachedImageSrc(
+          resolvedCache,
+          key,
+          url,
+          ctx.sourceFilePath,
+        );
     const failed = !resolvedSrc && failedCache.has(key);
 
     if (!resolvedSrc && isDirectDisplaySrc(url)) {

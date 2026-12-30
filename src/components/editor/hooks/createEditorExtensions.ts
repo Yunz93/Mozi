@@ -54,6 +54,7 @@ import {
   markdownListDecorations,
   markdownHighlightStyle,
 } from "../decorations";
+import { base64ImageFolding } from "../base64ImageFolding";
 import { markdownDestinationHighlight } from "../markdownDestinationHighlight";
 import {
   createLivePreviewContextExtension,
@@ -246,6 +247,7 @@ export function createEditorExtensions(
     compartments.wrap.of(wordWrap ? EditorView.lineWrapping : []),
     syntaxHighlighting(markdownHighlightStyle),
     markdownDestinationHighlight,
+    base64ImageFolding,
     compartments.placeholder.of(cmPlaceholder(placeholder)),
     EditorView.domEventHandlers({
       mousedown: (event, view) => {

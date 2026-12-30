@@ -29,7 +29,11 @@ export function parseMarkdownDestination(
     }
   }
 
-  const titleMatch = trimmed.match(TRAILING_TITLE_RE);
+  // 没有结尾引号时无需逐字符尝试匹配标题，尤其是超长图片地址。
+  const titleMatch =
+    trimmed.endsWith('"') || trimmed.endsWith("'")
+      ? trimmed.match(TRAILING_TITLE_RE)
+      : null;
   if (titleMatch) {
     return {
       path: (titleMatch[1] ?? "").trim(),

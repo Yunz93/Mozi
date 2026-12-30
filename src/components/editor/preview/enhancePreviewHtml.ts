@@ -7,6 +7,7 @@
  * isolation from React effect lifecycle concerns.
  */
 
+import { isLargeInlineImage } from "../../../utils/base64Images";
 import { renderMarkdown } from "../../../utils/markdown";
 import { t } from "../../../utils/i18n";
 import {
@@ -229,10 +230,12 @@ export async function enhancePreviewHtml(
             )
           : null;
         const previewTarget = resolvedAttachment?.path ?? originalSrc;
-        const resolvedName =
-          resolvedAttachment?.name ??
-          previewTarget.split(/[\\/]/).pop() ??
-          previewTarget;
+        const embedded = isLargeInlineImage(previewTarget);
+        const resolvedName = embedded
+          ? ""
+          : (resolvedAttachment?.name ??
+            previewTarget.split(/[\\/]/).pop() ??
+            previewTarget);
 
         if (isVideoAttachment(resolvedName)) {
           const video = document.createElement("video");
@@ -248,16 +251,24 @@ export async function enhancePreviewHtml(
           return;
         }
 
-        try {
-          await configureResolvedPreviewImage(
-            image,
-            previewTarget,
-            currentFilePath,
-          );
-        } catch {
-          configurePreviewImageElement(image, "", previewTarget, {
-            warmed: false,
-          });
+        // 内嵌图片省去重复解析和 data-original-src 中的第二份编码。
+        if (embedded) {
+          image.setAttribute("src", previewTarget);
+          image.removeAttribute("data-original-src");
+          image.setAttribute("decoding", "async");
+          image.setAttribute("loading", "lazy");
+        } else {
+          try {
+            await configureResolvedPreviewImage(
+              image,
+              previewTarget,
+              currentFilePath,
+            );
+          } catch {
+            configurePreviewImageElement(image, "", previewTarget, {
+              warmed: false,
+            });
+          }
         }
 
         const sized = splitObsidianImageAlt(image.alt || "");

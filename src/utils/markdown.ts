@@ -570,19 +570,11 @@ function applyAngleBracketDestinations(chunk: string): string {
     return `${prefix}${buildMarkdownDestination(parsed.path, parsed)}${suffix}`;
   };
 
-  // Images: ![alt](dest with spaces)
-  let out = chunk.replace(
-    /(!\[[^\]]*\]\()\s*(?!<)([^)\n]+)\s*(\))/g,
+  // 一次区分图片和链接，避免对整段 Base64 逐字符执行后顾匹配。
+  return chunk.replace(
+    /(!\[[^\]]*\]\(|\[[^\]]+\]\()\s*(?!<)([^)\n]+)\s*(\))/g,
     (_full, open: string, url: string, close: string) => wrap(open, url, close),
   );
-
-  // Links: [label](dest with spaces) — skip image syntax via (?<!!)
-  out = out.replace(
-    /(?<!!)(\[[^\]]+\]\()\s*(?!<)([^)\n]+)\s*(\))/g,
-    (_full, open: string, url: string, close: string) => wrap(open, url, close),
-  );
-
-  return out;
 }
 
 /** 对非围栏段内的行内代码 span 之外的文本做变换。 */

@@ -452,7 +452,11 @@ export function hydrateCachedPreviewImageSources(
   html: string,
   sourceFilePath?: string,
 ): string {
-  if (!html.includes("<img") || typeof DOMParser === "undefined") {
+  if (
+    !resolvedPreviewImageCache.size ||
+    !html.includes("<img") ||
+    typeof DOMParser === "undefined"
+  ) {
     return html;
   }
 

@@ -22,6 +22,8 @@ export const LIST_INDENT_UNIT = "    ";
 export const LIST_INDENT_SIZE = 4;
 
 // 保持向后兼容的正则导出
+// 先看标记起始字符，避免 WKWebView 在内嵌图片等超长行上执行有序列表的后顾匹配。
+export const LIST_MARKER_START = /^[ \t]*[-+*a-z0-9]/i;
 export const UNORDERED_LIST_REGEX = /^([ \t]*)([-+*]) (.*)$/;
 // 数字 marker：`1. 正文` / 紧凑 `2.AIGC` / 空 `1.`；字母与罗马必须点号后空白或行尾（避免 `i.e.` / `e.g.`）
 // 第 5 组紧凑正文用 lookbehind 限定「仅数字 + 分隔符」之后，保持既有捕获组序号不变

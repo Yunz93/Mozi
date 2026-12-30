@@ -41,3 +41,13 @@ describe("markdownInlineRanges", () => {
     expect(link?.alt).toBe("PRD");
   });
 });
+
+it("长图片前后的链接仍能匹配，带空白、转义和标题的地址保持原文位置", () => {
+  const url = "data:image/png;base64," + "AZ+/".repeat(10000);
+  const doc = `[前](a)![a\\]b](  <${url}> "图")[后](  <b c> )`;
+  const [image] = collectMarkdownImageRanges(doc);
+  expect(doc.slice(image.urlFrom, image.urlTo)).toBe(url);
+  expect(
+    collectMarkdownLinkRanges(doc).map((r) => doc.slice(r.urlFrom, r.urlTo)),
+  ).toEqual(["a", "b c"]);
+});

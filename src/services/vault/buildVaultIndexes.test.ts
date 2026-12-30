@@ -94,3 +94,27 @@ it("keeps chunk order stable when concurrent reads finish in reverse order", asy
     nodes[2].path,
   ]);
 });
+
+it("大图只在分块索引中省略编码，保留行号、图片说明和双链的原文位置", async () => {
+  const file = files[0];
+  const data = "Ab+/".repeat(250000);
+  const content = [
+    "# 图集",
+    `![截图](data:image/png;base64,${data}== "标题")`,
+    `<img src="DATA:IMAGE/JPEG;BASE64,${data}" alt="封面">`,
+    "## 下文",
+    "文字 [[目标]]",
+  ].join("\r\n");
+  const { chunkIndex, linkIndex } = await buildVaultIndexes({
+    vaultRoot: "/vault",
+    files: [file],
+    readFile: async () => content,
+  });
+  const chunks = chunkIndex.byPath[file.path];
+  expect(chunks).toHaveLength(2);
+  expect(chunks[0].text).toContain('![截图](data:image/png;base64,… "标题")');
+  expect(chunks[0].text).toContain('alt="封面"');
+  expect(chunks[1]).toMatchObject({ startLine: 4, endLine: 5 });
+  const [link] = linkIndex.outbounds[file.path];
+  expect(content.slice(link.startOffset, link.endOffset)).toBe("[[目标]]");
+});

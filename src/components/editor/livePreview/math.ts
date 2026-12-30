@@ -40,6 +40,7 @@ export interface MathRange {
  * Skips escaped dollars and requires non-empty content.
  */
 export function findMathRangesInText(text: string): MathRange[] {
+  if (!text.includes("$")) return [];
   const ranges: MathRange[] = [];
   let i = 0;
 

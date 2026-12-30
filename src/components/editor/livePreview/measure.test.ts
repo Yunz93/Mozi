@@ -5,6 +5,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { createEditorMarkdownLanguage } from "../editorMarkdown";
 import { livePreviewContextFacet } from "./context";
+import { base64ImageFolding } from "../base64ImageFolding";
 import { livePreviewImages } from "./images";
 import {
   bindLivePreviewClickToReveal,
@@ -568,6 +569,33 @@ describe("live preview image click selection", () => {
     expect(view.state.doc.sliceString(sel.from, sel.to)).toBe(embed);
     expect(sel.from).toBe(0);
     expect(sel.to).toBe(embed.length);
+  });
+
+  it("前文输入复用内嵌大图，点击后选中完整源码且保持编码折叠", async () => {
+    const url = "data:image/png;base64," + "AB+/".repeat(25000);
+    const image = `![示例|300](${url})`;
+    const doc = `标题\n\n${image}\n\n后文`;
+    const view = mount(doc, [base64ImageFolding, livePreviewImages]);
+    const wrap = view.contentDOM.querySelector<HTMLElement>(
+      ".cm-live-preview-image-wrap",
+    )!;
+    expect(wrap.title).toBe("示例");
+    expect(wrap.querySelector("img")?.getAttribute("src")).toBe(url);
+    view.dispatch({ changes: { from: 0, insert: "新" } });
+    expect(view.contentDOM.querySelector(".cm-live-preview-image-wrap")).toBe(
+      wrap,
+    );
+    await clickImageAndSettle(wrap);
+    const { from, to } = view.state.selection.main;
+    expect(view.state.sliceDoc(from, to)).toBe(image);
+    expect(view.contentDOM.textContent?.length).toBeLessThan(128);
+    expect(view.contentDOM.textContent).toContain("base64,");
+    view.dispatch({ selection: { anchor: 0 } });
+    expect(
+      view.contentDOM
+        .querySelector(".cm-live-preview-image")
+        ?.getAttribute("src"),
+    ).toBe(url);
   });
 
   it("restores the markdown image widget after click-to-reveal selection leaves", async () => {
