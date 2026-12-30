@@ -1,12 +1,15 @@
-# Mozi
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./src/app-icon.png">
+  <img src="./src/app-icon-light.png" width="64" alt="">
+</picture>
 
-Chinese name: **墨知**.
+# Mozi
 
 [Website](https://mozi.yunz93.dev/) · [Download](https://github.com/Yunz93/Mozi/releases/latest) · [User guides (中文)](https://mozi.yunz93.dev/#guides) · [中文](./README.md) · [Development guide](docs/development/README.en.md)
 
-A local-first Markdown editor. Your vault is a folder of ordinary `.md` files. Version 2.2.0 adds a task calendar, due reminders, and optional macOS Calendar sync, with focus mode and Live link previews.
+Mozi is an open-source Markdown editor for macOS, Windows, and Linux. Start writing right away and Mozi saves a local draft. Open a folder to work with your existing `.md` files, including an Obsidian vault.
 
-> Goal: a focused Markdown writing flow, lighter than Obsidian and smoother day to day than Typora for many writers.
+**New in [2.4.1](https://github.com/Yunz93/Mozi/releases/tag/v2.4.1)** · Review writing suggestions one at a time, open a board full screen, or try three new publishing templates. Mozi remembers your layout when you return.
 
 <p align="center">
   <img src="./src-tauri/resources/sample-notes/resources/01-live-writing.png" alt="Mozi" width="720">
@@ -14,15 +17,15 @@ A local-first Markdown editor. Your vault is a folder of ordinary `.md` files. V
 
 ## Download
 
-Grab the installer for your platform from the [latest stable release](https://github.com/Yunz93/Mozi/releases/latest). The installer script downloads stable releases only. In-app updates check stable releases by default; enable **Receive beta updates** in software updates to try beta versions.
+| Platform                                 | Download 2.4.1                                                                          |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| macOS · Apple silicon                    | [DMG](https://github.com/Yunz93/Mozi/releases/download/v2.4.1/Mozi_2.4.1_aarch64.dmg)   |
+| Windows · x64                            | [EXE](https://github.com/Yunz93/Mozi/releases/download/v2.4.1/Mozi_2.4.1_x64-setup.exe) |
+| Linux · x64 (Ubuntu 24.04 or compatible) | [DEB](https://github.com/Yunz93/Mozi/releases/download/v2.4.1/Mozi_2.4.1_amd64.deb)     |
 
-### macOS
+The macOS app and DMG are signed with Developer ID and notarized by Apple. Open the DMG and drag **墨知** to Applications. On Ubuntu, run `sudo apt install ./Mozi_2.4.1_amd64.deb` in the download directory.
 
-**[Download Mozi 2.4.0 for Apple silicon (DMG)](https://github.com/Yunz93/Mozi/releases/download/v2.4.0/Mozi_2.4.0_aarch64.dmg)**
-
-The app and DMG are signed with Developer ID and notarized by Apple. Open the DMG, drag **墨知** to Applications, then launch it from there. No Terminal command is needed.
-
-Already using the original 2.4.0? Quit Mozi, download the DMG again and choose **Replace** when prompted. The version number is unchanged, so the in-app updater won’t offer this build. If you sync with Calendar, macOS may ask for permission again.
+[Latest stable release](https://github.com/Yunz93/Mozi/releases/latest) · In-app updates default to stable releases. Enable **Receive beta updates** to try previews.
 
 <details>
 <summary>Install the latest stable release from Terminal (optional)</summary>
@@ -35,23 +38,9 @@ curl -fsSL https://raw.githubusercontent.com/Yunz93/Mozi/main/scripts/install-ma
 
 </details>
 
-### Windows
-
-Run the `.exe` installer. If SmartScreen appears, choose **More info** → **Run anyway**. After install, **Settings → About** can check for newer GitHub Release builds.
-
-### Linux
-
-A Linux x64 `.deb` package is available for Ubuntu 24.04 and compatible environments, with a desktop launcher and Markdown file associations.
-
-```bash
-sudo apt install ./Mozi_2.3.6_amd64.deb
-```
-
-Check for updates and install them in **Settings → About**. Installation requires administrator authorization. Users on v2.3.0 must first manually install a newer `.deb` that includes this feature; subsequent updates can be installed from the app.
-
 ## Features
 
-The three bundled notes are in Chinese. Start with the [quick guide](./src-tauri/resources/sample-notes/00-快速上手.md), look up a task in the [writing handbook](./src-tauri/resources/sample-notes/01-写作手册.md), or try all six templates on the [sample essay](./src-tauri/resources/sample-notes/02-发布排版示例.md). The illustrations use simulated windows and fictional notes.
+Click the vault name at the bottom left and choose **Import sample notes** to add three notes in Chinese. Start with the [quick guide](./src-tauri/resources/sample-notes/00-快速上手.md), look up a task in the [writing handbook](./src-tauri/resources/sample-notes/01-写作手册.md), or try all six templates on the [sample essay](./src-tauri/resources/sample-notes/02-发布排版示例.md). The illustrations use simulated windows and fictional notes.
 
 ### The workspace and startup screens
 
@@ -141,6 +130,8 @@ Switch between keyword, semantic, and hybrid search, then open a result in its s
 
 ### XiaoZhi assistant
 
+Search your notes in the sidebar. With an AI provider configured, you can also continue a draft or review suggested edits one at a time.
+
 Use Retrieve only to inspect source snippets, or generate an answer with citations and follow them back to the notes. Retrieve only does not require a generation model. Keyword retrieval uses the local text index; semantic retrieval requires its model and index and can send the query to a configured remote embedding endpoint. Generating an answer requires an AI provider configuration and sends the question and retrieved snippets to the selected model.
 
 <p>
@@ -157,7 +148,7 @@ Choose Gemini, OpenAI, DeepSeek, GLM, Kimi, or Xiaomi MiMo for note enhancement,
 
 ### Excalidraw boards
 
-Right-click an empty area or folder in the sidebar to create a board, then sketch with shapes, arrows, and text. Both `.excalidraw` and Obsidian `.excalidraw.md` are supported. Embed a board in a note with `![[drawing.excalidraw]]`.
+Right-click an empty area or folder in the sidebar to create a board, then use the full-screen button in the upper right to expand the canvas. Both `.excalidraw` and Obsidian `.excalidraw.md` are supported. Embed a board in a note with `![[drawing.excalidraw]]`.
 
 <p>
   <img src="./docs/assets/guide/21-excalidraw.png" alt="Writing workflow on an Excalidraw board" width="800">
@@ -173,7 +164,7 @@ Configure a Skill API key under **Settings → Reading notes sync → WeRead**, 
 
 ### Publishing templates
 
-Open the sample essay and click **Publish** to compare six templates. Export HTML from this dialog to use the selected template, or choose **More → Export HTML** to keep the reading view’s styling.
+Open the sample essay and click **Publish** to compare six templates. Mozi saves your layout automatically. You can copy the formatted article into the WeChat editor without setting up API access. Export HTML from this dialog to use the selected template, or choose **More → Export HTML** to keep the reading view’s styling.
 
 <p>
   <img src="./src-tauri/resources/sample-notes/resources/04-publish-targets.png" alt="Sample essay in the Sky template" width="800">

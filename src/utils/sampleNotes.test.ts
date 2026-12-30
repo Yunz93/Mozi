@@ -102,12 +102,19 @@ describe("bundled sample notes", () => {
     const getImages = (name: string) =>
       [
         ...readFileSync(join(root, name), "utf8").matchAll(
-          /<img\b[^>]*src="([^"]+)"/g,
+          /<(?:img|source)\b[^>]*\bsrc(?:set)?="([^"]+)"/g,
         ),
       ].map((match) => match[1]);
-    const images = getImages("README.md");
+    const [darkIcon, lightIcon, ...images] = getImages("README.md");
+    expect([darkIcon, lightIcon]).toEqual([
+      "./src/app-icon.png",
+      "./src/app-icon-light.png",
+    ]);
+    for (const icon of [darkIcon, lightIcon]) {
+      expect(existsSync(join(root, icon))).toBe(true);
+    }
     expect(images.length).toBeGreaterThan(20);
-    expect(getImages("README.en.md")).toEqual(images);
+    expect(getImages("README.en.md")).toEqual([darkIcon, lightIcon, ...images]);
     for (const image of images) {
       expect(image).toMatch(
         /^\.\/(?:src-tauri\/resources\/sample-notes\/resources|docs\/assets\/guide)\//,

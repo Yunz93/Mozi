@@ -1,12 +1,15 @@
-# 墨知
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./src/app-icon.png">
+  <img src="./src/app-icon-light.png" width="64" alt="">
+</picture>
 
-英文名：**Mozi**。
+# 墨知 Mozi
 
 [官网](https://mozi.yunz93.dev/) · [下载](https://github.com/Yunz93/Mozi/releases/latest) · [使用指南](https://mozi.yunz93.dev/#guides) · [English](./README.en.md) · [开发文档](docs/development/README.md)
 
-本地优先的 Markdown 编辑器。把文件夹当知识库，笔记就是普通 `.md` 文件。2.2.0 新增待办日历、到期提醒和可选的 macOS 系统日历同步，支持专注模式与 Live 链接预览。
+墨知是一款开源的本地 Markdown 编辑器。点「直接写作」就能动笔，草稿自动保存在本机。已有笔记？打开文件夹就能编辑原来的 `.md` 文件，也支持 Obsidian 知识库。
 
-> 目标：比 Typora 更顺手、比 Obsidian 更轻量的纯 Markdown 写作体验。
+**[2.4.1 更新](https://github.com/Yunz93/Mozi/releases/tag/v2.4.1)** · 小知助手的修改建议可以逐条采纳，画板可以全屏。排版新增「书简」「晴空」「简报」三套模板，关掉弹窗也会保留排版设置。
 
 <p align="center">
   <img src="./src-tauri/resources/sample-notes/resources/01-live-writing.png" alt="墨知" width="720">
@@ -14,15 +17,15 @@
 
 ## 下载安装
 
-在 [最新正式版](https://github.com/Yunz93/Mozi/releases/latest) 获取当前平台的安装包。安装脚本只拉取正式版；应用内更新默认只检查正式版，可在软件更新中勾选「接收 Beta 更新」提前体验验证版本。
+| 平台                                  | 下载 2.4.1 正式版                                                                       |
+| ------------------------------------- | --------------------------------------------------------------------------------------- |
+| macOS · Apple 芯片                    | [DMG](https://github.com/Yunz93/Mozi/releases/download/v2.4.1/Mozi_2.4.1_aarch64.dmg)   |
+| Windows · x64                         | [EXE](https://github.com/Yunz93/Mozi/releases/download/v2.4.1/Mozi_2.4.1_x64-setup.exe) |
+| Linux · x64 (Ubuntu 24.04 及兼容系统) | [DEB](https://github.com/Yunz93/Mozi/releases/download/v2.4.1/Mozi_2.4.1_amd64.deb)     |
 
-### macOS
+macOS 应用和 DMG 均已使用 Developer ID 签名并通过 Apple 公证。打开 DMG，将「墨知」拖入「应用程序」即可。Ubuntu 用户可在下载目录运行 `sudo apt install ./Mozi_2.4.1_amd64.deb`。
 
-**[下载墨知 2.4.0 · Apple 芯片版 DMG](https://github.com/Yunz93/Mozi/releases/download/v2.4.0/Mozi_2.4.0_aarch64.dmg)**
-
-应用和 DMG 均已使用 Developer ID 签名并通过 Apple 公证。打开 DMG，将「墨知」拖入「应用程序」，再从「应用程序」启动。无需运行终端命令。
-
-如果你已安装原版 2.4.0，请先退出墨知，再下载并拖入新版本，选择「替换」。版本号相同，应用内不会提示更新。使用日历同步时，macOS 可能要求重新授权。
+[查看最新正式版](https://github.com/Yunz93/Mozi/releases/latest) · 应用内默认只检查正式版，想提前试用可以在软件更新中勾选「接收 Beta 更新」。
 
 <details>
 <summary>通过终端安装最新正式版（可选）</summary>
@@ -35,23 +38,9 @@ curl -fsSL https://raw.githubusercontent.com/Yunz93/Mozi/main/scripts/install-ma
 
 </details>
 
-### Windows
-
-运行 `.exe` 安装。SmartScreen 提示时选「更多信息」→「仍要运行」。安装后可在 **设置 → 关于** 检查 GitHub Release 更新。
-
-### Linux
-
-提供 Linux x64 的 `.deb` 安装包，适用于 Ubuntu 24.04 及兼容环境；支持桌面启动器和 Markdown 文件关联。
-
-```bash
-sudo apt install ./Mozi_2.3.6_amd64.deb
-```
-
-安装后可在 **设置 → 关于** 检查并下载安装更新，安装时需要系统管理员授权。已安装 v2.3.0 的用户需先手动安装一次包含此功能的新版 `.deb`，之后即可在应用内更新。
-
 ## 特色功能
 
-从 [快速上手](./src-tauri/resources/sample-notes/00-快速上手.md) 写下第一句，用 [写作手册](./src-tauri/resources/sample-notes/01-写作手册.md) 查找具体操作，或打开 [发布排版示例](./src-tauri/resources/sample-notes/02-发布排版示例.md) 对比六套模板。配图使用模拟窗口和虚构笔记。
+点击左下角的知识库名称，选择「导入示例笔记」。从 [快速上手](./src-tauri/resources/sample-notes/00-快速上手.md) 写下第一句，用 [写作手册](./src-tauri/resources/sample-notes/01-写作手册.md) 查找具体操作，或打开 [发布排版示例](./src-tauri/resources/sample-notes/02-发布排版示例.md) 对比六套模板。配图使用模拟窗口和虚构笔记。
 
 ### 工作区与启动页
 
@@ -143,6 +132,8 @@ macOS 可在同处开启 **同步到 macOS 系统日历**，授权完整日历�
 
 ### 小知助手
 
+在侧栏中查找原文，配置 AI 后还可以续写、润色，逐条决定是否采纳修改。
+
 先用「仅检索」查看来源片段，再按需生成带引用的回答，点击来源回到笔记。仅检索不要求配置生成模型；关键词检索使用本地文本索引，语义检索需要对应模型和索引，若配置了远端 embedding 接口，仍会把查询发送到该接口。生成回答需先配置 AI 供应商，会把问题和检索片段发送给所选模型。
 
 <p>
@@ -159,7 +150,7 @@ macOS 可在同处开启 **同步到 macOS 系统日历**，授权完整日历�
 
 ### Excalidraw 画板
 
-右键点击侧边栏空白处或文件夹，新建画板，使用图形、箭头和文字整理结构。兼容 `.excalidraw` 与 Obsidian `.excalidraw.md`，可通过 `![[drawing.excalidraw]]` 嵌入笔记。
+右键点击侧边栏空白处或文件夹，新建画板，点击右上角「全屏」展开画布。兼容 `.excalidraw` 与 Obsidian `.excalidraw.md`，可通过 `![[drawing.excalidraw]]` 嵌入笔记。
 
 <p>
   <img src="./docs/assets/guide/21-excalidraw.png" alt="画板上的写作流程" width="800">
@@ -175,7 +166,7 @@ macOS 可在同处开启 **同步到 macOS 系统日历**，授权完整日历�
 
 ### 排版与发布
 
-打开示例文章，点击 **发布**，对比墨页、青竹、夜航、书简、晴空和简报。弹窗内导出的 HTML 使用所选模板，工具栏「更多」导出的 HTML 保留阅读样式。
+打开示例文章，点击 **发布**，对比墨页、青竹、夜航、书简、晴空和简报。排版设置自动保存。无需配置公众号就能复制排版，粘贴到公众号编辑器。弹窗内导出的 HTML 使用所选模板，工具栏「更多」导出的 HTML 保留阅读样式。
 
 <p>
   <img src="./src-tauri/resources/sample-notes/resources/04-publish-targets.png" alt="在晴空模板中预览随笔" width="800">
