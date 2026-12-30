@@ -38,6 +38,10 @@ curl -fsSL https://raw.githubusercontent.com/Yunz93/Mozi/main/scripts/install-ma
 
 </details>
 
+## 命令行（2.5 开发版）
+
+脚本和 AI Agent 可以直接搜索、读取、创建和追加本地笔记，无需打开窗口。用 `mozi search "周报" --vault ./notes --json` 获取匹配笔记的相对路径和摘要。[配置命令并查看示例](docs/CLI.md)。上面的 2.4.1 安装包尚未包含 CLI。
+
 ## 特色功能
 
 点击左下角的知识库名称，选择「导入示例笔记」。从 [快速上手](./src-tauri/resources/sample-notes/00-快速上手.md) 写下第一句，用 [写作手册](./src-tauri/resources/sample-notes/01-写作手册.md) 查找具体操作，或打开 [发布排版示例](./src-tauri/resources/sample-notes/02-发布排版示例.md) 对比六套模板。配图使用模拟窗口和虚构笔记。

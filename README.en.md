@@ -38,6 +38,10 @@ curl -fsSL https://raw.githubusercontent.com/Yunz93/Mozi/main/scripts/install-ma
 
 </details>
 
+## Command line (2.5 development builds)
+
+Scripts and AI agents can search, read, create and append to local notes without opening a window. Run `mozi search "weekly" --vault ./notes --json` to get matching paths and excerpts. See [setup and examples (中文)](docs/CLI.md). The 2.4.1 downloads above predate the CLI.
+
 ## Features
 
 Click the vault name at the bottom left and choose **Import sample notes** to add three notes in Chinese. Start with the [quick guide](./src-tauri/resources/sample-notes/00-快速上手.md), look up a task in the [writing handbook](./src-tauri/resources/sample-notes/01-写作手册.md), or try all six templates on the [sample essay](./src-tauri/resources/sample-notes/02-发布排版示例.md). The illustrations use simulated windows and fictional notes.

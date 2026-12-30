@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "2.4.2-beta.1"
+version = "2.5.0-beta.1"
 description = "墨知 / Mozi — local-first Markdown knowledge-base editor (markdown-press)"
 authors = ["Yunz93"]
 license = "Apache-2.0"
@@ -61,6 +61,10 @@ libc = "0.2"
 tauri-plugin-window-state = "2"
 tauri-plugin-wdio-webdriver = { version = "=1.5.1", optional = true }
 minisign-verify = "0.2.5"
+walkdir = "2"
+
+[dev-dependencies]
+tempfile = "3"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.4"
