@@ -1,7 +1,7 @@
 import { applyDocumentSessionEdit } from "../services/documents/documentSession";
 import React, { useEffect, useRef, useState } from "react";
 import { SettingsModal } from "./settings/SettingsModal";
-import { ConfirmDialog, PromptDialog } from "./ui/Dialog";
+import { ConfirmDialog } from "./ui/Dialog";
 import { AiResultReviewDialog } from "./ai/AiResultReviewDialog";
 import { useAppStore } from "../store/appStore";
 import { useI18n } from "../hooks/useI18n";
@@ -33,7 +33,6 @@ import type { WereadImportBookResult } from "../utils/weread/wereadImport";
 
 interface AppDialogsProps {
   isSettingsOpen: boolean;
-  isNewNoteDialogOpen: boolean;
   isPublishTargetDialogOpen: boolean;
   isSimpleBlogDialogOpen: boolean;
   isWechatDraftDialogOpen: boolean;
@@ -49,13 +48,10 @@ interface AppDialogsProps {
   simpleBlogLocalImagesToRepo?: boolean;
   notification: Notification | null;
   attachmentContext: { files: FileNode[]; rootFolderPath: string | null };
-  t: (key: string) => string;
   uiScaleStyle: React.CSSProperties;
   buildPayload: () => Promise<LongImageSharePayload | null>;
   onCloseSettings: () => void;
   onUpdateSettings: (s: Partial<AppSettings>) => void;
-  onCloseNewNote: () => void;
-  onSubmitNewNote: (value: string) => void;
   onClosePublishTarget: () => void;
   onSelectSimpleBlog: (delivery: Delivery) => void;
   onSelectWechatDraft: (delivery: Delivery) => void;
@@ -83,7 +79,6 @@ interface AppDialogsProps {
 
 export const AppDialogs: React.FC<AppDialogsProps> = ({
   isSettingsOpen,
-  isNewNoteDialogOpen,
   isPublishTargetDialogOpen,
   isSimpleBlogDialogOpen,
   isWechatDraftDialogOpen,
@@ -99,13 +94,10 @@ export const AppDialogs: React.FC<AppDialogsProps> = ({
   simpleBlogLocalImagesToRepo = false,
   notification,
   attachmentContext,
-  t,
   uiScaleStyle,
   buildPayload,
   onCloseSettings,
   onUpdateSettings,
-  onCloseNewNote,
-  onSubmitNewNote,
   onClosePublishTarget,
   onSelectSimpleBlog,
   onSelectWechatDraft,
@@ -184,16 +176,6 @@ export const AppDialogs: React.FC<AppDialogsProps> = ({
         settings={settings}
         onUpdateSettings={onUpdateSettings}
         uiScaleStyle={uiScaleStyle}
-      />
-
-      <PromptDialog
-        isOpen={isNewNoteDialogOpen}
-        onClose={onCloseNewNote}
-        onSubmit={onSubmitNewNote}
-        title={t("app_newFile")}
-        label={t("app_fileName")}
-        defaultValue={t("app_untitled")}
-        submitText={t("common_create")}
       />
 
       <PublishTargetDialog

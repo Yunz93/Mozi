@@ -107,6 +107,7 @@ export default {
     "Preparing the semantic index. Keyword search stays available.",
   start_title: "Start with a sentence.",
   start_now: "Start writing",
+  start_browserHint: "Name your note, then choose where to save the Markdown file.",
   start_hint: "Drafts are saved on this device. Save a Markdown copy anywhere.",
   start_drafts: "Local drafts",
   start_copy: "Save a Markdown copy",

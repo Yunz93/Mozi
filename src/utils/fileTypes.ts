@@ -24,6 +24,10 @@ export function isHtmlFile(name: string): boolean {
   return /\.html?$/i.test(name);
 }
 
+export function stripMarkdownExtension(value: string): string {
+  return value.replace(/\.(md|markdown)$/i, "");
+}
+
 export function isMarkdownFile(name: string): boolean {
   // Obsidian drawings use `.excalidraw.md` — treat as Excalidraw, not notes.
   if (isExcalidrawFileName(name)) return false;
@@ -75,10 +79,7 @@ export function getRenameDialogDefaultValue(fileName: string): string {
   if (isExcalidrawFile(fileName)) {
     return fileName.replace(/\.excalidraw(?:\.json|\.md)?$/i, "");
   }
-  if (/\.(md|markdown)$/i.test(fileName)) {
-    return fileName.replace(/\.(md|markdown)$/i, "");
-  }
-  return fileName;
+  return stripMarkdownExtension(fileName);
 }
 
 /**

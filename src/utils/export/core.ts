@@ -1,3 +1,4 @@
+import { stripMarkdownExtension } from "../fileTypes";
 import { isTauriEnvironment } from "../../types/filesystem";
 import type { SaveExportOptions } from "./types";
 
@@ -14,7 +15,7 @@ export function ensureFileExtension(
   filename: string,
   extension: string,
 ): string {
-  const baseFilename = filename.replace(/\.md$/i, "");
+  const baseFilename = stripMarkdownExtension(filename);
   const normalizedExtension = extension.startsWith(".")
     ? extension
     : `.${extension}`;
@@ -99,7 +100,8 @@ export async function saveExportFile({
           {
             description,
             accept: {
-              [mimeType]: [
+              // 选择器只接受 MIME 类型，字符集参数仅用于下载的 Blob。
+              [mimeType.split(";")[0].trim()]: [
                 defaultExtension.startsWith(".")
                   ? defaultExtension
                   : `.${defaultExtension}`,

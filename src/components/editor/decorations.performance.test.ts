@@ -8,6 +8,7 @@ import {
   type PluginValue,
 } from "@codemirror/view";
 import { markdown } from "@codemirror/lang-markdown";
+import { ensureSyntaxTree } from "@codemirror/language";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fencedCodeDecorations, markdownListDecorations } from "./decorations";
 import { getLivePreviewDecorationRange } from "./livePreview/shared";
@@ -44,6 +45,8 @@ describe("editor viewport decoration work", () => {
     const state = EditorState.create({ doc, extensions: [markdown()] });
     const view = viewport(state, 601, 610);
     const window = getLivePreviewDecorationRange(view);
+    // 模拟视口没有 CodeMirror 后台解析任务，先确保语法树覆盖待检查的区域。
+    expect(ensureSyntaxTree(state, window.to, 2000)).not.toBeNull();
     const plugin = createPlugin(fencedCodeDecorations, view);
     const found = ranges(plugin);
     expect(found.length).toBeGreaterThan(0);

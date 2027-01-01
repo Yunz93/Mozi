@@ -21,6 +21,7 @@ import {
   isMarkdownFile,
   isPreviewOnlyFile,
   resolveRenamedFileName,
+  stripMarkdownExtension,
 } from "../utils/fileTypes";
 import {
   createEmptyExcalidrawDocument,
@@ -179,12 +180,16 @@ export function useFileOperations() {
   const handleCreateFile = useCallback(
     async (parentFolder?: FileNode, fileName?: string) => {
       const timestamp = Date.now();
-      const normalizedName = (fileName?.trim() || `note-${timestamp}`).replace(
-        /\.md$/i,
-        "",
-      );
-      const finalFileName = `${normalizedName}.md`;
-      const documentTitle = normalizedName;
+      const name = fileName?.trim() || `note-${timestamp}`;
+      const finalFileName = isMarkdownFile(name) ? name : `${name}.md`;
+      const documentTitle = stripMarkdownExtension(finalFileName);
+      if (!documentTitle || isExcalidrawFile(name)) {
+        showNotification(
+          t(settings.language, "notifications_markdownExtension"),
+          "error",
+        );
+        return;
+      }
       const frontmatterBlock = buildFrontmatterFromMetadataTemplate(
         settings.metadataFields,
       );

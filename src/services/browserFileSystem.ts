@@ -1,6 +1,8 @@
 import type { FileNode } from "../types";
 import type { IFileSystem } from "../types/filesystem";
 import { useAppStore } from "../store/appStore";
+import { FileSystemError } from "../utils/errorHandler";
+import { isMarkdownFile } from "../utils/fileTypes";
 import { sanitizeTrashFolder } from "../utils/trashFolder";
 
 type IterableDirectoryHandle = FileSystemDirectoryHandle & {
@@ -112,7 +114,7 @@ export class BrowserFileSystem implements IFileSystem {
       });
 
       const file = await fileHandle.getFile();
-      const id = `browser-${Date.now()}-${file.name}`;
+      const id = `browser-${Date.now()}/${file.name}`;
       this.fileHandles.set(id, fileHandle);
       return id;
     } catch (error) {
@@ -130,7 +132,7 @@ export class BrowserFileSystem implements IFileSystem {
   async openDirectory(): Promise<string | null> {
     try {
       this.directoryHandle = await window.showDirectoryPicker();
-      this.rootPath = `browser-dir-${Date.now()}`;
+      this.rootPath = `browser-dir-${Date.now()}/${this.directoryHandle.name}`;
       return this.rootPath;
     } catch (error) {
       if ((error as Error).name === "AbortError") {
@@ -274,24 +276,46 @@ export class BrowserFileSystem implements IFileSystem {
   /**
    * Save file - shows save dialog if path is null
    */
-  async saveFile(path: string | null, content: string): Promise<string | null> {
+  async saveFile(
+    path: string | null,
+    content: string,
+    newFileName?: string,
+  ): Promise<string | null> {
     try {
       if (!path) {
         const fileHandle = await window.showSaveFilePicker({
+          suggestedName: newFileName,
           types: [
             {
               description: "Markdown Files",
-              accept: { "text/markdown": [".md"] },
+              accept: { "text/markdown": [".md", ".markdown"] },
             },
           ],
         });
 
         if (fileHandle) {
+          if (newFileName) {
+            if (!isMarkdownFile(fileHandle.name)) {
+              throw new FileSystemError(
+                "Invalid Markdown extension",
+                "INVALID_PATH",
+                fileHandle.name,
+              );
+            }
+            // 浏览器选择新文件时已生成空文件，拒绝覆盖有内容的目标。
+            if ((await fileHandle.getFile()).size > 0) {
+              throw new FileSystemError(
+                "A file with this name already exists.",
+                "FILE_EXISTS",
+                fileHandle.name,
+              );
+            }
+          }
           const writable = await fileHandle.createWritable();
           await writable.write(content);
           await writable.close();
 
-          const id = `browser-${Date.now()}-${fileHandle.name}`;
+          const id = `browser-${Date.now()}/${fileHandle.name}`;
           this.fileHandles.set(id, fileHandle);
           this.invalidateObjectUrl(id);
           return id;
@@ -302,6 +326,8 @@ export class BrowserFileSystem implements IFileSystem {
       await this.writeFile(path, content);
       return path;
     } catch (error) {
+      if ((error as Error).name === "AbortError") return null;
+      if (error instanceof FileSystemError) throw error;
       console.error("Failed to save file:", error);
       throw error;
     }
@@ -383,21 +409,9 @@ export class BrowserFileSystem implements IFileSystem {
    * Check if file exists
    */
   async fileExists(path: string): Promise<boolean> {
-    try {
-      if (this.fileHandles.has(path)) {
-        return true;
-      }
-
-      if (this.directoryHandle) {
-        const relativePath = this.getRelativePath(path);
-        await this.getFileHandle(this.directoryHandle, relativePath);
-        return true;
-      }
-
-      return false;
-    } catch {
-      return false;
-    }
+    return (
+      this.fileHandles.has(path) || (await this.getEntryKind(path)) !== null
+    );
   }
 
   /**
@@ -860,6 +874,7 @@ declare global {
       }>;
     }): Promise<FileSystemFileHandle[]>;
     showSaveFilePicker(options?: {
+      suggestedName?: string;
       types?: Array<{
         description?: string;
         accept: Record<string, string[]>;

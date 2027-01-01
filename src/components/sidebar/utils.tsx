@@ -1,3 +1,4 @@
+import { stripMarkdownExtension } from "../../utils/fileTypes";
 import type { FileNode } from "../../types";
 import React from "react";
 import {
@@ -49,7 +50,7 @@ export const isTrashRootNode = (
 ): boolean => node.type === "folder" && isTrashRootName(node.name, trashFolder);
 
 export const normalizeSearchTarget = (name: string): string =>
-  name.replace(/\.md$/i, "").toLowerCase();
+  stripMarkdownExtension(name).toLowerCase();
 
 const escapeRegExp = (value: string): string =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

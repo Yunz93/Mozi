@@ -5,6 +5,8 @@ import { useAppStore } from "../store/appStore";
 import { useFileSystem } from "./useFileSystem";
 
 const mocks = vi.hoisted(() => ({
+  isTauri: vi.fn(() => true),
+  saveFile: vi.fn(),
   save: vi.fn(),
   openFile: vi.fn(),
   readFile: vi.fn(),
@@ -14,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ save: mocks.save }));
 vi.mock("../types/filesystem", () => ({
-  isTauriEnvironment: () => true,
+  isTauriEnvironment: mocks.isTauri,
   getFileSystem: async () => mocks,
 }));
 
@@ -27,7 +29,25 @@ describe("无知识库新建笔记", () => {
       showNotification: vi.fn(),
     });
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("浏览器直接写作用选择的名称建标签页，只写入一次", async () => {
+    mocks.isTauri.mockReturnValue(false);
+    vi.stubGlobal("showSaveFilePicker", vi.fn());
+    mocks.saveFile.mockResolvedValue("browser-123/最终名.markdown");
+    const { result } = renderHook(() => useFileSystem());
+    await act(async () => {
+      expect(await result.current.createFile("原名.md", "你好")).toMatchObject({
+        name: "最终名.markdown",
+        id: "browser-123/最终名.markdown",
+      });
+    });
+    expect(mocks.saveFile).toHaveBeenCalledWith(null, "你好", "原名.md");
+    expect(mocks.createFile).not.toHaveBeenCalled();
+  });
 
   it("以用户最终选择的路径创建单文件，保留原名作为默认建议", async () => {
     mocks.save.mockResolvedValue("/notes/最终名.md");
@@ -100,6 +120,20 @@ describe("在知识库内打开文件", () => {
     });
   });
   afterEach(cleanup);
+
+  it("同名文件夹只提示冲突，不添加重复节点或抛出未处理的异常", async () => {
+    mocks.fileExists.mockResolvedValue(true);
+    const before = useAppStore.getState().files;
+    const { result } = renderHook(() => useFileSystem());
+    await act(async () => {
+      expect(await result.current.createFolder("子目录", "/vault")).toBeNull();
+    });
+    expect(useAppStore.getState().files).toBe(before);
+    expect(useAppStore.getState().showNotification).toHaveBeenCalledWith(
+      expect.any(String),
+      "error",
+    );
+  });
 
   it("从选择器打开嵌套文件时保留整棵树和已有节点", async () => {
     const before = useAppStore.getState().files;

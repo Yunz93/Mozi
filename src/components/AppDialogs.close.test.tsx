@@ -53,7 +53,6 @@ function mount(
 ) {
   const props = {
     settings: defaultSettings,
-    t: (key: string) => key,
     uiScaleStyle: {},
     notification,
   } as React.ComponentProps<typeof AppDialogs>;

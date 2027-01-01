@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { FileText, FolderOpen, PencilLine, FileUp } from "lucide-react";
+import { isTauriEnvironment } from "../types/filesystem";
 import { useI18n } from "../hooks/useI18n";
 import { listLocalDrafts } from "../services/documents/localDrafts";
 
@@ -107,7 +108,17 @@ export const KnowledgeBaseOnboarding: React.FC<{
         </div>
         <Scene />
         <h1>{t("start_title")}</h1>
-        {onStart && <p>{t(vault ? "start_vaultHint" : "start_hint")}</p>}
+        {onStart && (
+          <p>
+            {t(
+              vault
+                ? "start_vaultHint"
+                : isTauriEnvironment()
+                  ? "start_hint"
+                  : "start_browserHint",
+            )}
+          </p>
+        )}
 
         <div className="start-actions">
           {onStart && (

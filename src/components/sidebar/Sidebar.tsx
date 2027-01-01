@@ -35,9 +35,13 @@ import { ConfirmDialog, PromptDialog } from "../ui/Dialog";
 
 import { filterNodesByFileName, highlightSearchText } from "./utils";
 import { useI18n } from "../../hooks/useI18n";
-import { isExcalidrawFile, isSavableDocumentFile } from "../../utils/fileTypes";
+import {
+  getRenameDialogDefaultValue,
+  isExcalidrawFile,
+  isSavableDocumentFile,
+  stripMarkdownExtension,
+} from "../../utils/fileTypes";
 import { applyFixedMenuViewportFit } from "../../utils/fitFixedMenuToViewport";
-import { getRenameDialogDefaultValue } from "../../utils/fileTypes";
 import { hasExternalFilePayload } from "../../utils/droppedFiles";
 import { encodeWikiLinkPath } from "../../utils/wikiLinks";
 
@@ -766,10 +770,10 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                             <div className="min-w-0 w-full">
                               <div
                                 className="truncate text-sm font-semibold leading-snug"
-                                title={file.name.replace(/\.md$/i, "")}
+                                title={stripMarkdownExtension(file.name)}
                               >
                                 {highlightSearchText(
-                                  file.name.replace(/\.md$/i, ""),
+                                  stripMarkdownExtension(file.name),
                                   searchQuery,
                                 )}
                               </div>

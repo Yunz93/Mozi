@@ -46,6 +46,7 @@ import { findFileInTree } from "../utils/fileTree";
 import {
   isExcalidrawWorkspaceFile,
   isMarkdownFile,
+  stripMarkdownExtension,
   isPreviewOnlyFile,
 } from "../utils/fileTypes";
 
@@ -122,7 +123,7 @@ export function useExportActions(highlighter?: ShikiHighlighter | null) {
 
     try {
       const htmlContent = await exportToHtml(content, {
-        title: activeFile.name.replace(".md", ""),
+        title: stripMarkdownExtension(activeFile.name),
         theme: settings.themeMode,
         includeTOC: false,
         fontFamily: buildPreviewExportFontFamily(settings),
@@ -223,7 +224,7 @@ export function useExportActions(highlighter?: ShikiHighlighter | null) {
 
     try {
       const htmlContent = await exportToHtml(content, {
-        title: activeFile.name.replace(".md", ""),
+        title: stripMarkdownExtension(activeFile.name),
         theme: settings.themeMode,
         includeTOC: false,
         fontFamily: buildPreviewExportFontFamily(settings),
@@ -238,7 +239,7 @@ export function useExportActions(highlighter?: ShikiHighlighter | null) {
         language: settings.language,
       });
       const filename =
-        activeFile.name.replace(/\.(md|markdown)$/i, "") || "export";
+        stripMarkdownExtension(activeFile.name) || "export";
       const savedPath = await downloadHtml(
         htmlContent,
         filename,
@@ -308,7 +309,7 @@ export function useExportActions(highlighter?: ShikiHighlighter | null) {
 
       try {
         const htmlContent = await exportToHtml(content, {
-          title: activeFile.name.replace(".md", ""),
+          title: stripMarkdownExtension(activeFile.name),
           theme: settings.themeMode,
           includeTOC: false,
           fontFamily: buildPreviewExportFontFamily(settings),
@@ -331,7 +332,7 @@ export function useExportActions(highlighter?: ShikiHighlighter | null) {
 
         return {
           html: htmlContent,
-          filenameBase: activeFile.name.replace(/\.md$/i, ""),
+          filenameBase: stripMarkdownExtension(activeFile.name),
           sourceFilePath: activeFile.path,
         };
       } finally {

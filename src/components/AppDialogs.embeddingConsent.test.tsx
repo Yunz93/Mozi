@@ -60,7 +60,6 @@ function applyTheme(theme: "light" | "dark", accent = "default") {
 function openConsent() {
   const props = {
     settings: useAppStore.getState().settings,
-    t: (key: string) => key,
     uiScaleStyle: {},
     notification: null,
   } as React.ComponentProps<typeof AppDialogs>;

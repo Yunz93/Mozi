@@ -9,12 +9,14 @@ import { registerActiveEditorFlush } from "../utils/editorSelectionBridge";
 import { getFileSystem } from "../types/filesystem";
 
 const {
+  createFileMock,
   readFileMock,
   diskReadMock,
   isNonUtf8PathMock,
   writeFileMock,
   renameFileMock,
 } = vi.hoisted(() => ({
+  createFileMock: vi.fn(),
   readFileMock: vi.fn(),
   diskReadMock: vi.fn(),
   isNonUtf8PathMock: vi.fn((_path?: string) => false),
@@ -27,7 +29,7 @@ const {
 vi.mock("./useFileSystem", () => ({
   useFileSystem: () => ({
     readFile: readFileMock,
-    createFile: vi.fn(),
+    createFile: createFileMock,
     createFolder: vi.fn(),
     renameFile: renameFileMock,
     deleteFile: vi.fn(),
@@ -132,6 +134,21 @@ describe("useFileOperations", () => {
       settings: defaultSettings,
     });
   });
+
+  it.each(["记录.markdown", "记录.MD", "记录.MarkDown"])(
+    "新建 %s 时保留扩展名，标题只取文件主体",
+    async (name) => {
+      useAppStore.setState({ rootFolderPath: "/vault" });
+      let ops!: ReturnType<typeof useFileOperations>;
+      render(<Harness onReady={(value) => (ops = value)} />);
+      await act(async () => ops.handleCreateFile(undefined, name));
+      expect(createFileMock).toHaveBeenCalledWith(
+        name,
+        expect.stringContaining("# 记录\n\n"),
+        undefined,
+      );
+    },
+  );
 
   it("flushes buffered drawing changes before renaming its path", async () => {
     diskReadMock.mockResolvedValue("original scene");

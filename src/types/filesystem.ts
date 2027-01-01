@@ -41,7 +41,11 @@ export interface IFileSystem {
   getFileObjectUrl?(path: string): Promise<string>;
   /** Drop a cached object URL and read the file again (dead blob recovery). */
   refreshFileObjectUrl?(path: string): Promise<string>;
-  saveFile(path: string | null, content: string): Promise<string | null>;
+  saveFile(
+    path: string | null,
+    content: string,
+    newFileName?: string,
+  ): Promise<string | null>;
   renameFile(oldPath: string, newName: string): Promise<string>;
   renameEntry?(
     oldPath: string,

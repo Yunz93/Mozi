@@ -123,6 +123,7 @@ import {
 import { KnowledgeBaseOnboarding } from "./components/KnowledgeBaseOnboarding";
 import { KnowledgeBaseLoadingScreen } from "./components/KnowledgeBaseLoadingScreen";
 import { WhatsNewDialog } from "./components/WhatsNewDialog";
+import { PromptDialog } from "./components/ui/Dialog";
 import { AppDialogs } from "./components/AppDialogs";
 import {
   getCurrentAppWindowLabel,
@@ -1379,6 +1380,18 @@ const App: React.FC = () => {
     </div>
   ) : null;
 
+  const newNoteDialog = (
+    <PromptDialog
+      isOpen={isNewNoteDialogOpen}
+      onClose={() => setIsNewNoteDialogOpen(false)}
+      onSubmit={handleSubmitNewNote}
+      title={t("app_newFile")}
+      label={t("app_fileName")}
+      defaultValue={t("app_untitled")}
+      submitText={t("common_create")}
+    />
+  );
+
   if (shouldShowKnowledgeBaseLoading) {
     return (
       <KnowledgeBaseLoadingScreen
@@ -1404,6 +1417,7 @@ const App: React.FC = () => {
           {...startActions}
           onSkip={() => updateSettings({ skipKnowledgeBaseOnboarding: true })}
         />
+        {newNoteDialog}
         {taskPanel}
         {directoryScanOverlay}
         {notification ? (
@@ -1549,7 +1563,11 @@ const App: React.FC = () => {
                         ? localDraftTitle || t("start_draftName")
                         : undefined
                     }
-                    folderName={activeFile?.path?.split(/[/\\]/).at(-2)}
+                    folderName={
+                      /^browser-\d+\//.test(activeFile?.path ?? "")
+                        ? undefined
+                        : activeFile?.path?.split(/[/\\]/).at(-2)
+                    }
                     viewMode={viewMode}
                     onViewModeChange={handleToolbarViewModeChange}
                     onAskVault={() => setIsAskVaultOpen((prev) => !prev)}
@@ -1667,10 +1685,10 @@ const App: React.FC = () => {
           onDeleteForever={fileOps.handleDeleteForever}
           onEmptyTrash={fileOps.handleEmptyTrash}
         />
+        {!isFocusModeActive && newNoteDialog}
         {!isFocusModeActive && (
           <AppDialogs
             isSettingsOpen={isSettingsOpen}
-            isNewNoteDialogOpen={isNewNoteDialogOpen}
             isPublishTargetDialogOpen={isPublishTargetDialogOpen}
             isSimpleBlogDialogOpen={isSimpleBlogDialogOpen}
             isWechatDraftDialogOpen={isWechatDraftDialogOpen}
@@ -1689,13 +1707,10 @@ const App: React.FC = () => {
             }
             notification={notification}
             attachmentContext={{ files, rootFolderPath }}
-            t={t as unknown as (key: string) => string}
             uiScaleStyle={uiScaleStyle}
             buildPayload={buildLongImageSharePayload}
             onCloseSettings={() => setSettingsOpen(false)}
             onUpdateSettings={updateSettings}
-            onCloseNewNote={() => setIsNewNoteDialogOpen(false)}
-            onSubmitNewNote={handleSubmitNewNote}
             onClosePublishTarget={() => setIsPublishTargetDialogOpen(false)}
             onSelectSimpleBlog={handleSelectSimpleBlogPublish}
             onSelectWechatDraft={handleSelectWechatDraftPublish}

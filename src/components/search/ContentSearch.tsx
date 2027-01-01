@@ -30,10 +30,12 @@ export function buildSearchRegex(
     ? text
     : text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   if (options.wholeWord) {
-    pattern = `\\b(?:${pattern})\\b`;
+    const word = "[\\p{L}\\p{M}\\p{N}_]";
+    pattern = `(?<!${word})(?:${pattern})(?!${word})`;
   }
   try {
-    return new RegExp(pattern, options.caseSensitive ? "g" : "gi");
+    const flags = options.caseSensitive ? "g" : "gi";
+    return new RegExp(pattern, options.wholeWord ? flags + "u" : flags);
   } catch {
     return null;
   }
@@ -55,7 +57,10 @@ export function findContentSearchMatches(
   let match: RegExpExecArray | null;
   while ((match = regex.exec(content)) !== null) {
     if (match[0].length === 0) {
-      regex.lastIndex += 1;
+      // Unicode 模式下从代理对中间继续会退回同一个空匹配。
+      const codePoint = content.codePointAt(regex.lastIndex);
+      regex.lastIndex +=
+        regex.unicode && codePoint && codePoint > 0xffff ? 2 : 1;
       continue;
     }
 
@@ -278,6 +283,8 @@ export const ContentSearch: React.FC<ContentSearchProps> = ({ onClose }) => {
       if (!all || changes.length >= MAX_MATCHES) break;
     }
     if (!changes.length) return;
+    // 替换后按钮可能被禁用，保留搜索面板的键盘焦点。
+    searchInputRef.current?.focus();
     if (view) {
       view.dispatch({ changes, userEvent: "input.replace" });
       return;

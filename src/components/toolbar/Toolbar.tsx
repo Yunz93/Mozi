@@ -3,6 +3,7 @@ import type { HistoryTarget } from "../../services/documents/localHistory";
 import { selectDocumentSession } from "../../services/documents/sessionSnapshot";
 import {
   isMarkdownFile,
+  stripMarkdownExtension,
   isExcalidrawWorkspaceFile,
 } from "../../utils/fileTypes";
 import React, {
@@ -139,7 +140,7 @@ export const Toolbar: React.FC<ToolbarProps> = React.memo(
     const documentDisabled = isPreviewOnlyFile || !fileName;
     const writingDisabled = documentDisabled || viewMode !== ViewMode.LIVE;
     const exportDisabled = documentDisabled || isExporting;
-    const displayFileName = fileName.replace(/\.md$/i, "");
+    const displayFileName = stripMarkdownExtension(fileName);
     const themeActionLabel = t(
       themeMode === "dark" ? "toolbar_switchToLight" : "toolbar_switchToDark",
     );

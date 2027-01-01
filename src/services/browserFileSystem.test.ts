@@ -40,6 +40,7 @@ function createFixture(caseSensitive = false) {
         const snapshot = entry.bytes.slice();
         return {
           name: entry.name,
+          size: snapshot.length,
           text: async () => new TextDecoder().decode(snapshot),
           arrayBuffer: async () => snapshot.buffer,
         };
@@ -147,7 +148,39 @@ function createFixture(caseSensitive = false) {
 
 const bytes = new Uint8Array([0, 255, 128, 1]);
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("浏览器文件选择与名称冲突", () => {
+  it("已存在的目录也会阻止同名创建", async () => {
+    const { fs, add, directory } = createFixture();
+    add("子目录");
+    vi.stubGlobal("window", { showDirectoryPicker: async () => directory });
+    const root = await fs.openDirectory();
+    expect(root).toMatch(/\/vault$/);
+    expect(await fs.fileExists(root + "/子目录")).toBe(true);
+    expect(await fs.fileExists(root + "/不存在")).toBe(false);
+  });
+
+  it("独立新建时取消、扩展名不符或选择非空文件均不写入", async () => {
+    const { fs, directory, add, writes } = createFixture();
+    add("已有.md", bytes);
+    add("文件.txt", new Uint8Array());
+    const picker = vi
+      .fn()
+      .mockRejectedValueOnce(new DOMException("取消", "AbortError"))
+      .mockResolvedValueOnce(await directory.getFileHandle("文件.txt"))
+      .mockResolvedValueOnce(await directory.getFileHandle("已有.md"));
+    vi.stubGlobal("window", { showSaveFilePicker: picker });
+    const create = () => fs.saveFile(null, "新笔记", "笔记.md");
+    expect(await create()).toBeNull();
+    await expect(create()).rejects.toMatchObject({ code: "INVALID_PATH" });
+    await expect(create()).rejects.toMatchObject({ code: "FILE_EXISTS" });
+    expect(writes).toHaveLength(0);
+  });
+});
 
 describe("BrowserFileSystem safe rename", () => {
   it("passes imported blobs directly to the browser writer and aborts failed writes", async () => {

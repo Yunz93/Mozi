@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import { FileTypeIcon } from "../FileTypeIcon";
 import type { FileNode } from "../../types";
-import { isOpenableFile } from "../../utils/fileTypes";
+import { isOpenableFile, stripMarkdownExtension } from "../../utils/fileTypes";
 import { getFileTypeBadge } from "../../utils/fileIconKind";
 import { useI18n } from "../../hooks/useI18n";
 import { useAppStore } from "../../store/appStore";
@@ -207,7 +207,7 @@ export const FileTreeItem: React.FC<FileTreeItemProps> = React.memo(
 
     const isActive = node.id === activeId;
     const displayName =
-      node.type === "file" ? node.name.replace(/\.md$/i, "") : node.name;
+      node.type === "file" ? stripMarkdownExtension(node.name) : node.name;
     const itemTitle = !canOpen
       ? `${displayName} · ${t("sidebar_fileTypeNotSupported")}`
       : displayName;

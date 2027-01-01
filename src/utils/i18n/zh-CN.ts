@@ -96,6 +96,7 @@ export default {
   search_preparingModel: "正在准备语义索引，就绪前仍使用关键词检索。",
   start_title: "从一句话开始。",
   start_now: "直接写作",
+  start_browserHint: "输入笔记名称后，选择 Markdown 文件的保存位置。",
   start_hint: "草稿自动保存在本机，随时可以另存为 Markdown 文件。",
   start_drafts: "本机草稿",
   start_copy: "另存为 Markdown",

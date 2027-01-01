@@ -665,6 +665,26 @@ export function useFileSystem() {
             return null;
           }
           fullPath = selected;
+        } else if (
+          isMarkdownFile(fileName) &&
+          typeof window.showSaveFilePicker === "function"
+        ) {
+          // 浏览器选择器直接返回文件句柄，保存后不能再按目录路径创建一次。
+          const path = await fs.saveFile(
+            null,
+            content,
+            getPathBasename(fileName),
+          );
+          if (!path || useAppStore.getState().rootFolderPath) return null;
+          const file: FileNode = {
+            id: path,
+            path,
+            name: getPathBasename(path),
+            type: "file",
+            isTrash: false,
+          };
+          useAppStore.getState().addFile(file);
+          return file;
         } else {
           showNotification(
             t(settings.language, "notifications_noKnowledgeBaseOpened"),
@@ -690,6 +710,17 @@ export function useFileSystem() {
       } catch (error) {
         if (error instanceof FileSystemError && error.code === "FILE_EXISTS") {
           throw error;
+        }
+        if (
+          !isTauriEnvironment() &&
+          error instanceof FileSystemError &&
+          error.code === "INVALID_PATH"
+        ) {
+          showNotification(
+            t(settings.language, "notifications_markdownExtension"),
+            "error",
+          );
+          return null;
         }
         handleFileSystemError(error, "Failed to create file");
         return null;
@@ -730,13 +761,17 @@ export function useFileSystem() {
         return newNode;
       } catch (error) {
         if (error instanceof FileSystemError && error.code === "FILE_EXISTS") {
-          throw error;
+          showNotification(
+            t(settings.language, "notifications_fileExists"),
+            "error",
+          );
+          return null;
         }
         handleFileSystemError(error, "Failed to create folder");
         return null;
       }
     },
-    [showNotification, handleFileSystemError],
+    [showNotification, handleFileSystemError, settings.language],
   );
 
   /**

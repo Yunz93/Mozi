@@ -1,3 +1,4 @@
+import { stripMarkdownExtension } from './fileTypes';
 import type { FileNode } from '../types';
 import { createHeadingSlug, flattenHeadingNodes, parseHeadings, type HeadingNode } from './outline';
 
@@ -33,9 +34,7 @@ function getRelativePath(path: string, rootPath: string | null | undefined): str
   return normalizedPath;
 }
 
-export function stripMarkdownExtension(value: string): string {
-  return value.replace(/\.(md|markdown)$/i, '');
-}
+export { stripMarkdownExtension } from './fileTypes';
 
 export function isMarkdownNoteFile(fileName: string): boolean {
   return /\.(md|markdown)$/i.test(fileName);

@@ -90,7 +90,7 @@ export const KnowledgeBaseHeader: React.FC<KnowledgeBaseHeaderProps> = ({
         title={
           disabled
             ? t("sidebar_openKnowledgeBaseDisabledStandalone")
-            : path || t("app_openKnowledgeBase")
+            : path?.replace(/^browser-dir-\d+\//, "") || t("app_openKnowledgeBase")
         }
       >
         <Folder size={16} className="shrink-0" aria-hidden />

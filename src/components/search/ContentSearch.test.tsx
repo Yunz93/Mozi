@@ -19,6 +19,27 @@ import { defaultSettings, useAppStore } from "../../store/appStore";
 import { ViewMode } from "../../types";
 
 describe("findContentSearchMatches", () => {
+  it("按 Unicode 字符边界区分独立词和词内片段", () => {
+    const content = "苹果汁 苹果，青苹果 _苹果 (Café) Café2 cafe\u0301";
+    const { matches } = findContentSearchMatches(content, "苹果|café|cafe", {
+      caseSensitive: false,
+      useRegex: true,
+      wholeWord: true,
+    });
+    expect(
+      matches.map(({ index, length }) => content.slice(index, index + length)),
+    ).toEqual(["苹果", "Café"]);
+  });
+
+  it("跳过表情前的零长度匹配并继续搜索", () => {
+    const { matches } = findContentSearchMatches("🍎 苹果", "(?=🍎)|苹果", {
+      caseSensitive: false,
+      useRegex: true,
+      wholeWord: true,
+    });
+    expect(matches).toEqual([{ index: 3, length: 2 }]);
+  });
+
   it("正则全字匹配对每个备选词都检查左右边界", () => {
     const { matches } = findContentSearchMatches(
       "food xbar foo bar",
@@ -140,6 +161,7 @@ describe("ContentSearch replace history", () => {
     );
     expect(replaceCurrent).toBeTruthy();
     fireEvent.click(replaceCurrent!);
+    expect(document.activeElement).toBe(getByPlaceholderText(/搜索|Search/i));
 
     expect(view.state.doc.toString()).toBe("hi world hello");
     undo(view);
