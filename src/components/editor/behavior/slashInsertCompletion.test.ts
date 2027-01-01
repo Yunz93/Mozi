@@ -1,7 +1,12 @@
 /** @vitest-environment happy-dom */
 
-import { afterEach, describe, expect, it } from "vitest";
-import { CompletionContext } from "@codemirror/autocomplete";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  CompletionContext,
+  autocompletion,
+  currentCompletions,
+  startCompletion,
+} from "@codemirror/autocomplete";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { markdownSlashInsertCompletion } from "./slashInsertCompletion";
@@ -186,4 +191,32 @@ describe("openTableInsertPicker", () => {
     expect(lines).toHaveLength(5);
     view.destroy();
   });
+});
+
+it("斜杠菜单展开后继续输入尺寸会更新选项", async () => {
+  const view = new EditorView({
+    parent: document.body,
+    doc: "/",
+    selection: { anchor: 1 },
+    extensions: [autocompletion({ override: [markdownSlashInsertCompletion] })],
+  });
+  try {
+    view.focus();
+    startCompletion(view);
+    await vi.waitFor(() =>
+      expect(currentCompletions(view.state).length).toBeGreaterThan(1),
+    );
+    for (const char of "3x4") {
+      view.dispatch(view.state.replaceSelection(char), {
+        userEvent: "input.type",
+      });
+    }
+    await vi.waitFor(() => {
+      expect(currentCompletions(view.state).map((item) => item.detail)).toEqual(
+        ["3×4"],
+      );
+    });
+  } finally {
+    view.destroy();
+  }
 });

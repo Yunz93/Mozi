@@ -1,7 +1,7 @@
 import { EditorSelection } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { convertHtmlToMarkdown } from "../../../utils/htmlToMarkdown";
-import { isInsideFencedCode, isInsideFrontmatter } from "./core";
+import { isLiteralPasteContext } from "./core";
 
 /**
  * Convert clipboard HTML to Markdown when the setting is on.
@@ -16,8 +16,8 @@ export function tryConvertHtmlPaste(
 
   const selection = view.state.selection.main;
   if (
-    isInsideFencedCode(view.state, selection.from) ||
-    isInsideFrontmatter(view.state, selection.from)
+    view.state.selection.ranges.length !== 1 ||
+    isLiteralPasteContext(view.state, selection.from)
   ) {
     return false;
   }

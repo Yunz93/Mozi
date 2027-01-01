@@ -183,6 +183,5 @@ export function markdownSlashInsertCompletion(
     to: context.pos,
     options,
     filter: false,
-    validFor: /^\/[^\n]*$/,
   };
 }

@@ -15,6 +15,8 @@ import {
 import {
   toggleInlineCode,
   toggleBold,
+  toggleItalic,
+  insertCodeBlock,
 } from "@/components/editor/behavior/commands/inline";
 import { insertTableRowBelow } from "@/components/editor/behavior/tables";
 import { renderMarkdown } from "@/utils/markdown";
@@ -316,4 +318,109 @@ it("keeps a pipe table literal after a pseudo-closer in a code sample", () => {
       .querySelector("code")
       ?.textContent?.trimEnd(),
   ).toBe(code);
+});
+
+describe("选区格式和原文保护", () => {
+  it.each([
+    ["前甲乙后", 1, 3, "前\n```\n甲乙\n```\n后"],
+    ["甲\n乙\n丙", 0, 4, "```\n甲\n乙\n```\n丙"],
+    ["```md\n正文\n```", 0, 12, "````\n```md\n正文\n```\n````"],
+    ["左右", 1, 1, "左\n```\n\n```\n右"],
+  ] as const)("插入代码块保留正文 %s", (doc, from, to, expected) => {
+    const next = run(state(doc, to, from), insertCodeBlock);
+    expect(next.doc.toString()).toBe(expected);
+    expect(
+      next.sliceDoc(next.selection.main.from, next.selection.main.to),
+    ).toBe(doc.slice(from, to).replace(/\n$/, ""));
+    expect(run(next, undo).doc.toString()).toBe(doc);
+  });
+
+  it.each([
+    ["**正文**", 0, 6, "***正文***"],
+    ["**正文**", 2, 4, "***正文***"],
+    [" 正文 ", 0, 4, " *正文* "],
+  ] as const)("斜体叠加和取消 %s", (doc, from, to, expected) => {
+    const next = run(state(doc, to, from), toggleItalic);
+    expect(next.doc.toString()).toBe(expected);
+    expect(html(expected).querySelector("em")?.textContent).toBe("正文");
+    expect(run(next, toggleItalic).doc.toString()).toBe(doc);
+  });
+
+  it.each(["    code", "`code`", "```md\ncode\n```"])(
+    "代码中的网址按原文粘贴 %s",
+    (doc) => {
+      const v = view(state(doc, doc.indexOf("code") + 1));
+      expect(handleStructuredPaste(v, paste("https://a.test"))).toBe(false);
+    },
+  );
+
+  it.each(["[链接]()", "![图片]()", "[链接](old)"])(
+    "替换链接目标时不嵌套链接 %s",
+    (doc) => {
+      const v = view(state(doc, doc.indexOf("(") + 1, doc.length - 1));
+      expect(handleStructuredPaste(v, paste("https://a.test/a)b"))).toBe(true);
+      expect(v.state.doc.toString()).toBe(
+        doc.replace(/\(.*\)/, "(<https://a.test/a)b>)"),
+      );
+    },
+  );
+});
+
+it.each([
+  ["- [x] 已完成", "- [ ] "],
+  ["> - [X] 已完成", "> - [ ] "],
+  ["```md\n> 代码", ""],
+  ["> ```md\n> > 代码", "> "],
+])("回车只延续需要的标记 %s", (doc, continuation) => {
+  const next = run(state(doc), handleSmartEnter);
+  expect(next.doc.toString()).toBe(doc + "\n" + continuation);
+});
+
+it("多行粘贴保留已完成项，新增任务默认为未完成", () => {
+  const v = view(state("- [x] 原任务"));
+  expect(handleStructuredPaste(v, paste("。\n新任务"))).toBe(true);
+  expect(v.state.doc.toString()).toBe("- [x] 原任务。\n- [ ] 新任务");
+});
+
+it("公式中的负号和序号不参与列表续写和自动编号", () => {
+  const doc = "$$\n- x\n1. a\n9. b\n$$\n\n1. 甲\n8. 乙";
+  const before = state(doc, doc.indexOf("x") + 1);
+  expect(run(before, handleSmartEnter).doc.toString()).toBe(
+    doc.replace("x", "x\n"),
+  );
+  const changes = getStrictOrderedListNormalizationChanges(before);
+  expect(before.update({ changes: changes! }).state.doc.toString()).toBe(
+    doc.replace("8. 乙", "2. 乙"),
+  );
+});
+
+it.each([
+  ["A. 甲\nB. 乙\nC. 丙", "D. "],
+  ["C. 第三项", "D. "],
+  ["H. 甲\nI. 乙", "J. "],
+  ["i. 甲\nii. 乙", "iii. "],
+  ["IV. 甲\nV. 乙", "VI. "],
+])("字母和罗马数字续写 %s", (doc, marker) => {
+  expect(run(state(doc), handleSmartEnter).doc.toString()).toBe(
+    doc + "\n" + marker,
+  );
+  expect(getStrictOrderedListNormalizationChanges(state(doc))).toBeNull();
+});
+
+it.each(["\n\n", "\n\n\n"])("独立编号组保留各自的标记 %j", (separator) => {
+  const doc = [
+    "1. 数字\n2. 数字",
+    "A. 字母\nB. 字母",
+    "i. 罗马\nii. 罗马",
+  ].join(separator);
+  expect(getStrictOrderedListNormalizationChanges(state(doc))).toBeNull();
+});
+
+it("阅读模式保留空行分隔的数字、字母和罗马数字组", () => {
+  const doc = "1. 数字\n2. 数字\n\nA. 字母\nB. 字母\n\ni. 罗马\nii. 罗马";
+  expect(
+    Array.from(html(doc).querySelectorAll("ol"), (list) =>
+      list.getAttribute("type"),
+    ),
+  ).toEqual([null, "A", "i"]);
 });

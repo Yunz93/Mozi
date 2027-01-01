@@ -300,6 +300,60 @@ export function isInsideFencedCode(
   return stack.length > 0;
 }
 
+// Lezer 默认把公式中的负号、序号解析为列表。只保护已闭合的多行公式，
+// 避免孤立的 $$ 影响后续正文。按文档缓存，列表重排时只扫描一次。
+const mathLines = new WeakMap<EditorState["doc"], Set<number>>();
+
+export function isDisplayMathLine(
+  state: EditorState,
+  lineNumber: number,
+): boolean {
+  const doc = state.doc;
+  let lines = mathLines.get(doc);
+  if (!lines) {
+    lines = new Set<number>();
+    let start = 0;
+    let n = getFrontmatterRange(state)?.closingLineNumber ?? 0;
+    for (const text of doc.iterLines(n + 1)) {
+      n++;
+      if (!text.includes("$$")) continue;
+      if (start) {
+        if (text.trimEnd().endsWith("$$")) {
+          for (let i = start + 1; i < n; i++) lines.add(i);
+        }
+        start = 0;
+      } else if (
+        /^ {0,3}\$\$/.test(text) &&
+        !text.includes("$$", text.indexOf("$$") + 2) &&
+        !isInsideFencedCode(state, doc.line(n).to)
+      ) {
+        start = n;
+      }
+    }
+    mathLines.set(doc, lines);
+  }
+  return lines.has(lineNumber);
+}
+
+export function isLiteralBlock(state: EditorState, pos: number): boolean {
+  return (
+    isInsideFrontmatter(state, pos) ||
+    isIndentedCodeLine(state, state.doc.lineAt(pos)) ||
+    isInsideFencedCode(state, pos) ||
+    isDisplayMathLine(state, state.doc.lineAt(pos).number)
+  );
+}
+
+export function isLiteralPasteContext(
+  state: EditorState,
+  pos: number,
+): boolean {
+  return (
+    isLiteralBlock(state, pos) ||
+    syntaxTree(state).resolve(pos).name === "InlineCode"
+  );
+}
+
 /** True when a fenced block is still open before the given line (lines above only). */
 export function hasOpenFencedBlockBeforeLine(
   state: EditorState,
@@ -652,61 +706,61 @@ export function unwrapInline(
   before: string,
   after: string,
 ): boolean {
-  const hasSelection = state.selection.ranges.some((range) => !range.empty);
-
-  if (!hasSelection) {
-    const changes = state.changeByRange((range) => ({
-      changes: { from: range.from, to: range.to, insert: `${before}${after}` },
-      range: EditorSelection.cursor(range.from + before.length),
-    }));
-    dispatch(
-      state.update(changes, { scrollIntoView: true, userEvent: "input" }),
-    );
-    return true;
-  }
-
   const changes = state.changeByRange((range) => {
-    const selectedText = state.doc.sliceString(range.from, range.to);
-    const surroundingWrapped =
-      range.from >= before.length &&
-      state.doc.sliceString(range.from - before.length, range.from) ===
-        before &&
-      state.doc.sliceString(range.to, range.to + after.length) === after;
-    if (surroundingWrapped) {
+    const raw = state.sliceDoc(range.from, range.to);
+    if (!raw.trim()) {
+      return {
+        changes: { from: range.from, insert: before + after },
+        range: EditorSelection.cursor(range.from + before.length),
+      };
+    }
+
+    // 强调符号贴着正文，保留双击、跨行选择带上的边界空白。
+    const text = raw.trim();
+    const from = range.from + raw.indexOf(text);
+    const to = from + text.length;
+    const select = (start: number, end: number) =>
+      range.anchor > range.head
+        ? EditorSelection.range(end, start)
+        : EditorSelection.range(start, end);
+
+    // 两颗星是粗体，不能把其中一颗当作可取消的斜体。
+    const wraps = (left: string, right: string) =>
+      left.endsWith(before) &&
+      right.startsWith(after) &&
+      (before !== "*" ||
+        (!/(?:^|[^*])\*\*$/.test(left) && !/^\*\*(?!\*)/.test(right)));
+
+    if (
+      wraps(
+        state.sliceDoc(Math.max(0, from - 3), from),
+        state.sliceDoc(to, to + 3),
+      )
+    ) {
       return {
         changes: [
-          { from: range.from - before.length, to: range.from, insert: "" },
-          { from: range.to, to: range.to + after.length, insert: "" },
+          { from: from - before.length, to: from, insert: "" },
+          { from: to, to: to + after.length, insert: "" },
         ],
-        range: EditorSelection.range(
-          range.from - before.length,
-          range.to - before.length,
-        ),
+        range: select(from - before.length, to - before.length),
       };
     }
-    const alreadyWrapped =
-      selectedText.startsWith(before) && selectedText.endsWith(after);
-
-    if (alreadyWrapped) {
-      const unwrapped = selectedText.slice(
-        before.length,
-        selectedText.length - after.length,
-      );
+    if (
+      text.length > before.length + after.length &&
+      wraps(text.slice(-3), text.slice(0, 3))
+    ) {
+      const inner = text.slice(before.length, -after.length);
       return {
-        changes: { from: range.from, to: range.to, insert: unwrapped },
-        range: EditorSelection.range(range.from, range.from + unwrapped.length),
+        changes: { from, to, insert: inner },
+        range: select(from, from + inner.length),
       };
     }
-
     return {
       changes: [
-        { from: range.from, insert: before },
-        { from: range.to, insert: after },
+        { from, insert: before },
+        { from: to, insert: after },
       ],
-      range: EditorSelection.range(
-        range.from + before.length,
-        range.to + before.length,
-      ),
+      range: select(from + before.length, to + before.length),
     };
   });
 

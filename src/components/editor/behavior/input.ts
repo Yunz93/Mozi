@@ -3,12 +3,15 @@
  * Enter, Backspace, Tab, Shift-Tab, Paste
  */
 
+import { syntaxTree } from "@codemirror/language";
 import { indentLess, insertNewlineAndIndent } from "@codemirror/commands";
 import { insertNewlineContinueMarkupCommand } from "@codemirror/lang-markdown";
 import { EditorSelection, type StateCommand } from "@codemirror/state";
 import type { OrderedListMode } from "../../../types";
 import {
   isInsideFencedCode,
+  isLiteralPasteContext,
+  isDisplayMathLine,
   isIndentedCodeLine,
   isInsideFrontmatter,
   replaceCurrentLine,
@@ -26,6 +29,7 @@ import { moveAcrossInlineFormat } from "./inlineTab";
 import { buildQuotePrefix, buildQuoteRaw } from "./quotes";
 import {
   parseListItem,
+  resolveOrderedItem,
   formatOrderedMarkerValue,
   calculateOrderedListNumbers,
   getOrderedListParentForContinuation,
@@ -115,7 +119,13 @@ export const handleSmartEnter: StateCommand = ({
 
   // 代码块内使用默认行为
   if (isInsideFencedCode(state, main.from)) {
-    const quote = parseStructuredLine(state.doc.lineAt(main.from).text).quote;
+    // 引用层数由围栏的起始行决定，代码正文中的 > 只是普通字符。
+    let node = syntaxTree(state).resolve(main.from, -1);
+    while (node.parent && node.name !== "FencedCode") node = node.parent;
+    const quote =
+      node.name === "FencedCode"
+        ? parseStructuredLine(state.doc.lineAt(node.from).text).quote
+        : null;
     if (quote) {
       const insert = `\n${quote.indent}${quote.raw}`;
       dispatch(
@@ -135,12 +145,19 @@ export const handleSmartEnter: StateCommand = ({
     return handleFrontmatterEnter({ state, dispatch });
   }
 
+  const line = state.doc.lineAt(main.from);
+  const structured = parseStructuredLine(line.text);
+  if (
+    (structured.list || structured.quote || line.text.includes("|")) &&
+    isDisplayMathLine(state, line.number)
+  ) {
+    return insertNewlineAndIndent({ state, dispatch });
+  }
+
   // GFM 表格：单元格内 Enter 也走表格逻辑（不必在行尾）
   if (isInMarkdownTable(state, main.from)) {
     return handleTableEnter({ state, dispatch });
   }
-
-  const line = state.doc.lineAt(main.from);
 
   // 光标不在行尾时使用默认行为
   if (main.from !== line.to) {
@@ -149,8 +166,6 @@ export const handleSmartEnter: StateCommand = ({
       dispatch,
     });
   }
-
-  const structured = parseStructuredLine(line.text);
 
   // 使用新的列表处理逻辑
   if (structured.list) {
@@ -253,6 +268,11 @@ export function createHandleSmartBackspace(
     const line = state.doc.lineAt(main.from);
     const structured = parseStructuredLine(line.text);
 
+    if (
+      (structured.list || structured.quote) &&
+      isDisplayMathLine(state, line.number)
+    )
+      return false;
     if (structured.list) {
       const item = parseListItem(line.text, line.number, line.from);
       if (item) {
@@ -312,7 +332,12 @@ export function createHandleSmartTab(
     const indent = getIndentUnit(state);
 
     // 代码块内处理
-    if (insideFencedCode || isIndentedCodeLine(state, line)) {
+    if (
+      insideFencedCode ||
+      isIndentedCodeLine(state, line) ||
+      ((structured.list || structured.quote) &&
+        isDisplayMathLine(state, line.number))
+    ) {
       if (hasExpandedSelection) {
         return updateSelectedLines(
           state,
@@ -412,7 +437,12 @@ export function createHandleSmartShiftTab(
     );
 
     // 代码块内处理
-    if (insideFencedCode || isIndentedCodeLine(state, line)) {
+    if (
+      insideFencedCode ||
+      isIndentedCodeLine(state, line) ||
+      ((structured.list || structured.quote) &&
+        isDisplayMathLine(state, line.number))
+    ) {
       const handled = updateSelectedLines(state, dispatch, (lineText) => {
         const indent = getLeadingIndent(lineText);
         return `${removeIndentUnit(indent, getIndentUnit(state))}${lineText.slice(indent.length)}`;
@@ -478,51 +508,53 @@ export function handleStructuredPaste(
   const state = view.state;
   const selection = state.selection.main;
 
-  // 仅粘贴 URL、无选区 → [](url)，光标在 [] 之间以便填写链接文字
-  if (selection.empty && looksLikeUrl(normalized)) {
-    if (
-      isInsideFencedCode(state, selection.from) ||
-      isInsideFrontmatter(state, selection.from)
-    ) {
-      return false;
-    }
-    event.preventDefault();
+  const urlPaste = looksLikeUrl(normalized);
+  if (!urlPaste && !normalized.includes("\n")) return false;
+  if (
+    state.selection.ranges.length !== 1 ||
+    isLiteralPasteContext(state, selection.from)
+  ) {
+    return false;
+  }
+
+  if (urlPaste) {
     const url = escapeMarkdownUrl(normalized.trim());
+    const line = state.doc.lineAt(selection.from);
+    const before = state.sliceDoc(
+      Math.max(line.from, selection.from - 2),
+      selection.from,
+    );
+    const target = syntaxTree(state).resolve(selection.from, -1);
+    if (
+      target.name === "URL" &&
+      selection.to <= target.to &&
+      (selection.from !== target.from || selection.to !== target.to)
+    )
+      return false;
+    // 插入链接命令会把光标放在空目标中；替换已有目标时也只写入地址。
+    if (
+      before.endsWith("](") &&
+      state.sliceDoc(selection.to, selection.to + 1) === ")"
+    ) {
+      event.preventDefault();
+      insertText(view, url);
+      return true;
+    }
+
+    const label = state.sliceDoc(selection.from, selection.to);
+    event.preventDefault();
+    const insert = `[${label}](${url})`;
     view.dispatch(
       state.update({
-        changes: {
-          from: selection.from,
-          to: selection.to,
-          insert: `[](${url})`,
-        },
-        selection: EditorSelection.cursor(selection.from + 1),
+        changes: { from: selection.from, to: selection.to, insert },
+        selection: EditorSelection.cursor(
+          selection.from + (selection.empty ? 1 : insert.length),
+        ),
         scrollIntoView: true,
         userEvent: "input.paste",
       }),
     );
     return true;
-  }
-
-  // 有选区且粘贴内容为 URL → [选区文本](url)
-  if (!selection.empty && looksLikeUrl(normalized)) {
-    if (
-      isInsideFencedCode(state, selection.from) ||
-      isInsideFrontmatter(state, selection.from)
-    ) {
-      return false;
-    }
-    const selectedText = state.doc.sliceString(selection.from, selection.to);
-    event.preventDefault();
-    insertText(
-      view,
-      `[${selectedText}](${escapeMarkdownUrl(normalized.trim())})`,
-    );
-    return true;
-  }
-
-  // 单行或代码块内不处理
-  if (!normalized.includes("\n") || isInsideFencedCode(state, selection.from)) {
-    return false;
   }
 
   const line = state.doc.lineAt(selection.from);
@@ -536,6 +568,7 @@ export function handleStructuredPaste(
     return false;
   }
 
+  const resolved = resolveOrderedItem(state, item);
   const correctNumbers = calculateOrderedListNumbers(state);
   const baseNumber = correctNumbers.get(line.number) ?? item.number ?? 1;
 
@@ -546,15 +579,14 @@ export function handleStructuredPaste(
       const n = baseNumber + index;
       const seg = formatOrderedMarkerValue(
         n,
-        item.markerStyle ?? "decimal",
+        resolved.markerStyle ?? "decimal",
         item.delimiter ?? ".",
       );
       return `${quotePrefix}${item.indent}${seg} `;
     }
 
     if (item.type === "task") {
-      const checkbox = item.checkbox ?? "[ ]";
-      return `${quotePrefix}${item.indent}${item.marker} ${checkbox} `;
+      return `${quotePrefix}${item.indent}${item.marker} [ ] `;
     }
 
     return `${quotePrefix}${item.indent}${item.marker} `;

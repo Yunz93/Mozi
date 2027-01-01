@@ -3,6 +3,7 @@
  * Replaces `[ ]` / `[x]` TaskMarker nodes when the cursor is not on that line.
  */
 
+import { isolateHistory } from "@codemirror/commands";
 import { useAppStore } from "../../../store/appStore";
 import { t } from "../../../utils/i18n";
 import { RangeSetBuilder, type EditorState } from "@codemirror/state";
@@ -64,6 +65,7 @@ class TaskCheckboxWidget extends WidgetType {
       const next = this.checked ? "[ ]" : "[x]";
       view.dispatch({
         changes: { from: this.markerFrom, to: this.markerTo, insert: next },
+        annotations: isolateHistory.of("full"),
       });
     });
 

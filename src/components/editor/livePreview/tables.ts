@@ -22,6 +22,7 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from "@codemirror/view";
+import { isInsideFencedCode } from "../behavior/core";
 import { isolateHistory, redo, undo } from "@codemirror/commands";
 import {
   findTableAt,
@@ -1485,7 +1486,9 @@ function buildTableDecorationBuild(
   for (const table of tables) {
     const from = state.doc.line(table.startLine + 1).from;
     const to = state.doc.line(table.endLine + 1).to;
-    if (hasSkipAncestor(state, from)) continue;
+    // 初始语法树可能还没覆盖表格，先确认它不在代码围栏内。
+    if (hasSkipAncestor(state, from) || isInsideFencedCode(state, from + 1))
+      continue;
     coverage.push({ from, to });
     const reason =
       active?.from === from
@@ -1646,6 +1649,7 @@ export const livePreviewTables: Extension = [
           if (
             !located ||
             hasSkipAncestor(view.state, located.from) ||
+            isInsideFencedCode(view.state, located.from + 1) ||
             livePreviewBlockReason(
               "table",
               located.to - located.from,

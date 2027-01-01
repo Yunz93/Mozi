@@ -4,8 +4,8 @@
  */
 
 import type { EditorView } from '@codemirror/view';
-import { isInsideFencedCode, isInsideFrontmatter, unwrapInline } from './core';
-import { insertLink } from './commands/inline';
+import { isLiteralBlock, unwrapInline } from './core';
+import { insertLink, toggleInlineCode } from './commands/inline';
 
 export function markdownSelectionSurroundInputHandler(
   view: EditorView,
@@ -21,7 +21,7 @@ export function markdownSelectionSurroundInputHandler(
     return false;
   }
 
-  if (isInsideFencedCode(state, from) || isInsideFrontmatter(state, from)) {
+  if (isLiteralBlock(state, from)) {
     return false;
   }
 
@@ -36,7 +36,7 @@ export function markdownSelectionSurroundInputHandler(
   }
 
   if (text === '`') {
-    unwrapInline(state, view.dispatch, '`', '`');
+    toggleInlineCode({ state, dispatch: view.dispatch });
     return true;
   }
 

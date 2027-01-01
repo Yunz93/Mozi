@@ -29,6 +29,7 @@ import {
   getLevelFromIndent as getLevelFromIndentFromCore,
   getIndentFromLevel as getIndentFromLevelFromCore,
   getFrontmatterRange,
+  isDisplayMathLine,
   ORDERED_LIST_REGEX,
   ORDERED_LIST_HEAD_REGEX,
   UNORDERED_LIST_REGEX,
@@ -119,8 +120,8 @@ function parseOrderedListMarker(
     return { value: parseInt(arabicMatch[1], 10), delimiter: arabicMatch[2] };
   }
 
-  // 罗马数字: i., ii), iv., etc.（须在单字符字母之前，否则 i. 会被误判为第 9 项）
-  const romanMatch = markerText.match(/^([ivxlcdm]+)([.)])$/i);
+  // 单字母默认按字母处理，有明确的罗马数字相邻项时再按上下文判断。
+  const romanMatch = markerText.match(/^([ivxlcdm]{2,})([.)])$/i);
   if (romanMatch) {
     const romanValue = parseRomanNumeral(romanMatch[1]);
     if (romanValue > 0) {
@@ -199,17 +200,32 @@ export function formatOrderedMarkerValue(
   return `${body}${delimiter}`;
 }
 
-function extractOrderedMarkerRawPartFromLineText(
-  lineText: string,
-): string | null {
-  let text = lineText;
-  const quoteMatch = text.match(BLOCKQUOTE_REGEX);
-  if (quoteMatch) {
-    text = quoteMatch[3];
+// 单独的 C. 是第三个字母，IV. 后的 V. 则是第五个罗马数字。
+export function resolveOrderedItem(
+  state: EditorState,
+  item: ListItemInfo,
+): ListItemInfo {
+  if (item.type !== "ordered" || !/^[ivxlcdm][.)]$/i.test(item.marker))
+    return item;
+  const letter = item.marker[0];
+  const number = parseRomanNumeral(letter);
+  const markerStyle =
+    letter === letter.toUpperCase() ? "upper-roman" : "lower-roman";
+  for (const offset of [-1, 1]) {
+    const n = item.lineNumber + offset;
+    if (n < 1 || n > state.doc.lines) continue;
+    const line = state.doc.line(n);
+    const other = parseListItem(line.text, n, line.from);
+    if (
+      other?.markerStyle === markerStyle &&
+      other.number === number + offset &&
+      other.indent === item.indent &&
+      other.quotePrefix === item.quotePrefix
+    ) {
+      return { ...item, number, markerStyle };
+    }
   }
-  const ORDERED_HEAD = ORDERED_LIST_REGEX;
-  const m = text.match(ORDERED_HEAD);
-  return m ? m[2] : null;
+  return item;
 }
 
 /**
@@ -505,24 +521,28 @@ function findParentKeyFromStack(
 
 interface OrderedListNumberingResult {
   numbers: Map<number, number>;
-  previousSiblingStyles: Map<number, OrderedListMarkerStyle | null>;
+  styles: Map<number, OrderedListMarkerStyle>;
 }
 
 /**
- * 单遍计算有序编号与同组前一项 marker 样式。
+ * 单遍计算有序编号与各组的标记样式。
  * 用各引用前缀下的缩进栈代替逐项回溯，避免 O(n²)。
  */
 function computeOrderedListNumbering(
   state: EditorState,
 ): OrderedListNumberingResult {
   const parsed = ensureSyntaxTree(state, state.doc.length, 20);
-  const tree =
-    parsed?.type.name === "Document"
-      ? parsed
-      : markdownLanguage.parser.parse(state.doc.toString());
+  let tree = parsed?.type.name === "Document" ? parsed : null;
+  if (!tree) {
+    // 没有可复用的语法树时，仅在可能出现围栏或缩进代码时才解析全文。
+    const source = state.doc.toString();
+    if (/`{3}|~{3}|^[ \t>]/m.test(source)) {
+      tree = markdownLanguage.parser.parse(source);
+    }
+  }
   const codeRanges: Array<{ from: number; to: number; nestedInList: boolean }> =
     [];
-  tree.iterate({
+  tree?.iterate({
     enter(ref) {
       if (ref.name !== "FencedCode" && ref.name !== "CodeBlock") return;
       let parent = ref.node.parent;
@@ -533,10 +553,7 @@ function computeOrderedListNumbering(
   });
   let codeRangeIndex = 0;
   const numbers = new Map<number, number>();
-  const previousSiblingStyles = new Map<
-    number,
-    OrderedListMarkerStyle | null
-  >();
+  const styles = new Map<number, OrderedListMarkerStyle>();
   const counters = new Map<string, number>(); // key: "quoteKey:parentKey:itemDepth"
   const counterDepths = new Map<string, number>();
   const lastStyleByKey = new Map<string, OrderedListMarkerStyle>();
@@ -557,6 +574,7 @@ function computeOrderedListNumbering(
   const clearAllCounters = () => {
     counters.clear();
     counterDepths.clear();
+    lastStyleByKey.clear();
   };
 
   const getStack = (quoteKey: string): ParentStackEntry[] => {
@@ -586,12 +604,12 @@ function computeOrderedListNumbering(
       // 代码中的列表标记既不能被改写，也不能参与外部列表的计数。
       if (!code.nestedInList) {
         clearAllCounters();
-        lastStyleByKey.clear();
         consecutiveBlankLines = 0;
         pendingBlankReset = false;
       }
       continue;
     }
+    if (item && isDisplayMathLine(state, i)) continue;
     if (item) {
       const itemDepth = getIndentColumnWidth(item.indent);
       const quoteKey = item.quotePrefix ?? "";
@@ -608,7 +626,13 @@ function computeOrderedListNumbering(
         const parentKey = findParentKeyFromStack(stack, itemDepth);
         const key = `${quoteKey}:${parentKey}:${itemDepth}`;
 
-        if (pendingBlankReset && item.number === 1) {
+        const resolved = resolveOrderedItem(state, item);
+        const style = resolved.markerStyle ?? "decimal";
+        if (
+          pendingBlankReset &&
+          (resolved.number === 1 || lastStyleByKey.get(key) !== style)
+        ) {
+          lastStyleByKey.delete(key);
           counters.delete(key);
           counterDepths.delete(key);
         }
@@ -618,7 +642,7 @@ function computeOrderedListNumbering(
         const stored = counters.get(key);
         if (stored === undefined) {
           const isTopLevel = parentKey === "root";
-          const seed = isTopLevel ? Math.max(1, item.number ?? 1) : 1;
+          const seed = isTopLevel ? Math.max(1, resolved.number ?? 1) : 1;
           current = seed;
         } else {
           current = stored + 1;
@@ -627,14 +651,10 @@ function computeOrderedListNumbering(
         counterDepths.set(key, itemDepth);
         numbers.set(i, current);
 
-        previousSiblingStyles.set(i, lastStyleByKey.get(key) ?? null);
-        const raw = extractOrderedMarkerRawPartFromLineText(line.text);
-        lastStyleByKey.set(
-          key,
-          raw
-            ? inferOrderedMarkerStyleFromRawPart(raw)
-            : (item.markerStyle ?? "decimal"),
-        );
+        // 整组沿用首项的样式，避免每次编辑只纠正一项。
+        const groupStyle = lastStyleByKey.get(key) ?? style;
+        styles.set(i, groupStyle);
+        lastStyleByKey.set(key, groupStyle);
       } else {
         clearCountersAtOrBelow(itemDepth);
         consecutiveBlankLines = 0;
@@ -662,13 +682,12 @@ function computeOrderedListNumbering(
       pendingBlankReset = false;
     } else {
       clearAllCounters();
-      lastStyleByKey.clear();
       consecutiveBlankLines = 0;
       pendingBlankReset = false;
     }
   }
 
-  return { numbers, previousSiblingStyles };
+  return { numbers, styles };
 }
 
 export function calculateOrderedListNumbers(
@@ -790,7 +809,7 @@ export function getStrictOrderedListNormalizationChanges(
   const offset = window?.from ?? 0;
   state = window?.state ?? state;
   const changes: ChangeSpec[] = [];
-  const { numbers: correctNumbers, previousSiblingStyles } =
+  const { numbers: correctNumbers, styles } =
     computeOrderedListNumbering(state);
 
   for (let i = 1; i <= state.doc.lines; i++) {
@@ -807,7 +826,7 @@ export function getStrictOrderedListNormalizationChanges(
     const headMatch = slice.match(ORDERED_LIST_HEAD_REGEX);
     if (!headMatch) continue;
 
-    const style = previousSiblingStyles.get(i) ?? item.markerStyle ?? "decimal";
+    const style = styles.get(i) ?? item.markerStyle ?? "decimal";
     const delim = item.delimiter ?? ".";
     const desired = formatOrderedMarkerValue(correctNumber, style, delim);
     const currentMarker = `${headMatch[1]}${headMatch[2]}`;

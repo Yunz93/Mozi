@@ -19,6 +19,7 @@ import {
 import {
   type ListItemInfo,
   parseListItem,
+  resolveOrderedItem,
   getSelectedListItems,
   formatListItem,
   formatOrderedMarkerValue,
@@ -462,10 +463,10 @@ export const handleListEnter: StateCommand = ({ state, dispatch }): boolean => {
 
   // 有序列表：编号递增
   if (item.type === "ordered") {
-    const nextNumber = (item.number ?? 0) + 1;
+    const resolved = resolveOrderedItem(state, item);
     const newItem: ListItemInfo = {
-      ...item,
-      number: nextNumber,
+      ...resolved,
+      number: (resolved.number ?? 0) + 1,
       content: "",
     };
     const insert = "\n" + formatListItemText(newItem, getIndentUnit(state));
@@ -481,12 +482,11 @@ export const handleListEnter: StateCommand = ({ state, dispatch }): boolean => {
     return true;
   }
 
-  // 任务列表：保持复选框状态
+  // 任务列表：新建的任务尚未完成
   if (item.type === "task") {
-    const checkbox = item.checkbox?.toLowerCase() === "[x]" ? "[x]" : "[ ]";
     const newItem: ListItemInfo = {
       ...item,
-      checkbox,
+      checkbox: "[ ]",
       content: "",
     };
     const insert = "\n" + formatListItemText(newItem, getIndentUnit(state));
@@ -534,9 +534,10 @@ export const handleOrderedListContinuationEnter: StateCommand = ({
   const parent = getOrderedListParentForContinuation(state, line.number);
   if (!parent) return false;
 
+  const resolved = resolveOrderedItem(state, parent);
   const newItem: ListItemInfo = {
-    ...parent,
-    number: (parent.number ?? 1) + 1,
+    ...resolved,
+    number: (resolved.number ?? 1) + 1,
     content: "",
   };
   const insert = "\n" + formatListItemText(newItem, getIndentUnit(state));

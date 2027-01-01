@@ -139,6 +139,9 @@ export function preprocessAlphaRomanLists(src: string): {
   const lines = src.split("\n");
   const meta: AlphaRomanListMeta = new Map();
   let fenceMarker = "";
+  let previousGroup:
+    | { line: number; type: string; original: string; delimiter: string }
+    | undefined;
   let inIndentedCode = false;
   let activeListIndents: number[] = [];
   let pendingBlankListIndents: number[] = [];
@@ -156,6 +159,7 @@ export function preprocessAlphaRomanLists(src: string): {
     }
     const fenceMatch = line.match(FENCE_RE);
     if (fenceMatch) {
+      previousGroup = undefined;
       fenceMarker = fenceMatch[2];
       continue;
     }
@@ -207,7 +211,14 @@ export function preprocessAlphaRomanLists(src: string): {
     const m = line.match(ALPHA_ROMAN_LIST_RE);
     if (m) {
       const [, indent, markerPart, delimiter, rest] = m;
-      const cls = classifyMarker(markerPart);
+      let cls = classifyMarker(markerPart);
+      // 单独的 i. 按字母处理；紧跟 ii. 时才能确认它是罗马数字一。
+      if (/^i$/i.test(markerPart)) {
+        const next = lines[i + 1]?.match(ALPHA_ROMAN_LIST_RE);
+        if (next && next[1] === indent && next[2] === markerPart.repeat(2)) {
+          cls = { type: markerPart === "i" ? "i" : "I", value: 1 };
+        }
+      }
       if (cls) {
         lines[i] = `${indent}${cls.value}${delimiter}${rest}`;
         meta.set(i, { type: cls.type, start: cls.value });
@@ -219,6 +230,31 @@ export function preprocessAlphaRomanLists(src: string): {
         const [, indent, digits, delimiter, rest] = tight;
         lines[i] = `${indent}${digits}${delimiter} ${rest}`;
       }
+    }
+
+    // markdown-it 会合并空行两侧分隔符相同的列表。仅在解析副本中
+    // 交替使用 . 和 )，让相邻的不同编号组各有自己的 ol 和起始值。
+    const ordered = lines[i].match(/^(\d+)([.)])(?=\s|$)/);
+    if (ordered) {
+      const type = meta.get(i)?.type ?? "decimal";
+      const original = ordered[2];
+      let delimiter = original;
+      if (previousGroup) {
+        const split =
+          previousGroup.original !== original ||
+          (previousGroup.line < i - 1 && previousGroup.type !== type);
+        delimiter = split
+          ? previousGroup.delimiter === "."
+            ? ")"
+            : "."
+          : previousGroup.delimiter;
+      }
+      previousGroup = { line: i, type, original, delimiter };
+      if (delimiter !== original) {
+        lines[i] = ordered[1] + delimiter + lines[i].slice(ordered[0].length);
+      }
+    } else {
+      previousGroup = undefined;
     }
 
     if (isListLikeLine(lines[i])) {

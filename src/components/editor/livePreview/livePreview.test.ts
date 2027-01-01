@@ -1,5 +1,6 @@
 /** @vitest-environment happy-dom */
 
+import { history, redo, undo } from "@codemirror/commands";
 import { EditorState } from "@codemirror/state";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
 import { describe, expect, it, afterEach, vi } from "vitest";
@@ -1553,6 +1554,25 @@ describe("live preview hide formatting", () => {
     expect(lines[1]?.textContent ?? "").not.toMatch(/-/);
   });
 
+  it("刚粘贴任务就勾选时，撤销只取消勾选", () => {
+    const view = mount("", 0, [
+      history({ newGroupDelay: 10000 }),
+      livePreviewTaskCheckboxes,
+    ]);
+    const doc = "- [ ] 买菜\n\n末尾";
+    view.dispatch({
+      changes: { from: 0, insert: doc },
+      selection: { anchor: doc.length },
+      userEvent: "input.paste",
+    });
+    view.dom.querySelector<HTMLButtonElement>(".cm-live-preview-task")!.click();
+    expect(view.state.doc.toString()).toBe(doc.replace("[ ]", "[x]"));
+    expect(undo(view)).toBe(true);
+    expect(view.state.doc.toString()).toBe(doc);
+    expect(redo(view)).toBe(true);
+    expect(view.state.doc.toString()).toBe(doc.replace("[ ]", "[x]"));
+  });
+
   it("still hides the hyphen for checked and ordered task items", () => {
     const doc = "- [x] done\n1. [ ] numbered\n\naway";
     const view = mount(doc, doc.length - 1, [
@@ -1907,4 +1927,15 @@ describe("callouts / highlight / comments", () => {
       view.dom.parentElement?.remove();
     }
   });
+});
+
+it("语法树未就绪时不将代码示例替换为可编辑表格", () => {
+  const doc = "```md\n| x | y |\n| --- | --- |\n| 1 | 2 |\n```\n\n正文";
+  const state = EditorState.create({ doc, selection: { anchor: doc.length } });
+  const view = new EditorView({ state });
+  try {
+    expect(buildLivePreviewTableDecorations(view).size).toBe(0);
+  } finally {
+    view.destroy();
+  }
 });
